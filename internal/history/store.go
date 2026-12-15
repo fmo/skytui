@@ -203,14 +203,14 @@ func (s *Store) UnassignProject(projectID string) error {
 		return errors.New("project ID is required")
 	}
 
-	return rewriteHistoryWithBackup(s.path, backupPrefix, true, func(sessions [][]string) ([][]string, error) {
-		if _, err := parseRecords(sessions); err != nil {
+	return rewriteHistoryWithBackup(s.path, backupPrefix, true, func(rows [][]string) ([][]string, error) {
+		if _, err := parseRecords(rows); err != nil {
 			return nil, err
 		}
 
-		replacementRows := slices.Clone(sessions)
+		replacementRows := slices.Clone(rows)
 		changed := false
-		for index, row := range sessions {
+		for index, row := range rows {
 			if strings.TrimSpace(row[2]) == projectID {
 				replacementRows[index] = slices.Clone(row)
 				replacementRows[index][2] = "Unassigned"
@@ -225,20 +225,20 @@ func (s *Store) UnassignProject(projectID string) error {
 	})
 }
 
-func (s *Store) Delete(session string) error {
+func (s *Store) Delete(recordID string) error {
 	const backupPrefix = "sessions-before-delete"
 
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	return rewriteHistoryWithBackup(s.path, backupPrefix, false, func(sessions [][]string) ([][]string, error) {
-		return removeSessionRow(sessions, session)
+	return rewriteHistoryWithBackup(s.path, backupPrefix, false, func(rows [][]string) ([][]string, error) {
+		return removeSessionRow(rows, recordID)
 	})
 }
 
 // A nil result from rewriteHistory leaves the original file in place.
 func rewriteHistoryWithBackup(path, backupPrefix string, allowMissing bool, rewriteHistory func(sessions [][]string) ([][]string, error)) error {
-	sessions, err := readCSVRows(path)
+	originalRows, err := readCSVRows(path)
 	if err != nil {
 		if allowMissing && errors.Is(err, os.ErrNotExist) {
 			return nil
@@ -246,7 +246,7 @@ func rewriteHistoryWithBackup(path, backupPrefix string, allowMissing bool, rewr
 		return err
 	}
 
-	replacementRows, err := rewriteHistory(sessions)
+	replacementRows, err := rewriteHistory(originalRows)
 	if err != nil {
 		return err
 	}
@@ -257,7 +257,7 @@ func rewriteHistoryWithBackup(path, backupPrefix string, allowMissing bool, rewr
 
 	sessionsDir := filepath.Dir(path)
 
-	if _, err := createBackup(backupPrefix, sessionsDir, sessions); err != nil {
+	if _, err := createBackup(backupPrefix, sessionsDir, originalRows); err != nil {
 		return fmt.Errorf("cant create sessions backup: %w", err)
 	}
 
