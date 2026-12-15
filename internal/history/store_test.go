@@ -42,7 +42,7 @@ func TestUnassignProjectPreservesSessionDataAndOrder(t *testing.T) {
 	if string(got) != want {
 		t.Fatalf("reassignment should change only matching project IDs, preserving every other field and row order:\ngot:\n%swant:\n%s", got, want)
 	}
-	backups, err := filepath.Glob(filepath.Join(filepath.Dir(path), "sessions-project-delete-*.csv"))
+	backups, err := filepath.Glob(filepath.Join(filepath.Dir(path), "sessions-before-unassign-*.csv"))
 	if err != nil || len(backups) != 1 {
 		t.Fatalf("expected one history backup, got %v (error: %v)", backups, err)
 	}
@@ -89,7 +89,7 @@ func TestUnassignProjectBackupFailurePreservesHistory(t *testing.T) {
 			t.Fatalf("write original history: %v", err)
 		}
 		// The frozen clock makes the backup collide without relying on permissions.
-		backupPath := filepath.Join(dir, "sessions-project-delete-"+time.Now().Format("2006-01-02-15-04-05.000")+".csv")
+		backupPath := filepath.Join(dir, "sessions-before-unassign-"+time.Now().Format("2006-01-02-15-04-05.000")+".csv")
 		const existingBackup = "existing recovery backup\n"
 		if err := os.WriteFile(backupPath, []byte(existingBackup), 0o600); err != nil {
 			t.Fatalf("create conflicting backup: %v", err)

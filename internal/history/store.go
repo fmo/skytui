@@ -53,7 +53,7 @@ func (s *Store) Append(completedAt time.Time, duration time.Duration, projectID 
 }
 
 func (s *Store) Load() ([]Record, error) {
-	rows, err := readAllCsv(s.path)
+	rows, err := readCSVRows(s.path)
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
 			return []Record{}, nil
@@ -178,7 +178,7 @@ func (s *Store) Backup() (string, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	records, err := readAllCsv(s.path)
+	records, err := readCSVRows(s.path)
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
 			return "", nil
@@ -194,77 +194,79 @@ func (s *Store) Backup() (string, error) {
 
 // UnassignProject backs up history before removing a project's session associations.
 func (s *Store) UnassignProject(projectID string) error {
+	const backupPrefix = "sessions-before-unassign"
+
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
 	if strings.TrimSpace(projectID) == "" {
 		return errors.New("project ID is required")
 	}
-	rows, err := readAllCsv(s.path)
+
+	return rewriteHistoryWithBackup(s.path, backupPrefix, true, func(sessions [][]string) ([][]string, error) {
+		if _, err := parseRecords(sessions); err != nil {
+			return nil, err
+		}
+
+		replacementRows := slices.Clone(sessions)
+		changed := false
+		for index, row := range sessions {
+			if strings.TrimSpace(row[2]) == projectID {
+				replacementRows[index] = slices.Clone(row)
+				replacementRows[index][2] = "Unassigned"
+				changed = true
+			}
+		}
+		if !changed {
+			return nil, nil
+		}
+
+		return replacementRows, nil
+	})
+}
+
+func (s *Store) Delete(session string) error {
+	const backupPrefix = "sessions-before-delete"
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	return rewriteHistoryWithBackup(s.path, backupPrefix, false, func(sessions [][]string) ([][]string, error) {
+		return removeSessionRow(sessions, session)
+	})
+}
+
+// A nil result from rewriteHistory leaves the original file in place.
+func rewriteHistoryWithBackup(path, backupPrefix string, allowMissing bool, rewriteHistory func(sessions [][]string) ([][]string, error)) error {
+	sessions, err := readCSVRows(path)
 	if err != nil {
-		if errors.Is(err, os.ErrNotExist) {
+		if allowMissing && errors.Is(err, os.ErrNotExist) {
 			return nil
 		}
 		return err
 	}
 
-	if _, err := parseRecords(rows); err != nil {
+	replacementRows, err := rewriteHistory(sessions)
+	if err != nil {
 		return err
 	}
-	updatedRows := slices.Clone(rows)
-	changed := false
-	for index, row := range rows {
-		if strings.TrimSpace(row[2]) == projectID {
-			updatedRows[index] = slices.Clone(row)
-			updatedRows[index][2] = "Unassigned"
-			changed = true
-		}
-	}
-	if !changed {
+
+	if replacementRows == nil {
 		return nil
 	}
 
-	dir := filepath.Dir(s.path)
-	if _, err := createBackup("sessions-project-delete", dir, rows); err != nil {
-		return fmt.Errorf("back up history before unassigning project: %w", err)
-	}
-	tmpFile, err := createTemp("sessions-tmp", dir, updatedRows)
-	if err != nil {
-		return err
-	}
-	if err := os.Rename(tmpFile.Name(), s.path); err != nil {
-		cleanupFile(tmpFile)
-		return fmt.Errorf("replace history after unassigning project: %w", err)
-	}
-	return nil
-}
+	sessionsDir := filepath.Dir(path)
 
-func (s *Store) Delete(record string) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-
-	records, err := readAllCsv(s.path)
-	if err != nil {
-		return err
-	}
-
-	newRecords, err := deleteRecord(records, record)
-	if err != nil {
-		return err
-	}
-
-	sessionsDir := filepath.Dir(s.path)
-
-	if _, err := createBackup("sessions-delete", sessionsDir, records); err != nil {
+	if _, err := createBackup(backupPrefix, sessionsDir, sessions); err != nil {
 		return fmt.Errorf("cant create sessions backup: %w", err)
 	}
 
-	var tmpFile *os.File
-	if tmpFile, err = createTemp("sessions-tmp", sessionsDir, newRecords); err != nil {
+	tmpFile, err := createTemp("sessions-tmp", sessionsDir, replacementRows)
+	if err != nil {
 		return err
 	}
 
-	err = os.Rename(tmpFile.Name(), s.path)
+	err = os.Rename(tmpFile.Name(), path)
 	if err != nil {
 		cleanupFile(tmpFile)
 		return fmt.Errorf("cant do renaming: %w", err)
@@ -273,23 +275,24 @@ func (s *Store) Delete(record string) error {
 	return nil
 }
 
-func deleteRecord(records [][]string, deleteRecord string) ([][]string, error) {
-	clonedRecords := slices.Clone(records)
+func removeSessionRow(rows [][]string, recordID string) ([][]string, error) {
+	newRows := [][]string{}
 
-	newRecords := [][]string{}
-	deleteRecordExists := false
-	for _, r := range clonedRecords {
-		if r[3] == deleteRecord {
-			deleteRecordExists = true
+	found := false
+
+	// TODO: Reject CSV rows with fewer than four fields before accessing row[3].
+	for _, row := range rows {
+		if row[3] == recordID {
+			found = true
 			continue
 		}
 
-		newRecords = append(newRecords, r)
+		newRows = append(newRows, row)
 	}
 
-	if !deleteRecordExists {
+	if !found {
 		return nil, errors.New("delete record does not exist")
 	}
 
-	return newRecords, nil
+	return newRows, nil
 }
