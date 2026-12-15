@@ -295,45 +295,45 @@ func deleteRecord(records [][]string, deleteRecord string) ([][]string, error) {
 }
 
 func (s *Store) TodaysTotal(records []Record) time.Duration {
-	total := time.Duration(0)
-	for _, record := range records {
-		if record.CompletedAt.Format("2006-01-02") == time.Now().Format("2006-01-02") {
-			total += record.Duration
-		}
-	}
+	const todaysFormat = "2006-01-02"
 
-	return total
+	today := time.Now().Format(todaysFormat)
+
+	return sumSessionDurations(records, func(record Record) bool {
+		return record.CompletedAt.Format(todaysFormat) == today
+	})
 }
 
 func (s *Store) ThisWeek(records []Record) time.Duration {
-	thisWeek := time.Duration(0)
-	for _, record := range records {
-		currentYear, currentWeek := time.Now().ISOWeek()
-		completeAtYear, completeAtWeek := record.CompletedAt.ISOWeek()
-		if currentWeek == completeAtWeek && currentYear == completeAtYear {
-			thisWeek += record.Duration
-		}
-	}
+	currentYear, currentWeek := time.Now().ISOWeek()
 
-	return thisWeek
+	return sumSessionDurations(records, func(record Record) bool {
+		completeAtYear, completeAtWeek := record.CompletedAt.ISOWeek()
+
+		return currentYear == completeAtYear && currentWeek == completeAtWeek
+	})
 }
 
 func (s *Store) ThisMonth(records []Record) time.Duration {
-	total := time.Duration(0)
-	for _, record := range records {
-		if time.Now().Month() == record.CompletedAt.Month() && time.Now().Year() == record.CompletedAt.Year() {
-			total += record.Duration
-		}
-	}
+	const thisMonthsFormat = "2006-01"
 
-	return total
+	currentMonth := time.Now().Format(thisMonthsFormat)
+
+	return sumSessionDurations(records, func(record Record) bool {
+		return record.CompletedAt.Format(thisMonthsFormat) == currentMonth
+	})
 }
 
 func (s *Store) AllTime(records []Record) time.Duration {
+	return sumSessionDurations(records, func(record Record) bool { return true })
+}
+
+func sumSessionDurations(records []Record, shouldCount func(record Record) bool) time.Duration {
 	total := time.Duration(0)
 	for _, record := range records {
-		total += record.Duration
+		if shouldCount(record) {
+			total += record.Duration
+		}
 	}
-
 	return total
 }
