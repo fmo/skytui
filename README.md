@@ -351,9 +351,9 @@ Invalid input stops migration before the original file is replaced.
 Backups are stored beside `sessions.csv`:
 
 - `sessions-migration-<timestamp>.csv`: original history before format migration.
-- `sessions-delete-<timestamp>.csv`: complete history before a deletion.
+- `sessions-before-delete-<timestamp>.csv`: complete history before deleting a session.
 - `sessions-manual-<timestamp>.csv`: complete history requested with `b`.
-- `sessions-project-delete-<timestamp>.csv`: original history before moving a
+- `sessions-before-unassign-<timestamp>.csv`: original history before moving a
   deleted project's sessions to Unassigned.
 
 Project deletion also saves `projects-delete-<timestamp>.csv` beside

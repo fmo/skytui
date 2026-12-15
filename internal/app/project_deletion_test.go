@@ -479,7 +479,7 @@ func TestProjectDeletionRetriesAfterProjectReplacementFailure(t *testing.T) {
 			t.Fatalf("partial operation should preserve records and reassign only project-1: got %q, want %q", afterReassignment, wantHistory)
 		}
 		originalBackups := make(map[string]string)
-		for prefix, source := range map[string]string{"projects-delete": projectPath, "sessions-project-delete": historyPath} {
+		for prefix, source := range map[string]string{"projects-delete": projectPath, "sessions-before-unassign": historyPath} {
 			backups, globErr := filepath.Glob(filepath.Join(filepath.Dir(source), prefix+"-*.csv"))
 			if globErr != nil || len(backups) != 1 {
 				t.Fatalf("expected one original %s backup, got %v (error: %v)", prefix, backups, globErr)
@@ -541,7 +541,7 @@ func TestProjectDeletionRetriesAfterProjectReplacementFailure(t *testing.T) {
 				t.Errorf("retry changed original recovery backup %s: %q (error: %v)", path, contents, readErr)
 			}
 		}
-		backups, globErr := filepath.Glob(filepath.Join(filepath.Dir(historyPath), "sessions-project-delete-*.csv"))
+		backups, globErr := filepath.Glob(filepath.Join(filepath.Dir(historyPath), "sessions-before-unassign-*.csv"))
 		if globErr != nil || len(backups) != 1 {
 			t.Fatalf("retry should not back up already reassigned history again: %v (error: %v)", backups, globErr)
 		}
@@ -555,7 +555,7 @@ func TestDeleteProjectCommandPreservesSessionsAndBacksUpBothStores(t *testing.T)
 	}{
 		{name: "success"},
 		{name: "project backup fails", blockedBackup: "projects-delete"},
-		{name: "history backup fails", blockedBackup: "sessions-project-delete"},
+		{name: "history backup fails", blockedBackup: "sessions-before-unassign"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
@@ -642,7 +642,7 @@ func TestDeleteProjectCommandPreservesSessionsAndBacksUpBothStores(t *testing.T)
 				if want := []project.Project{{ID: "project-2", Name: "Other project"}}; !slices.Equal(projects.List(), want) {
 					t.Errorf("in-memory projects = %#v, want %#v", projects.List(), want)
 				}
-				for prefix, want := range map[string]string{"projects-delete": originalProjects, "sessions-project-delete": originalHistory} {
+				for prefix, want := range map[string]string{"projects-delete": originalProjects, "sessions-before-unassign": originalHistory} {
 					backups, err := filepath.Glob(filepath.Join(dir, prefix+"-*.csv"))
 					if err != nil || len(backups) != 1 {
 						t.Fatalf("expected one %s backup, got %v (error: %v)", prefix, backups, err)

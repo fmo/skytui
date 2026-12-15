@@ -10,7 +10,7 @@ import (
 	"time"
 )
 
-func readAllCsv(path string) ([][]string, error) {
+func readCSVRows(path string) ([][]string, error) {
 	file, err := os.Open(path)
 	if err != nil {
 		return [][]string{}, fmt.Errorf("cant open the file: %w", err)
@@ -41,10 +41,7 @@ func writeCsv(file *os.File, rows [][]string) error {
 }
 
 func createBackup(prefix, path string, records [][]string) (string, error) {
-	filename := filepath.Join(
-		path,
-		fmt.Sprintf("%s-%s.csv", prefix, time.Now().Format("2006-01-02-15-04-05.000")),
-	)
+	filename := filepath.Join(path, fmt.Sprintf("%s-%s.csv", prefix, time.Now().Format("2006-01-02-15-04-05.000")))
 
 	file, err := os.OpenFile(filename, os.O_CREATE|os.O_EXCL|os.O_RDWR, 0o600)
 	if err != nil {
