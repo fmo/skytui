@@ -6,7 +6,6 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
-	"slices"
 	"time"
 )
 
@@ -19,7 +18,7 @@ func readCSVRows(path string) ([][]string, error) {
 
 	csvReader := csv.NewReader(file)
 	csvReader.FieldsPerRecord = -1
-	records, err := csvReader.ReadAll()
+	rows, err := csvReader.ReadAll()
 	if err != nil {
 		return [][]string{}, fmt.Errorf("cant read the sessions: %w", err)
 	}
@@ -28,7 +27,7 @@ func readCSVRows(path string) ([][]string, error) {
 		return [][]string{}, fmt.Errorf("cant close file: %v", err)
 	}
 
-	return records, nil
+	return rows, nil
 }
 
 func writeCsv(file *os.File, rows [][]string) error {
@@ -62,16 +61,14 @@ func createBackup(prefix, path string, records [][]string) (string, error) {
 	return filename, nil
 }
 
-func createTemp(prefix, path string, records [][]string) (*os.File, error) {
-	clonedRecords := slices.Clone(records)
-
+func createTemp(prefix, path string, rows [][]string) (*os.File, error) {
 	file, err := os.CreateTemp(path, fmt.Sprintf("%s-*.csv", prefix))
 	if err != nil {
 		return nil, fmt.Errorf("can't create tmp file: %w", err)
 	}
 	defer file.Close()
 
-	if err := writeCsv(file, clonedRecords); err != nil {
+	if err := writeCsv(file, rows); err != nil {
 		cleanupFile(file)
 		return nil, fmt.Errorf("cant write to tmp file: %w", err)
 	}
