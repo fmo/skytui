@@ -75,23 +75,23 @@ func parseRecords(rows [][]string) ([]Record, error) {
 			return []Record{}, fmt.Errorf("read session row %d: expected 4 fields, got %d", index+1, len(row))
 		}
 
-		completedAt, err := time.Parse(time.RFC3339Nano, row[0])
+		completedAt, err := time.Parse(time.RFC3339Nano, row[completedAtIndex])
 		if err != nil {
 			return []Record{}, fmt.Errorf("read session row %d completion time: %w", index+1, err)
 		}
 
-		duration, err := time.ParseDuration(row[1])
+		duration, err := time.ParseDuration(row[durationIndex])
 		if err != nil {
 			return []Record{}, fmt.Errorf("read session row %d duration: %w", index+1, err)
 		}
 
 		projectID := ""
-		projectID = strings.TrimSpace(row[2])
+		projectID = strings.TrimSpace(row[projectIDIndex])
 		if projectID == "" {
 			return []Record{}, fmt.Errorf("read session row %d: project ID is required", index+1)
 		}
 
-		recordID, err := uuid.Parse(row[3])
+		recordID, err := uuid.Parse(row[recordIDIndex])
 		if err != nil {
 			return []Record{}, fmt.Errorf("cant parse record id: %v", err)
 		}
@@ -109,67 +109,6 @@ func (s *Store) LoadForProject(projectID string) ([]Record, error) {
 		return nil, err
 	}
 	return FilterRecords(records, Filter{Mode: OneProject, ProjectID: projectID}), nil
-}
-
-func migrate(path string, rows [][]string) error {
-	clonedRows := slices.Clone(rows)
-
-	migrated := false
-
-	for ind, row := range rows {
-		switch len(row) {
-		case 2:
-			rows[ind] = []string{row[0], row[1], "Unassigned", uuid.New().String()}
-			migrated = true
-		case 3:
-			rows[ind] = []string{row[0], row[1], row[2], uuid.New().String()}
-			migrated = true
-		}
-	}
-
-	if !migrated {
-		return nil
-	}
-
-	for _, row := range rows {
-		if len(row) != 4 {
-			return errors.New("migration failed due to missing fields.")
-		}
-
-		if _, err := time.Parse(time.RFC3339Nano, row[0]); err != nil {
-			return fmt.Errorf("created at parsing failed: %w", err)
-		}
-
-		if _, err := time.ParseDuration(row[1]); err != nil {
-			return fmt.Errorf("duration cant be parsed: %w", err)
-		}
-
-		if strings.TrimSpace(row[2]) == "" {
-			return errors.New("project should be set")
-		}
-
-		if _, err := uuid.Parse(row[3]); err != nil {
-			return fmt.Errorf("uuid cant be parsed: %w", err)
-		}
-	}
-
-	sessionsDir := filepath.Dir(path)
-
-	if _, err := createBackup("sessions-migration", sessionsDir, clonedRows); err != nil {
-		return fmt.Errorf("cant create sessions backup: %w", err)
-	}
-
-	tmpFile, err := createTemp("migrate-tmp", sessionsDir, rows)
-	if err != nil {
-		return fmt.Errorf("cant create migration template file: %w", err)
-	}
-
-	if err := os.Rename(tmpFile.Name(), path); err != nil {
-		cleanupFile(tmpFile)
-		return fmt.Errorf("cant over write tmp file: %w", err)
-	}
-
-	return nil
 }
 
 // Backup creates a recovery copy of the complete stored history and returns its path.
