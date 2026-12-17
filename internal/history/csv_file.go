@@ -30,7 +30,7 @@ func readCSVRows(path string) ([][]string, error) {
 	return rows, nil
 }
 
-func writeCsv(file *os.File, rows [][]string) error {
+func writeCSV(file *os.File, rows [][]string) error {
 	writer := csv.NewWriter(file)
 	if err := writer.WriteAll(rows); err != nil {
 		return fmt.Errorf("cant write: %w", err)
@@ -39,46 +39,42 @@ func writeCsv(file *os.File, rows [][]string) error {
 	return nil
 }
 
-func createBackup(prefix, path string, records [][]string) (string, error) {
-	filename := filepath.Join(path, fmt.Sprintf("%s-%s.csv", prefix, time.Now().Format("2006-01-02-15-04-05.000")))
-
-	file, err := os.OpenFile(filename, os.O_CREATE|os.O_EXCL|os.O_RDWR, 0o600)
+func writeCSVFile(rows [][]string, openFile func() (*os.File, error)) (*os.File, error) {
+	file, err := openFile()
 	if err != nil {
-		return "", err
+		return nil, fmt.Errorf("cant open file: %w", err)
 	}
-	defer file.Close()
 
-	if err := writeCsv(file, records); err != nil {
+	if err := writeCSV(file, rows); err != nil {
 		cleanupFile(file)
-		return "", err
+		return nil, err
 	}
 
 	if err := file.Close(); err != nil {
 		cleanupFile(file)
-		return "", err
-	}
-
-	return filename, nil
-}
-
-func createTemp(prefix, path string, rows [][]string) (*os.File, error) {
-	file, err := os.CreateTemp(path, fmt.Sprintf("%s-*.csv", prefix))
-	if err != nil {
-		return nil, fmt.Errorf("can't create tmp file: %w", err)
-	}
-	defer file.Close()
-
-	if err := writeCsv(file, rows); err != nil {
-		cleanupFile(file)
-		return nil, fmt.Errorf("cant write to tmp file: %w", err)
-	}
-
-	if err := file.Close(); err != nil {
-		cleanupFile(file)
-		return nil, fmt.Errorf("cant close the file: %w", err)
+		return nil, err
 	}
 
 	return file, nil
+}
+
+func createBackup(prefix, path string, rows [][]string) (string, error) {
+	filename := filepath.Join(path, fmt.Sprintf("%s-%s.csv", prefix, time.Now().Format("2006-01-02-15-04-05.000")))
+
+	file, err := writeCSVFile(rows, func() (*os.File, error) {
+		return os.OpenFile(filename, os.O_CREATE|os.O_EXCL|os.O_RDWR, 0o600)
+	})
+	if err != nil {
+		return "", fmt.Errorf("cant create the CSV file: %w", err)
+	}
+
+	return file.Name(), nil
+}
+
+func createTemp(prefix, path string, rows [][]string) (*os.File, error) {
+	return writeCSVFile(rows, func() (*os.File, error) {
+		return os.CreateTemp(path, fmt.Sprintf("%s-*.csv", prefix))
+	})
 }
 
 func cleanupFile(file *os.File) {

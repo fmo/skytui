@@ -771,7 +771,7 @@ func TestWriteCsvFail(t *testing.T) {
 	}
 	defer file.Close()
 
-	err = writeCsv(file, [][]string{{"", "22m0s", "project", ""}})
+	err = writeCSV(file, [][]string{{"", "22m0s", "project", ""}})
 	if err == nil {
 		t.Error("writeCsv succeeded with a read-only file; want a write error")
 	}
