@@ -446,10 +446,10 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.statsPage = newStatsPage(filterLabel, filteredRecords, time.Now())
 		m.sessions = filteredRecords
 
-		m.todaysTotal = m.historyStore.TodaysTotal(m.sessions)
-		m.thisWeek = m.historyStore.ThisWeek(m.sessions)
-		m.thisMonth = m.historyStore.ThisMonth(m.sessions)
-		m.allTime = m.historyStore.AllTime(m.sessions)
+		m.todaysTotal = history.TodaysTotal(m.sessions)
+		m.thisWeek = history.ThisWeek(m.sessions)
+		m.thisMonth = history.ThisMonth(m.sessions)
+		m.allTime = history.AllTime(m.sessions)
 		if msg.refreshHistory {
 			m.historyPage = NewHistoryPage(m.sessions, m.width)
 		}

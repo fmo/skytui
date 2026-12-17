@@ -275,13 +275,12 @@ func TestTodaysTotal(t *testing.T) {
 
 	want := (time.Minute * 3) + (10 * time.Second)
 
-	if got := store.TodaysTotal(records); got != want {
+	if got := TodaysTotal(records); got != want {
 		t.Errorf("total time is not correct, want: %v, got: %v", want, got)
 	}
 }
 
 func TestThisWeek(t *testing.T) {
-	store := NewStore("")
 	now := time.Now()
 	today := time.Date(now.Year(), now.Month(), now.Day(), 12, 0, 0, 0, now.Location())
 	weekday := int(today.Weekday())
@@ -298,13 +297,12 @@ func TestThisWeek(t *testing.T) {
 	}
 
 	want := 30 * time.Minute
-	if got := store.ThisWeek(records); got != want {
+	if got := ThisWeek(records); got != want {
 		t.Errorf("this week's total is incorrect: got %v, want %v", got, want)
 	}
 }
 
 func TestThisMonth(t *testing.T) {
-	store := NewStore("")
 	now := time.Now()
 	monthStart := time.Date(now.Year(), now.Month(), 1, 12, 0, 0, 0, now.Location())
 
@@ -316,13 +314,12 @@ func TestThisMonth(t *testing.T) {
 	}
 
 	want := 30 * time.Minute
-	if got := store.ThisMonth(records); got != want {
+	if got := ThisMonth(records); got != want {
 		t.Errorf("this month's total is incorrect: got %v, want %v", got, want)
 	}
 }
 
 func TestAllTime(t *testing.T) {
-	store := NewStore("")
 	records := []Record{
 		{Duration: 10 * time.Minute},
 		{Duration: 20 * time.Minute},
@@ -330,7 +327,7 @@ func TestAllTime(t *testing.T) {
 	}
 
 	want := time.Hour
-	if got := store.AllTime(records); got != want {
+	if got := AllTime(records); got != want {
 		t.Errorf("all-time total is incorrect: got %v, want %v", got, want)
 	}
 }
