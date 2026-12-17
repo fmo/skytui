@@ -73,11 +73,6 @@ func sessionList(sessions []history.Record, projects []project.Project, availabl
 	recent = recent[:min(len(recent), sessionsLimit)]
 	rows := make([]string, 0, len(recent))
 
-	projectNames := make(map[string]string, len(projects))
-	for _, project := range projects {
-		projectNames[project.ID] = project.Name
-	}
-
 	durationWidth := 0
 	for _, record := range recent {
 		durationWidth = max(durationWidth, lipgloss.Width(formatDuration(record.Duration)))
@@ -85,21 +80,21 @@ func sessionList(sessions []history.Record, projects []project.Project, availabl
 	const dateWidth = 10
 	projectWidth := max(1, availableWidth-dateWidth-durationWidth-4)
 
+	nameFor := project.ProjectNameLookup(projects)
+
 	for _, record := range recent {
-		name := "Unassigned"
-		if record.ProjectID != "" {
-			name = projectNames[record.ProjectID]
-			if name == "" {
-				name = "Unknown project"
-			}
+		projectName, ok := nameFor(record.ProjectID)
+		if !ok {
+			projectName = "Unknown project"
 		}
+
 		rows = append(rows, fmt.Sprintf(
 			"%-*s  %-*s  %s",
 			dateWidth,
 			record.CompletedAt.Format("Mon Jan 02"),
 			durationWidth,
 			formatDuration(record.Duration),
-			truncate(name, projectWidth),
+			truncate(projectName, projectWidth),
 		))
 	}
 
