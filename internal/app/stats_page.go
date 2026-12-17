@@ -12,25 +12,6 @@ import (
 	"github.com/fmo/skytui/internal/timer"
 )
 
-const (
-	weeklyStatsLimit  = 8
-	monthlyStatsLimit = 12
-)
-
-type weeklyStat struct {
-	year      int
-	week      int
-	sessions  int
-	focusTime time.Duration
-}
-
-type monthlyStat struct {
-	year      int
-	month     int
-	sessions  int
-	focusTime time.Duration
-}
-
 type statsPage struct {
 	filterLabel string
 	weeks       []weeklyStat
@@ -45,66 +26,25 @@ func newStatsPage(filterLabel string, records []history.Record, now time.Time) s
 	}
 }
 
-func monthlyFocusStats(records []history.Record, now time.Time) []monthlyStat {
-	months := make([]monthlyStat, monthlyStatsLimit)
-	indices := make(map[[2]int]int, monthlyStatsLimit)
-	current := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, now.Location())
+type bucketTotals struct {
+	sessions  int
+	focusTime time.Duration
+}
 
-	for index := range months {
-		months[index] = monthlyStat{year: current.Year(), month: int(current.Month())}
-		indices[[2]int{current.Year(), int(current.Month())}] = index
-		current = current.AddDate(0, -1, 0)
-	}
+func aggregateByPeriod(records []history.Record, indexByPeriod map[[2]int]int, periodKey func(record history.Record) [2]int) []bucketTotals {
+	totals := make([]bucketTotals, len(indexByPeriod))
 
 	for _, record := range records {
-		if now.Compare(record.CompletedAt) < 0 {
-			continue
-		}
-
-		completedAt := record.CompletedAt.In(now.Location())
-		index, ok := indices[[2]int{completedAt.Year(), int(completedAt.Month())}]
+		periodKey := periodKey(record)
+		index, ok := indexByPeriod[periodKey]
 		if !ok {
 			continue
 		}
-		months[index].focusTime += record.Duration
-		months[index].sessions++
+		totals[index].sessions++
+		totals[index].focusTime += record.Duration
 	}
 
-	return months
-}
-
-func startOfISOWeek(value time.Time) time.Time {
-	day := time.Date(value.Year(), value.Month(), value.Day(), 0, 0, 0, 0, value.Location())
-	weekday := int(day.Weekday())
-	if weekday == 0 {
-		weekday = 7
-	}
-
-	return day.AddDate(0, 0, 1-weekday)
-}
-
-func weeklyFocusStats(records []history.Record, now time.Time) []weeklyStat {
-	weekStart := startOfISOWeek(now)
-	weeks := make([]weeklyStat, weeklyStatsLimit)
-	indices := make(map[[2]int]int, weeklyStatsLimit)
-	for index := range weeks {
-		year, week := weekStart.AddDate(0, 0, -7*index).ISOWeek()
-		weeks[index] = weeklyStat{year: year, week: week}
-		indices[[2]int{year, week}] = index
-	}
-
-	for _, record := range records {
-		year, week := record.CompletedAt.In(now.Location()).ISOWeek()
-		index, ok := indices[[2]int{year, week}]
-		if !ok {
-			continue
-		}
-
-		weeks[index].sessions++
-		weeks[index].focusTime += record.Duration
-	}
-
-	return weeks
+	return totals
 }
 
 func (s statsPage) ViewWeekly(terminalWidth int) string {
