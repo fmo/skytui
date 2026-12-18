@@ -11,14 +11,14 @@ import (
 	"charm.land/bubbles/v2/table"
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
-	"github.com/fmo/skytui/internal/history"
 	"github.com/fmo/skytui/internal/project"
+	"github.com/fmo/skytui/internal/session"
 	"github.com/fmo/skytui/internal/timer"
 )
 
 func TestWeeklyFocusStatsGroupsISOWeeks(t *testing.T) {
 	now := time.Date(2026, time.January, 1, 12, 0, 0, 0, time.UTC)
-	records := []history.Record{
+	records := []session.Record{
 		{CompletedAt: time.Date(2025, time.December, 29, 9, 0, 0, 0, time.UTC), Duration: 25 * time.Minute},
 		{CompletedAt: time.Date(2026, time.January, 1, 9, 0, 0, 0, time.UTC), Duration: 50 * time.Minute},
 		{CompletedAt: time.Date(2025, time.December, 25, 9, 0, 0, 0, time.UTC), Duration: 30 * time.Minute},
@@ -50,7 +50,7 @@ func TestWeeklyFocusStatsGroupsISOWeeks(t *testing.T) {
 
 func TestMonthlyFocusStatsGroupsMonths(t *testing.T) {
 	now := time.Date(2026, time.January, 15, 12, 0, 0, 0, time.UTC)
-	records := []history.Record{
+	records := []session.Record{
 		{CompletedAt: time.Date(2026, time.January, 2, 9, 0, 0, 0, time.UTC), Duration: 25 * time.Minute, ProjectID: "active"},
 		{CompletedAt: time.Date(2026, time.January, 14, 9, 0, 0, 0, time.UTC), Duration: 50 * time.Minute, ProjectID: "active"},
 		{CompletedAt: time.Date(2025, time.December, 20, 9, 0, 0, 0, time.UTC), Duration: 30 * time.Minute, ProjectID: "active"},
@@ -87,7 +87,7 @@ func TestMonthlyFocusStatsGroupsMonths(t *testing.T) {
 func TestMonthlyFocusStatsUsesCurrentLocation(t *testing.T) {
 	location := time.FixedZone("UTC+3", 3*60*60)
 	now := time.Date(2026, time.October, 1, 2, 0, 0, 0, location)
-	records := []history.Record{
+	records := []session.Record{
 		{
 			CompletedAt: time.Date(2026, time.September, 30, 22, 30, 0, 0, time.UTC),
 			Duration:    25 * time.Minute,
@@ -111,7 +111,7 @@ func TestStatsPageViewsFitTerminal(t *testing.T) {
 	now := time.Date(2026, time.January, 1, 12, 0, 0, 0, time.UTC)
 	page := newStatsPage(
 		"SkyTUI",
-		[]history.Record{{CompletedAt: now, Duration: 25 * time.Minute, ProjectID: "active"}},
+		[]session.Record{{CompletedAt: now, Duration: 25 * time.Minute, ProjectID: "active"}},
 		now,
 	)
 
@@ -167,9 +167,9 @@ func TestStatsScreenUsesSharedFilterAndNavigates(t *testing.T) {
 		projectPicker: projectPicker{
 			projects: []project.Project{{ID: "other", Name: "Other"}},
 		},
-		projectFilter: history.Filter{Mode: history.OneProject, ProjectID: "other"},
+		projectFilter: session.Filter{Mode: session.OneProject, ProjectID: "other"},
 		progress:      progress.New(progress.WithDefaultBlend()),
-		sessions: []history.Record{
+		sessions: []session.Record{
 			{CompletedAt: now, Duration: 25 * time.Minute, ProjectID: "other"},
 		},
 	}
@@ -248,7 +248,7 @@ func TestTimerContinuesWhileStatsScreenIsOpen(t *testing.T) {
 				screen:       screen,
 				session:      timer.New(timer.Focus, time.Minute, now.Add(-15*time.Second)),
 				progress:     progress.New(progress.WithDefaultBlend()),
-				historyStore: history.NewStore(filepath.Join(t.TempDir(), "sessions.csv")),
+				historyStore: session.NewStore(filepath.Join(t.TempDir(), "sessions.csv")),
 			}
 
 			updated, cmd := m.Update(tickType{})

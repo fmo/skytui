@@ -9,7 +9,7 @@ import (
 
 	"charm.land/bubbles/v2/progress"
 	tea "charm.land/bubbletea/v2"
-	"github.com/fmo/skytui/internal/history"
+	"github.com/fmo/skytui/internal/session"
 	"github.com/fmo/skytui/internal/timer"
 )
 
@@ -20,7 +20,7 @@ func TestManualBackupStartsAsCommand(t *testing.T) {
 	if err := os.WriteFile(sourcePath, []byte(original), 0o600); err != nil {
 		t.Fatalf("write original history: %v", err)
 	}
-	store := history.NewStore(sourcePath)
+	store := session.NewStore(sourcePath)
 	records, err := store.Load()
 	if err != nil {
 		t.Fatalf("load history: %v", err)
@@ -86,7 +86,7 @@ func TestManualBackupResultHandledAfterLeavingHistory(t *testing.T) {
 	if err := os.WriteFile(sourcePath, []byte(original), 0o600); err != nil {
 		t.Fatalf("write original history: %v", err)
 	}
-	store := history.NewStore(sourcePath)
+	store := session.NewStore(sourcePath)
 	records, err := store.Load()
 	if err != nil {
 		t.Fatalf("load history: %v", err)
@@ -142,7 +142,7 @@ func TestManualBackupFailureClearsPending(t *testing.T) {
 	failure := errors.New("backup write failed")
 	m := model{
 		screen:       historyScreen,
-		historyStore: history.NewStore(filepath.Join(t.TempDir(), "sessions.csv")),
+		historyStore: session.NewStore(filepath.Join(t.TempDir(), "sessions.csv")),
 		historyPage:  NewHistoryPage(nil, 80),
 		session:      timer.New(timer.Focus, 25*time.Minute, time.Now()),
 		backupStatus: backupPending,
@@ -179,7 +179,7 @@ func TestManualBackupFailureClearsPending(t *testing.T) {
 func TestManualBackupEmptyResultClearsPending(t *testing.T) {
 	m := model{
 		screen:       historyScreen,
-		historyStore: history.NewStore(filepath.Join(t.TempDir(), "sessions.csv")),
+		historyStore: session.NewStore(filepath.Join(t.TempDir(), "sessions.csv")),
 		historyPage:  NewHistoryPage(nil, 80),
 		session:      timer.New(timer.Focus, 25*time.Minute, time.Now()),
 		backupStatus: backupPending,
@@ -220,10 +220,10 @@ func TestManualBackupPendingBlocksConflictingActions(t *testing.T) {
 			now := time.Now()
 			// A nonempty table ensures the deletion guard, not an empty selection,
 			// prevents confirmation from opening.
-			records := []history.Record{{CompletedAt: now, Duration: 25 * time.Minute, ProjectID: "project-1"}}
+			records := []session.Record{{CompletedAt: now, Duration: 25 * time.Minute, ProjectID: "project-1"}}
 			m := model{
 				screen:       historyScreen,
-				historyStore: history.NewStore(filepath.Join(t.TempDir(), "sessions.csv")),
+				historyStore: session.NewStore(filepath.Join(t.TempDir(), "sessions.csv")),
 				historyPage:  NewHistoryPage(records, 80),
 				sessions:     records,
 				session:      timer.New(timer.Focus, time.Hour, now),

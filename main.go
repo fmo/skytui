@@ -9,9 +9,9 @@ import (
 	"github.com/fmo/skytui/cmd"
 	"github.com/fmo/skytui/internal/apppaths"
 	"github.com/fmo/skytui/internal/config"
-	"github.com/fmo/skytui/internal/history"
 	"github.com/fmo/skytui/internal/notifier"
 	"github.com/fmo/skytui/internal/project"
+	"github.com/fmo/skytui/internal/session"
 )
 
 func main() {
@@ -74,7 +74,7 @@ func main() {
 	}
 
 	// history store
-	historyStore := history.NewStore(paths.SessionsFile)
+	historyStore := session.NewStore(paths.SessionsFile)
 	if err := cmd.Exec(historyStore, projectStore, cfg, defaultFocusDuration, shortBreakDuration, notificationsEnabled, notifier.New()); err != nil {
 		logFile.Close()
 		log.Fatalf("cant run the command: %v", err)

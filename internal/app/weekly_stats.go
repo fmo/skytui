@@ -3,7 +3,7 @@ package app
 import (
 	"time"
 
-	"github.com/fmo/skytui/internal/history"
+	"github.com/fmo/skytui/internal/session"
 )
 
 const weeklyStatsLimit = 8
@@ -29,10 +29,10 @@ func newWeeklyBuckets(now time.Time) ([]weeklyStat, map[[2]int]int) {
 	return weeklyStats, indexByWeek
 }
 
-func weeklyFocusStats(records []history.Record, now time.Time) []weeklyStat {
+func weeklyFocusStats(records []session.Record, now time.Time) []weeklyStat {
 	weeklyStats, indexByWeek := newWeeklyBuckets(now)
 
-	totals := aggregateByPeriod(records, indexByWeek, func(record history.Record) [2]int {
+	totals := aggregateByPeriod(records, indexByWeek, func(record session.Record) [2]int {
 		year, week := record.CompletedAt.In(now.Location()).ISOWeek()
 
 		return [2]int{year, week}

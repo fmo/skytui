@@ -11,8 +11,8 @@ import (
 	"charm.land/bubbles/v2/progress"
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
-	"github.com/fmo/skytui/internal/history"
 	"github.com/fmo/skytui/internal/project"
+	"github.com/fmo/skytui/internal/session"
 	"github.com/fmo/skytui/internal/timer"
 )
 
@@ -24,7 +24,7 @@ func TestProjectFiltersRecentSessionsAndTotals(t *testing.T) {
 	if err := os.WriteFile(path, []byte(legacyRow), 0o600); err != nil {
 		t.Fatalf("write legacy session: %v", err)
 	}
-	store := history.NewStore(path)
+	store := session.NewStore(path)
 	if err := store.Append(today.Add(-2*time.Minute), 20*time.Minute, "project-1"); err != nil {
 		t.Fatalf("append first project session: %v", err)
 	}
@@ -34,31 +34,31 @@ func TestProjectFiltersRecentSessionsAndTotals(t *testing.T) {
 
 	tests := []struct {
 		name         string
-		filter       history.Filter
+		filter       session.Filter
 		wantIDs      []string
 		wantDuration time.Duration
 	}{
 		{
 			name:         "all projects",
-			filter:       history.Filter{Mode: history.AllProjects},
+			filter:       session.Filter{Mode: session.AllProjects},
 			wantIDs:      []string{"Unassigned", "project-1", "project-10"},
 			wantDuration: time.Hour,
 		},
 		{
 			name:         "one project",
-			filter:       history.Filter{Mode: history.OneProject, ProjectID: "project-1"},
+			filter:       session.Filter{Mode: session.OneProject, ProjectID: "project-1"},
 			wantIDs:      []string{"project-1"},
 			wantDuration: 20 * time.Minute,
 		},
 		{
 			name:         "unassigned",
-			filter:       history.Filter{Mode: history.Unassigned},
+			filter:       session.Filter{Mode: session.Unassigned},
 			wantIDs:      []string{"Unassigned"},
 			wantDuration: 10 * time.Minute,
 		},
 		{
 			name:         "empty project",
-			filter:       history.Filter{Mode: history.OneProject, ProjectID: "missing"},
+			filter:       session.Filter{Mode: session.OneProject, ProjectID: "missing"},
 			wantIDs:      []string{},
 			wantDuration: 0,
 		},
@@ -94,17 +94,17 @@ func TestProjectFiltersRecentSessionsAndTotals(t *testing.T) {
 func TestSimilarProjectNamesSelectExactProjectFilter(t *testing.T) {
 	activeProject := project.Project{ID: "project-1", Name: "SkyTUI"}
 	otherProject := project.Project{ID: "project-2", Name: "SkyTUI Outreach"}
-	session := timer.New(timer.Focus, time.Minute, time.Now())
+	activeSession := timer.New(timer.Focus, time.Minute, time.Now())
 	m := model{
 		screen:           dashboardScreen,
-		session:          session,
+		session:          activeSession,
 		activeProject:    activeProject,
 		sessionProjectID: activeProject.ID,
 		projectPicker: projectPicker{projects: []project.Project{
 			activeProject,
 			otherProject,
 		}},
-		projectFilter: history.Filter{Mode: history.AllProjects},
+		projectFilter: session.Filter{Mode: session.AllProjects},
 		progress:      progress.New(progress.WithDefaultBlend()),
 	}
 
@@ -117,11 +117,11 @@ func TestSimilarProjectNamesSelectExactProjectFilter(t *testing.T) {
 	updated, _ = got.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
 	got = updated.(model)
 
-	wantFilter := history.Filter{Mode: history.OneProject, ProjectID: otherProject.ID}
+	wantFilter := session.Filter{Mode: session.OneProject, ProjectID: otherProject.ID}
 	if got.projectFilter != wantFilter {
 		t.Fatalf("got filter %#v, want %#v", got.projectFilter, wantFilter)
 	}
-	if got.activeProject != activeProject || got.sessionProjectID != activeProject.ID || got.session != session {
+	if got.activeProject != activeProject || got.sessionProjectID != activeProject.ID || got.session != activeSession {
 		t.Fatal("changing to a similarly named project filter changed the active session")
 	}
 }
@@ -129,7 +129,7 @@ func TestSimilarProjectNamesSelectExactProjectFilter(t *testing.T) {
 func TestProjectFilterPickerViewFitsNarrowTerminal(t *testing.T) {
 	picker := newProjectFilterPicker(
 		[]project.Project{{ID: "project-1", Name: "A project with a name that is too long for the terminal"}},
-		history.Filter{Mode: history.Unassigned},
+		session.Filter{Mode: session.Unassigned},
 		dashboardScreen,
 	)
 	view := picker.View(48, timer.Focus)
@@ -148,18 +148,18 @@ func TestProjectFilterPickerViewFitsNarrowTerminal(t *testing.T) {
 
 func TestProjectFilterPickerAppliesProjectWithoutChangingSession(t *testing.T) {
 	activeProject := project.Project{ID: "project-1", Name: "SkyTUI"}
-	session := timer.New(timer.Focus, time.Minute, time.Now())
+	activeSession := timer.New(timer.Focus, time.Minute, time.Now())
 	m := model{
 		screen:           dashboardScreen,
-		session:          session,
+		session:          activeSession,
 		activeProject:    activeProject,
 		sessionProjectID: activeProject.ID,
 		projectPicker: projectPicker{projects: []project.Project{
 			activeProject,
 			{ID: "project-2", Name: "Outreach"},
 		}},
-		projectFilter: history.Filter{Mode: history.AllProjects},
-		historyStore:  history.NewStore(filepath.Join(t.TempDir(), "sessions.csv")),
+		projectFilter: session.Filter{Mode: session.AllProjects},
+		historyStore:  session.NewStore(filepath.Join(t.TempDir(), "sessions.csv")),
 		progress:      progress.New(progress.WithDefaultBlend()),
 	}
 
@@ -174,14 +174,14 @@ func TestProjectFilterPickerAppliesProjectWithoutChangingSession(t *testing.T) {
 	updated, cmd := got.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
 	got = updated.(model)
 
-	wantFilter := history.Filter{Mode: history.OneProject, ProjectID: activeProject.ID}
+	wantFilter := session.Filter{Mode: session.OneProject, ProjectID: activeProject.ID}
 	if got.projectFilter != wantFilter {
 		t.Fatalf("got filter %#v, want %#v", got.projectFilter, wantFilter)
 	}
 	if got.screen != dashboardScreen {
 		t.Fatal("applying a filter should return to the dashboard")
 	}
-	if got.activeProject != activeProject || got.sessionProjectID != activeProject.ID || got.session != session {
+	if got.activeProject != activeProject || got.sessionProjectID != activeProject.ID || got.session != activeSession {
 		t.Fatal("applying a project filter changed the active session")
 	}
 	if cmd == nil {
@@ -190,7 +190,7 @@ func TestProjectFilterPickerAppliesProjectWithoutChangingSession(t *testing.T) {
 }
 
 func TestProjectFilterPickerCancelPreservesFilter(t *testing.T) {
-	current := history.Filter{Mode: history.Unassigned}
+	current := session.Filter{Mode: session.Unassigned}
 	m := model{
 		screen:        dashboardScreen,
 		session:       timer.New(timer.Focus, time.Minute, time.Now()),
@@ -217,7 +217,7 @@ func TestTimerContinuesWhileProjectFilterIsOpen(t *testing.T) {
 	m := model{
 		screen:        projectFilterScreen,
 		session:       timer.New(timer.Focus, time.Minute, now.Add(-15*time.Second)),
-		projectFilter: history.Filter{Mode: history.AllProjects},
+		projectFilter: session.Filter{Mode: session.AllProjects},
 		progress:      progress.New(progress.WithDefaultBlend()),
 	}
 
@@ -243,8 +243,8 @@ func TestProjectFilterOpensFromWeeklyStats(t *testing.T) {
 				{ID: "skytui", Name: "SkyTUI"},
 			},
 		},
-		projectFilter: history.Filter{
-			Mode: history.AllProjects,
+		projectFilter: session.Filter{
+			Mode: session.AllProjects,
 		},
 	}
 
@@ -269,7 +269,7 @@ func TestProjectFilterApplyReturnsToWeeklyStats(t *testing.T) {
 				{ID: "skytui", Name: "SkyTUI"},
 			},
 		},
-		projectFilter: history.Filter{Mode: history.AllProjects},
+		projectFilter: session.Filter{Mode: session.AllProjects},
 	}
 
 	updated, _ := m.Update(tea.KeyPressMsg{Code: 'f'})
@@ -292,7 +292,7 @@ func TestProjectFilterApplyReturnsToWeeklyStats(t *testing.T) {
 func TestProjectFilterCancelReturnsToWeeklyStats(t *testing.T) {
 	m := model{
 		screen:        statsScreenWeekly,
-		projectFilter: history.Filter{Mode: history.AllProjects},
+		projectFilter: session.Filter{Mode: session.AllProjects},
 		projectPicker: projectPicker{
 			projects: []project.Project{
 				{ID: "skytui", Name: "SkyTUI"},
@@ -315,7 +315,7 @@ func TestProjectFilterCancelReturnsToWeeklyStats(t *testing.T) {
 		t.Fatalf("escaping filter should go back to weekly stats, but the screen is: %d", got.screen)
 	}
 
-	if got.projectFilter.Mode != history.AllProjects {
+	if got.projectFilter.Mode != session.AllProjects {
 		t.Fatal("filter should be unchanged")
 	}
 }
@@ -323,7 +323,7 @@ func TestProjectFilterCancelReturnsToWeeklyStats(t *testing.T) {
 func TestProjectFilterApplyReturnsToMonthlyStats(t *testing.T) {
 	m := model{
 		screen:        statsScreenMonthly,
-		projectFilter: history.Filter{Mode: history.AllProjects},
+		projectFilter: session.Filter{Mode: session.AllProjects},
 		projectPicker: projectPicker{
 			projects: []project.Project{
 				{ID: "skytui", Name: "SkyTUI"},
@@ -344,8 +344,8 @@ func TestProjectFilterApplyReturnsToMonthlyStats(t *testing.T) {
 		t.Fatal("expected screen should be monthly")
 	}
 
-	want := history.Filter{
-		Mode:      history.OneProject,
+	want := session.Filter{
+		Mode:      session.OneProject,
 		ProjectID: "skytui",
 	}
 
@@ -363,8 +363,8 @@ func TestProjectFilterCancelReturnsToMonthlyStats(t *testing.T) {
 				{ID: "project-2", Name: "Project 2"},
 			},
 		},
-		projectFilter: history.Filter{
-			Mode:      history.OneProject,
+		projectFilter: session.Filter{
+			Mode:      session.OneProject,
 			ProjectID: "skytui",
 		},
 	}
@@ -384,8 +384,8 @@ func TestProjectFilterCancelReturnsToMonthlyStats(t *testing.T) {
 		t.Fatalf("expected screen: %v, got: %v", statsScreenMonthly, got.screen)
 	}
 
-	want := history.Filter{
-		Mode:      history.OneProject,
+	want := session.Filter{
+		Mode:      session.OneProject,
 		ProjectID: "skytui",
 	}
 

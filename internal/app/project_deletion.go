@@ -4,8 +4,8 @@ import (
 	"fmt"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/fmo/skytui/internal/history"
 	"github.com/fmo/skytui/internal/project"
+	"github.com/fmo/skytui/internal/session"
 )
 
 type projectDeletionResult struct {
@@ -24,7 +24,7 @@ type projectSessionCountResult struct {
 	err       error
 }
 
-func loadProjectSessionCount(store *history.Store, request projectSessionCountRequested) tea.Cmd {
+func loadProjectSessionCount(store *session.Store, request projectSessionCountRequested) tea.Cmd {
 	return func() tea.Msg {
 		records, err := store.LoadForProject(request.projectID)
 		return projectSessionCountResult{
@@ -35,7 +35,7 @@ func loadProjectSessionCount(store *history.Store, request projectSessionCountRe
 	}
 }
 
-func deleteProject(sessions *history.Store, projects *project.Store, projectID string) tea.Cmd {
+func deleteProject(sessions *session.Store, projects *project.Store, projectID string) tea.Cmd {
 	return func() tea.Msg {
 		result := projectDeletionResult{projectID: projectID}
 		result.err = projects.DeleteAfterBackup(projectID, func() error {

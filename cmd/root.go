@@ -7,14 +7,14 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/fmo/skytui/internal/app"
 	"github.com/fmo/skytui/internal/config"
-	"github.com/fmo/skytui/internal/history"
 	"github.com/fmo/skytui/internal/notifier"
 	"github.com/fmo/skytui/internal/project"
+	"github.com/fmo/skytui/internal/session"
 	"github.com/spf13/cobra"
 )
 
 func newRootCmd(
-	historyStore *history.Store,
+	historyStore *session.Store,
 	projectStore *project.Store,
 	settings *config.Config,
 	defaultFocusDuration,
@@ -52,7 +52,7 @@ func newRootCmd(
 }
 
 func Exec(
-	historyStore *history.Store,
+	historyStore *session.Store,
 	projectStore *project.Store,
 	settings *config.Config,
 	defaultFocusDuration,

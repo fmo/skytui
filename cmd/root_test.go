@@ -4,11 +4,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/fmo/skytui/internal/history"
+	"github.com/fmo/skytui/internal/session"
 )
 
 func TestRootCommandVersion(t *testing.T) {
-	cmd := newRootCmd(&history.Store{}, nil, nil, 25*time.Minute, 5*time.Minute, true, nil)
+	cmd := newRootCmd(&session.Store{}, nil, nil, 25*time.Minute, 5*time.Minute, true, nil)
 
 	if cmd.Version != "v1.6.0" {
 		t.Fatalf("got version %q, want %q", cmd.Version, "v1.6.0")

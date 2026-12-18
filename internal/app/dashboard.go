@@ -10,8 +10,8 @@ import (
 	"charm.land/bubbles/v2/progress"
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
-	"github.com/fmo/skytui/internal/history"
 	"github.com/fmo/skytui/internal/project"
+	"github.com/fmo/skytui/internal/session"
 	"github.com/fmo/skytui/internal/timer"
 )
 
@@ -67,7 +67,7 @@ func sessionLabel(kind timer.Kind) string {
 	return "Focus Session"
 }
 
-func sessionList(sessions []history.Record, projects []project.Project, availableWidth int) string {
+func sessionList(sessions []session.Record, projects []project.Project, availableWidth int) string {
 	recent := slices.Clone(sessions)
 	slices.Reverse(recent)
 	recent = recent[:min(len(recent), sessionsLimit)]

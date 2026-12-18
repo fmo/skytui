@@ -8,7 +8,7 @@ import (
 	"charm.land/bubbles/v2/table"
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
-	"github.com/fmo/skytui/internal/history"
+	"github.com/fmo/skytui/internal/session"
 	"github.com/fmo/skytui/internal/timer"
 )
 
@@ -44,13 +44,13 @@ type deleteRecord struct {
 type historyPage struct {
 	deleteRecord   string
 	table          table.Model
-	records        []history.Record
+	records        []session.Record
 	subpage        historySubPage
 	selectedButton buttons
 	deletionError  string
 }
 
-func NewHistoryPage(records []history.Record, width int) historyPage {
+func NewHistoryPage(records []session.Record, width int) historyPage {
 	clonedRecords := slices.Clone(records)
 
 	slices.Reverse(clonedRecords)
@@ -250,7 +250,7 @@ func (h historyPage) View(terminalWidth int, backupMessage string) string {
 			deleteButtonStyle.Render("Delete"), escButtonStyle.Render("Esc"),
 		)
 
-		var record *history.Record
+		var record *session.Record
 		for _, r := range h.records {
 			if r.RecordID.String() == h.deleteRecord {
 				record = &r

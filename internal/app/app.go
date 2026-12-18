@@ -8,9 +8,9 @@ import (
 	"charm.land/bubbles/v2/progress"
 	tea "charm.land/bubbletea/v2"
 	"github.com/fmo/skytui/internal/config"
-	"github.com/fmo/skytui/internal/history"
 	"github.com/fmo/skytui/internal/notifier"
 	"github.com/fmo/skytui/internal/project"
+	"github.com/fmo/skytui/internal/session"
 	"github.com/fmo/skytui/internal/timer"
 )
 
@@ -30,7 +30,7 @@ type model struct {
 	settings             *config.Config
 	notifier             notifier.Notifier
 	progress             progress.Model
-	historyStore         *history.Store
+	historyStore         *session.Store
 	session              *timer.Session
 	notificationsEnabled bool
 	activeProject        project.Project
@@ -40,12 +40,12 @@ type model struct {
 	shortBreakDuration   time.Duration
 	focusDuration        time.Duration
 	successMessage       string
-	sessions             []history.Record
+	sessions             []session.Record
 	todaysTotal          time.Duration
 	thisWeek             time.Duration
 	thisMonth            time.Duration
 	allTime              time.Duration
-	projectFilter        history.Filter
+	projectFilter        session.Filter
 	projectPicker        projectPicker
 	projectFilterPicker  projectFilterPicker
 	statsPage            statsPage
@@ -57,7 +57,7 @@ type model struct {
 }
 
 func New(
-	historyStore *history.Store,
+	historyStore *session.Store,
 	projectStore *project.Store,
 	settings *config.Config,
 	focusDuration,
@@ -75,7 +75,7 @@ func New(
 		settings:             settings,
 		screen:               projectScreen,
 		historyStore:         historyStore,
-		projectFilter:        history.Filter{Mode: history.AllProjects},
+		projectFilter:        session.Filter{Mode: session.AllProjects},
 		progress:             progress.New(progress.WithColors(sessionColor(timer.Focus))),
 		focusDuration:        focusDuration,
 		shortBreakDuration:   shortBreakDuration,
@@ -158,8 +158,8 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		name := picker.deleteProject.Name
 		m.projectPicker = newProjectPicker(picker.store, m.activeProject.ID)
 		m.projectPicker.deletionMessage = fmt.Sprintf("Deleted %s. Saved sessions are Unassigned.", name)
-		if m.projectFilter.Mode == history.OneProject && m.projectFilter.ProjectID == result.projectID {
-			m.projectFilter = history.Filter{Mode: history.AllProjects}
+		if m.projectFilter.Mode == session.OneProject && m.projectFilter.ProjectID == result.projectID {
+			m.projectFilter = session.Filter{Mode: session.AllProjects}
 		}
 		m.projectFilterPicker = newProjectFilterPicker(m.projectPicker.projects, m.projectFilter, m.projectFilterPicker.returnScreen)
 		return m, func() tea.Msg { return loadType{refreshHistory: true} }
@@ -441,15 +441,15 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				return m, nil
 			}
 		}
-		filteredRecords := history.FilterRecords(records, m.projectFilter)
+		filteredRecords := session.FilterRecords(records, m.projectFilter)
 		filterLabel := projectFilterLabel(m.projectFilter, m.projectPicker.projects)
 		m.statsPage = newStatsPage(filterLabel, filteredRecords, time.Now())
 		m.sessions = filteredRecords
 
-		m.todaysTotal = history.TodaysTotal(m.sessions)
-		m.thisWeek = history.ThisWeek(m.sessions)
-		m.thisMonth = history.ThisMonth(m.sessions)
-		m.allTime = history.AllTime(m.sessions)
+		m.todaysTotal = session.TodaysTotal(m.sessions)
+		m.thisWeek = session.ThisWeek(m.sessions)
+		m.thisMonth = session.ThisMonth(m.sessions)
+		m.allTime = session.AllTime(m.sessions)
 		if msg.refreshHistory {
 			m.historyPage = NewHistoryPage(m.sessions, m.width)
 		}
