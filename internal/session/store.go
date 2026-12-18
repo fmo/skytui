@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -130,20 +129,9 @@ func (s *Store) UnassignProject(projectID string) error {
 			return nil, err
 		}
 
-		replacementRows := slices.Clone(rows)
-		changed := false
-		for index, row := range rows {
-			if strings.TrimSpace(row[2]) == projectID {
-				replacementRows[index] = slices.Clone(row)
-				replacementRows[index][2] = "Unassigned"
-				changed = true
-			}
-		}
-		if !changed {
-			return nil, nil
-		}
-
-		return replacementRows, nil
+		return csvio.ReplaceColumnValues(rows, projectIDIndex, "Unassigned", func(value string) bool {
+			return strings.TrimSpace(value) == projectID
+		})
 	})
 }
 
