@@ -247,6 +247,22 @@ func TestLoadMixedLegacyAndProjectRecords(t *testing.T) {
 	if records[1].ProjectID != "project-1" {
 		t.Fatalf("project-aware record has project ID %q, want %q", records[1].ProjectID, "project-1")
 	}
+	if records[0].RecordID == records[1].RecordID {
+		t.Fatal("migrated records should have distinct IDs")
+	}
+	loadedAgain, err := NewStore(testFile).Load()
+	if err != nil || !reflect.DeepEqual(loadedAgain, records) {
+		t.Fatalf("reload migrated history = %v (error: %v), want %v", loadedAgain, err, records)
+	}
+	backups, err := filepath.Glob(filepath.Join(filepath.Dir(testFile), "sessions-migration-*.csv"))
+	if err != nil || len(backups) != 1 {
+		t.Fatalf("expected one migration backup, got %v (error: %v)", backups, err)
+	}
+	backup, err := os.ReadFile(backups[0])
+	wantBackup := strings.Join(rows[0], ",") + "\n" + strings.Join(rows[1], ",") + "\n"
+	if err != nil || string(backup) != wantBackup {
+		t.Fatalf("migration backup = %q (error: %v), want %q", backup, err, wantBackup)
+	}
 }
 
 func TestTodaysTotal(t *testing.T) {

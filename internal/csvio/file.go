@@ -100,6 +100,24 @@ func CreateTemp(prefix, path string, rows [][]string) (*os.File, error) {
 	})
 }
 
+// ReplaceWithBackup saves the original rows before replacing the CSV at path.
+func ReplaceWithBackup(path, backupPrefix, tempPrefix string, original, replacement [][]string) error {
+	dir := filepath.Dir(path)
+	if _, err := CreateBackup(backupPrefix, dir, original); err != nil {
+		return fmt.Errorf("create CSV backup: %w", err)
+	}
+
+	file, err := CreateTemp(tempPrefix, dir, replacement)
+	if err != nil {
+		return fmt.Errorf("write temporary CSV: %w", err)
+	}
+	if err := os.Rename(file.Name(), path); err != nil {
+		CleanupFile(file)
+		return fmt.Errorf("replace CSV file: %w", err)
+	}
+	return nil
+}
+
 // CleanupFile closes and removes a file, logging any removal error.
 func CleanupFile(file *os.File) {
 	file.Close()

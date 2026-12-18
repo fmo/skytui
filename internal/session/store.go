@@ -35,6 +35,9 @@ func (s *Store) Append(completedAt time.Time, duration time.Duration, projectID 
 }
 
 func (s *Store) Load() ([]Record, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
 	rows, err := csvio.ReadRows(s.path)
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
@@ -43,7 +46,8 @@ func (s *Store) Load() ([]Record, error) {
 		return []Record{}, err
 	}
 
-	if err := migrate(s.path, rows); err != nil {
+	rows, err = migrate(s.path, rows)
+	if err != nil {
 		return []Record{}, err
 	}
 
@@ -172,22 +176,5 @@ func rewriteHistoryWithBackup(path, backupPrefix string, allowMissing bool, rewr
 		return nil
 	}
 
-	sessionsDir := filepath.Dir(path)
-
-	if _, err := csvio.CreateBackup(backupPrefix, sessionsDir, originalRows); err != nil {
-		return fmt.Errorf("cant create sessions backup: %w", err)
-	}
-
-	tmpFile, err := csvio.CreateTemp("sessions-tmp", sessionsDir, replacementRows)
-	if err != nil {
-		return err
-	}
-
-	err = os.Rename(tmpFile.Name(), path)
-	if err != nil {
-		csvio.CleanupFile(tmpFile)
-		return fmt.Errorf("cant do renaming: %w", err)
-	}
-
-	return nil
+	return csvio.ReplaceWithBackup(path, backupPrefix, "sessions-tmp", originalRows, replacementRows)
 }

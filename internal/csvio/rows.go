@@ -47,3 +47,20 @@ func ReplaceColumnValues(rows [][]string, column int, replacement string, matche
 	}
 	return updated, nil
 }
+
+// Migrate applies migrateRow to each row and returns nil when no row needs migration.
+// The callback returns a new row or nil to retain the original row.
+func Migrate(rows [][]string, migrateRow func([]string) []string) [][]string {
+	var migrated [][]string
+	for index, row := range rows {
+		replacement := migrateRow(row)
+		if replacement == nil {
+			continue
+		}
+		if migrated == nil {
+			migrated = slices.Clone(rows)
+		}
+		migrated[index] = replacement
+	}
+	return migrated
+}

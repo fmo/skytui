@@ -3,9 +3,6 @@ package session
 import (
 	"errors"
 	"fmt"
-	"os"
-	"path/filepath"
-	"slices"
 	"strings"
 	"time"
 	"uuid"
@@ -47,45 +44,27 @@ func validateBeforeMigrate(rows [][]string) error {
 	return nil
 }
 
-func migrate(path string, rows [][]string) error {
-	clonedRows := slices.Clone(rows)
-
-	migrated := false
-
-	for ind, row := range rows {
+func migrate(path string, rows [][]string) ([][]string, error) {
+	migrated := csvio.Migrate(rows, func(row []string) []string {
 		switch len(row) {
 		case 2:
-			rows[ind] = []string{row[0], row[1], "Unassigned", uuid.New().String()}
-			migrated = true
+			return []string{row[completedAtIndex], row[durationIndex], "Unassigned", uuid.New().String()}
 		case 3:
-			rows[ind] = []string{row[0], row[1], row[2], uuid.New().String()}
-			migrated = true
+			return []string{row[completedAtIndex], row[durationIndex], row[projectIDIndex], uuid.New().String()}
+		default:
+			return nil
 		}
+	})
+	if migrated == nil {
+		return rows, nil
 	}
 
-	if !migrated {
-		return nil
+	if err := validateBeforeMigrate(migrated); err != nil {
+		return nil, err
+	}
+	if err := csvio.ReplaceWithBackup(path, "sessions-migration", "migrate-tmp", rows, migrated); err != nil {
+		return nil, fmt.Errorf("migrate sessions: %w", err)
 	}
 
-	if err := validateBeforeMigrate(rows); err != nil {
-		return err
-	}
-
-	sessionsDir := filepath.Dir(path)
-
-	if _, err := csvio.CreateBackup("sessions-migration", sessionsDir, clonedRows); err != nil {
-		return fmt.Errorf("cant create sessions backup: %w", err)
-	}
-
-	tmpFile, err := csvio.CreateTemp("migrate-tmp", sessionsDir, rows)
-	if err != nil {
-		return fmt.Errorf("cant create migration template file: %w", err)
-	}
-
-	if err := os.Rename(tmpFile.Name(), path); err != nil {
-		csvio.CleanupFile(tmpFile)
-		return fmt.Errorf("cant over write tmp file: %w", err)
-	}
-
-	return nil
+	return migrated, nil
 }
