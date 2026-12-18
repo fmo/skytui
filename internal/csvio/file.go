@@ -9,6 +9,26 @@ import (
 	"time"
 )
 
+func Append(path string, row []string) error {
+	file, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600)
+	if err != nil {
+		return err
+	}
+	defer file.Close()
+
+	csvWriter := csv.NewWriter(file)
+	if err := csvWriter.Write(row); err != nil {
+		return err
+	}
+	csvWriter.Flush()
+
+	if err := csvWriter.Error(); err != nil {
+		return err
+	}
+
+	return file.Close()
+}
+
 // ReadRows reads a CSV file, allowing rows with different field counts.
 func ReadRows(path string) ([][]string, error) {
 	file, err := os.Open(path)

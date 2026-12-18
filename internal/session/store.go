@@ -1,7 +1,6 @@
 package session
 
 import (
-	"encoding/csv"
 	"errors"
 	"fmt"
 	"os"
@@ -33,25 +32,7 @@ func (s *Store) Append(completedAt time.Time, duration time.Duration, projectID 
 		return fmt.Errorf("project ID is required")
 	}
 
-	file, err := os.OpenFile(s.path, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600)
-	if err != nil {
-		return err
-	}
-	defer file.Close()
-
-	recordID := uuid.New()
-
-	csvWriter := csv.NewWriter(file)
-	if err := csvWriter.Write([]string{completedAt.Format(time.RFC3339Nano), duration.String(), projectID, recordID.String()}); err != nil {
-		return err
-	}
-	csvWriter.Flush()
-
-	if err := csvWriter.Error(); err != nil {
-		return err
-	}
-
-	return file.Close()
+	return csvio.Append(s.path, []string{completedAt.Format(time.RFC3339Nano), duration.String(), projectID, uuid.New().String()})
 }
 
 func (s *Store) Load() ([]Record, error) {
