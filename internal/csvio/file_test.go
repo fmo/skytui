@@ -10,6 +10,25 @@ import (
 	"testing/synctest"
 )
 
+func TestAppendPreservesExistingRows(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "records.csv")
+	if err := Append(path, []string{"1", "First"}); err != nil {
+		t.Fatalf("append first row: %v", err)
+	}
+	if err := Append(path, []string{"2", "Second, with a comma"}); err != nil {
+		t.Fatalf("append second row: %v", err)
+	}
+
+	contents, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatalf("read CSV file: %v", err)
+	}
+	const want = "1,First\n2,\"Second, with a comma\"\n"
+	if string(contents) != want {
+		t.Errorf("CSV contents = %q, want %q", contents, want)
+	}
+}
+
 func TestCreateBackupReturnsSavedPath(t *testing.T) {
 	dir := t.TempDir()
 	want := [][]string{
@@ -112,23 +131,21 @@ func TestCreateBackupDoesNotOverwriteExistingFile(t *testing.T) {
 	})
 }
 
-func TestWriteCSVFail(t *testing.T) {
-	tempDir := t.TempDir()
-	filename := filepath.Join(tempDir, "sessions.csv")
-
-	if err := os.WriteFile(filename, nil, 0o600); err != nil {
+func TestWriteCSVReturnsErrorForReadOnlyFile(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "records.csv")
+	if err := os.WriteFile(path, nil, 0o600); err != nil {
 		t.Fatalf("create test file: %v", err)
 	}
 
-	// Open provides a read-only handle on every supported platform.
-	file, err := os.Open(filename)
+	file, err := os.Open(path)
 	if err != nil {
 		t.Fatalf("open read-only test file: %v", err)
 	}
 	defer file.Close()
 
-	err = writeCSV(file, [][]string{{"", "22m0s", "project", ""}})
-	if err == nil {
-		t.Error("writeCSV succeeded with a read-only file; want a write error")
+	err = writeCSV(file, [][]string{{"id", "name"}})
+	var pathErr *os.PathError
+	if !errors.As(err, &pathErr) || pathErr.Op != "write" || pathErr.Path != path {
+		t.Fatalf("writeCSV error = %v, want a write error for %q", err, path)
 	}
 }
