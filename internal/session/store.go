@@ -154,7 +154,14 @@ func (s *Store) Delete(recordID string) error {
 	defer s.mu.Unlock()
 
 	return rewriteHistoryWithBackup(s.path, backupPrefix, false, func(rows [][]string) ([][]string, error) {
-		return removeSessionRow(rows, recordID)
+		remaining, err := csvio.RemoveRowsByValue(rows, recordIDIndex, recordID)
+		if err != nil {
+			return nil, err
+		}
+		if len(remaining) == len(rows) {
+			return nil, errors.New("delete record does not exist")
+		}
+		return remaining, nil
 	})
 }
 
@@ -195,26 +202,4 @@ func rewriteHistoryWithBackup(path, backupPrefix string, allowMissing bool, rewr
 	}
 
 	return nil
-}
-
-func removeSessionRow(rows [][]string, recordID string) ([][]string, error) {
-	newRows := [][]string{}
-
-	found := false
-
-	// TODO: Reject CSV rows with fewer than four fields before accessing row[3].
-	for _, row := range rows {
-		if row[3] == recordID {
-			found = true
-			continue
-		}
-
-		newRows = append(newRows, row)
-	}
-
-	if !found {
-		return nil, errors.New("delete record does not exist")
-	}
-
-	return newRows, nil
 }

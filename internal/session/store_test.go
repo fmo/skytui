@@ -483,6 +483,36 @@ func TestDeleteWithMissingField(t *testing.T) {
 	}
 }
 
+func TestDeleteRejectsRowMissingRecordID(t *testing.T) {
+	const recordID = "550e8400-e29b-41d4-a716-446655440000"
+	const original = "2026-11-12T10:00:00Z,25m,project-1," + recordID + "\n" +
+		"2026-11-12T11:00:00Z,10m,project-2\n"
+	dir := t.TempDir()
+	path := filepath.Join(dir, "sessions.csv")
+	if err := os.WriteFile(path, []byte(original), 0o600); err != nil {
+		t.Fatalf("write history: %v", err)
+	}
+
+	err := NewStore(path).Delete(recordID)
+	if err == nil || !strings.Contains(err.Error(), "CSV row 2: column 4 is missing") {
+		t.Fatalf("delete error = %v, want missing record ID on row 2", err)
+	}
+	contents, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatalf("read history: %v", err)
+	}
+	if string(contents) != original {
+		t.Errorf("delete changed the history file: %q", contents)
+	}
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		t.Fatalf("list history directory: %v", err)
+	}
+	if len(entries) != 1 {
+		t.Errorf("delete left extra files: %v", entries)
+	}
+}
+
 func TestDeleteOrder(t *testing.T) {
 	dir := t.TempDir()
 	f := filepath.Join(dir, "sessions.csv")
