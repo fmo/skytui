@@ -11,6 +11,8 @@ import (
 	"sync"
 	"time"
 	"uuid"
+
+	"github.com/fmo/skytui/internal/csvio"
 )
 
 type Store struct {
@@ -53,7 +55,7 @@ func (s *Store) Append(completedAt time.Time, duration time.Duration, projectID 
 }
 
 func (s *Store) Load() ([]Record, error) {
-	rows, err := readCSVRows(s.path)
+	rows, err := csvio.ReadRows(s.path)
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
 			return []Record{}, nil
@@ -117,7 +119,7 @@ func (s *Store) Backup() (string, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	records, err := readCSVRows(s.path)
+	records, err := csvio.ReadRows(s.path)
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
 			return "", nil
@@ -128,7 +130,7 @@ func (s *Store) Backup() (string, error) {
 		return "", nil
 	}
 
-	return createBackup("sessions-manual", filepath.Dir(s.path), records)
+	return csvio.CreateBackup("sessions-manual", filepath.Dir(s.path), records)
 }
 
 // UnassignProject backs up history before removing a project's session associations.
@@ -177,7 +179,7 @@ func (s *Store) Delete(recordID string) error {
 
 // A nil result from rewriteHistory leaves the original file in place.
 func rewriteHistoryWithBackup(path, backupPrefix string, allowMissing bool, rewriteHistory func(sessions [][]string) ([][]string, error)) error {
-	originalRows, err := readCSVRows(path)
+	originalRows, err := csvio.ReadRows(path)
 	if err != nil {
 		if allowMissing && errors.Is(err, os.ErrNotExist) {
 			return nil
@@ -196,18 +198,18 @@ func rewriteHistoryWithBackup(path, backupPrefix string, allowMissing bool, rewr
 
 	sessionsDir := filepath.Dir(path)
 
-	if _, err := createBackup(backupPrefix, sessionsDir, originalRows); err != nil {
+	if _, err := csvio.CreateBackup(backupPrefix, sessionsDir, originalRows); err != nil {
 		return fmt.Errorf("cant create sessions backup: %w", err)
 	}
 
-	tmpFile, err := createTemp("sessions-tmp", sessionsDir, replacementRows)
+	tmpFile, err := csvio.CreateTemp("sessions-tmp", sessionsDir, replacementRows)
 	if err != nil {
 		return err
 	}
 
 	err = os.Rename(tmpFile.Name(), path)
 	if err != nil {
-		cleanupFile(tmpFile)
+		csvio.CleanupFile(tmpFile)
 		return fmt.Errorf("cant do renaming: %w", err)
 	}
 

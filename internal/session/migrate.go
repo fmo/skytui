@@ -9,6 +9,8 @@ import (
 	"strings"
 	"time"
 	"uuid"
+
+	"github.com/fmo/skytui/internal/csvio"
 )
 
 func validateRow(row []string) error {
@@ -71,17 +73,17 @@ func migrate(path string, rows [][]string) error {
 
 	sessionsDir := filepath.Dir(path)
 
-	if _, err := createBackup("sessions-migration", sessionsDir, clonedRows); err != nil {
+	if _, err := csvio.CreateBackup("sessions-migration", sessionsDir, clonedRows); err != nil {
 		return fmt.Errorf("cant create sessions backup: %w", err)
 	}
 
-	tmpFile, err := createTemp("migrate-tmp", sessionsDir, rows)
+	tmpFile, err := csvio.CreateTemp("migrate-tmp", sessionsDir, rows)
 	if err != nil {
 		return fmt.Errorf("cant create migration template file: %w", err)
 	}
 
 	if err := os.Rename(tmpFile.Name(), path); err != nil {
-		cleanupFile(tmpFile)
+		csvio.CleanupFile(tmpFile)
 		return fmt.Errorf("cant over write tmp file: %w", err)
 	}
 
