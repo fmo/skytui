@@ -11,7 +11,7 @@ import (
 
 	"charm.land/bubbles/v2/progress"
 	tea "charm.land/bubbletea/v2"
-	"github.com/fmo/skytui/internal/history"
+	"github.com/fmo/skytui/internal/session"
 	"github.com/fmo/skytui/internal/timer"
 )
 
@@ -116,7 +116,7 @@ func notificationTestModel(t *testing.T, kind timer.Kind, enabled bool, notifier
 		session:              timer.New(kind, time.Second, time.Now().Add(-2*time.Second)),
 		sessionProjectID:     projectID,
 		progress:             progress.New(progress.WithDefaultBlend()),
-		historyStore:         history.NewStore(filepath.Join(t.TempDir(), "sessions.csv")),
+		historyStore:         session.NewStore(filepath.Join(t.TempDir(), "sessions.csv")),
 		notifier:             notifier,
 		notificationsEnabled: enabled,
 	}

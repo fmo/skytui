@@ -8,8 +8,8 @@ import (
 
 	"charm.land/bubbles/v2/progress"
 	tea "charm.land/bubbletea/v2"
-	"github.com/fmo/skytui/internal/history"
 	"github.com/fmo/skytui/internal/project"
+	"github.com/fmo/skytui/internal/session"
 	"github.com/fmo/skytui/internal/timer"
 )
 
@@ -25,7 +25,7 @@ func TestRunningTickUpdatesSession(t *testing.T) {
 	m := model{
 		session:      timer.New(timer.Focus, time.Minute, now.Add(-15*time.Second)),
 		progress:     progress.New(progress.WithDefaultBlend()),
-		historyStore: history.NewStore(filepath.Join(t.TempDir(), "sessions.csv")),
+		historyStore: session.NewStore(filepath.Join(t.TempDir(), "sessions.csv")),
 	}
 
 	updated, cmd := m.Update(tickType{})
@@ -90,7 +90,7 @@ func TestTickReachesDeadline(t *testing.T) {
 	m := model{
 		session:      timer.New(timer.Focus, time.Minute, time.Now().Add(-time.Minute-time.Second)),
 		progress:     progress.New(progress.WithDefaultBlend()),
-		historyStore: history.NewStore(storePath),
+		historyStore: session.NewStore(storePath),
 		notifier:     &fakeNotifier{},
 	}
 
@@ -140,7 +140,7 @@ func TestCompletedControls(t *testing.T) {
 func TestCompletedStoresOnce(t *testing.T) {
 	storePath := filepath.Join(t.TempDir(), "sessions.csv")
 
-	historyStore := history.NewStore(storePath)
+	historyStore := session.NewStore(storePath)
 	m := model{
 		session:          timer.New(timer.Focus, 20*time.Second, time.Now().Add(-21*time.Second)),
 		sessionProjectID: "project-1",
@@ -166,9 +166,9 @@ func TestCompletedStoresOnce(t *testing.T) {
 }
 
 func TestSessionList(t *testing.T) {
-	historyStore := history.NewStore(filepath.Join(t.TempDir(), "sessions.csv"))
+	historyStore := session.NewStore(filepath.Join(t.TempDir(), "sessions.csv"))
 
-	records := []history.Record{
+	records := []session.Record{
 		{CompletedAt: time.Now().Add(-60 * time.Minute), Duration: time.Minute},
 		{CompletedAt: time.Now().Add(-50 * time.Minute), Duration: 2 * time.Minute},
 		{CompletedAt: time.Now().Add(-40 * time.Minute), Duration: 3 * time.Minute},
@@ -238,7 +238,7 @@ func TestResetRunningSession(t *testing.T) {
 func TestNextSessionCyclesFocusAndBreak(t *testing.T) {
 	focusDuration := 25 * time.Minute
 	shortBreakDuration := 5 * time.Minute
-	m := New(history.NewStore(filepath.Join(t.TempDir(), "sessions.csv")), nil, nil, focusDuration, shortBreakDuration, true, &fakeNotifier{})
+	m := New(session.NewStore(filepath.Join(t.TempDir(), "sessions.csv")), nil, nil, focusDuration, shortBreakDuration, true, &fakeNotifier{})
 	m.screen = dashboardScreen
 	m.activeProject = project.Project{ID: "project-1", Name: "SkyTUI"}
 	m.sessionProjectID = m.activeProject.ID
@@ -286,7 +286,7 @@ func TestNextSessionCyclesFocusAndBreak(t *testing.T) {
 }
 
 func TestCompletedBreakIsNotStoredOrTotaled(t *testing.T) {
-	historyStore := history.NewStore(filepath.Join(t.TempDir(), "sessions.csv"))
+	historyStore := session.NewStore(filepath.Join(t.TempDir(), "sessions.csv"))
 	m := model{
 		session:      timer.New(timer.ShortBreak, 5*time.Minute, time.Now().Add(-5*time.Minute-time.Second)),
 		progress:     progress.New(progress.WithDefaultBlend()),

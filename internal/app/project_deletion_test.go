@@ -14,8 +14,8 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/fmo/skytui/internal/config"
-	"github.com/fmo/skytui/internal/history"
 	"github.com/fmo/skytui/internal/project"
+	"github.com/fmo/skytui/internal/session"
 	"github.com/fmo/skytui/internal/timer"
 )
 
@@ -41,7 +41,7 @@ func pendingProjectDeletion(t *testing.T) (model, tea.Cmd, map[string]string) {
 		screen:        projectScreen,
 		width:         80,
 		projectPicker: newProjectPicker(projects, "project-1"),
-		historyStore:  history.NewStore(historyPath),
+		historyStore:  session.NewStore(historyPath),
 		activeProject: projects.List()[1],
 		session:       completedSession(timer.Focus, time.Minute),
 	}
@@ -183,16 +183,16 @@ func TestProjectDeletionBlocksRunningOrPausedSessionProject(t *testing.T) {
 func TestProjectDeletionRefreshesFilteredSessionViews(t *testing.T) {
 	for _, tt := range []struct {
 		name       string
-		filter     history.Filter
-		wantFilter history.Filter
+		filter     session.Filter
+		wantFilter session.Filter
 		wantLabel  string
 		wantIDs    []string
 		wantTotal  time.Duration
 	}{
-		{name: "deleted project resets", filter: history.Filter{Mode: history.OneProject, ProjectID: "project-1"}, wantFilter: history.Filter{Mode: history.AllProjects}, wantLabel: "All Projects", wantIDs: []string{"Unassigned", "project-2", "Unassigned"}, wantTotal: 85 * time.Minute},
-		{name: "all projects", filter: history.Filter{Mode: history.AllProjects}, wantFilter: history.Filter{Mode: history.AllProjects}, wantLabel: "All Projects", wantIDs: []string{"Unassigned", "project-2", "Unassigned"}, wantTotal: 85 * time.Minute},
-		{name: "other project preserved", filter: history.Filter{Mode: history.OneProject, ProjectID: "project-2"}, wantFilter: history.Filter{Mode: history.OneProject, ProjectID: "project-2"}, wantLabel: "Other project", wantIDs: []string{"project-2"}, wantTotal: 50 * time.Minute},
-		{name: "unassigned includes moved sessions", filter: history.Filter{Mode: history.Unassigned}, wantFilter: history.Filter{Mode: history.Unassigned}, wantLabel: "Unassigned", wantIDs: []string{"Unassigned", "Unassigned"}, wantTotal: 35 * time.Minute},
+		{name: "deleted project resets", filter: session.Filter{Mode: session.OneProject, ProjectID: "project-1"}, wantFilter: session.Filter{Mode: session.AllProjects}, wantLabel: "All Projects", wantIDs: []string{"Unassigned", "project-2", "Unassigned"}, wantTotal: 85 * time.Minute},
+		{name: "all projects", filter: session.Filter{Mode: session.AllProjects}, wantFilter: session.Filter{Mode: session.AllProjects}, wantLabel: "All Projects", wantIDs: []string{"Unassigned", "project-2", "Unassigned"}, wantTotal: 85 * time.Minute},
+		{name: "other project preserved", filter: session.Filter{Mode: session.OneProject, ProjectID: "project-2"}, wantFilter: session.Filter{Mode: session.OneProject, ProjectID: "project-2"}, wantLabel: "Other project", wantIDs: []string{"project-2"}, wantTotal: 50 * time.Minute},
+		{name: "unassigned includes moved sessions", filter: session.Filter{Mode: session.Unassigned}, wantFilter: session.Filter{Mode: session.Unassigned}, wantLabel: "Unassigned", wantIDs: []string{"Unassigned", "Unassigned"}, wantTotal: 35 * time.Minute},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			m, deletion, originals := pendingProjectDeletion(t)
@@ -262,7 +262,7 @@ func TestProjectDeletionRefreshesFilteredSessionViews(t *testing.T) {
 				t.Fatal("weekly and monthly statistics should reflect the refreshed filter")
 			}
 			for _, option := range got.projectFilterPicker.options {
-				if option.filter.Mode == history.OneProject && option.filter.ProjectID == "project-1" {
+				if option.filter.Mode == session.OneProject && option.filter.ProjectID == "project-1" {
 					t.Fatal("filter options should no longer offer the deleted project")
 				}
 			}
@@ -275,7 +275,7 @@ func TestProjectDeletionRefreshesFilteredSessionViews(t *testing.T) {
 
 func TestPartialProjectDeletionRefreshesSessionsWithoutResettingFilter(t *testing.T) {
 	m, _, _ := pendingProjectDeletion(t)
-	m.projectFilter = history.Filter{Mode: history.OneProject, ProjectID: "project-1"}
+	m.projectFilter = session.Filter{Mode: session.OneProject, ProjectID: "project-1"}
 	updated, _ := m.Update(loadType{})
 	m = updated.(model)
 	m.historyPage = NewHistoryPage(m.sessions, m.width)
@@ -368,7 +368,7 @@ func TestProjectDeletionProtectsActiveAndConfiguredProjects(t *testing.T) {
 			m := model{
 				screen:        projectScreen,
 				width:         80,
-				historyStore:  history.NewStore(historyPath),
+				historyStore:  session.NewStore(historyPath),
 				activeProject: project.Project{ID: tt.activeID},
 				projectPicker: newProjectPicker(projects, "project-1"),
 			}
@@ -576,7 +576,7 @@ func TestDeleteProjectCommandPreservesSessionsAndBacksUpBothStores(t *testing.T)
 					t.Fatalf("open project store: %v", err)
 				}
 				beforeProjects := projects.List()
-				sessions := history.NewStore(historyPath)
+				sessions := session.NewStore(historyPath)
 
 				var blockedPath string
 				const existingBackup = "existing recovery backup\n"

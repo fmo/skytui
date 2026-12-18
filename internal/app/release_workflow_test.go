@@ -7,8 +7,8 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/fmo/skytui/internal/config"
-	"github.com/fmo/skytui/internal/history"
 	"github.com/fmo/skytui/internal/project"
+	"github.com/fmo/skytui/internal/session"
 	"github.com/fmo/skytui/internal/timer"
 )
 
@@ -30,7 +30,7 @@ func TestProjectFocusFilterAndSessionCycleWorkflow(t *testing.T) {
 	if err != nil {
 		t.Fatalf("create config: %v", err)
 	}
-	historyStore := history.NewStore(filepath.Join(dir, "sessions.csv"))
+	historyStore := session.NewStore(filepath.Join(dir, "sessions.csv"))
 
 	m := New(historyStore, projectStore, settings, time.Second, time.Second, true, &fakeNotifier{})
 	updated, _ := m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
@@ -48,7 +48,7 @@ func TestProjectFocusFilterAndSessionCycleWorkflow(t *testing.T) {
 		t.Fatal("completed focus session was not stored for the selected project")
 	}
 
-	got.projectFilter = history.Filter{Mode: history.OneProject, ProjectID: other.ID}
+	got.projectFilter = session.Filter{Mode: session.OneProject, ProjectID: other.ID}
 	updated, _ = got.Update(loadType{})
 	got = updated.(model)
 	if len(got.sessions) != 0 || got.allTime != 0 {

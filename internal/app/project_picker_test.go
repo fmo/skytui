@@ -11,8 +11,8 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/fmo/skytui/internal/config"
-	"github.com/fmo/skytui/internal/history"
 	"github.com/fmo/skytui/internal/project"
+	"github.com/fmo/skytui/internal/session"
 	"github.com/fmo/skytui/internal/timer"
 )
 
@@ -31,7 +31,7 @@ func TestProjectDeleteConfirmationShowsSelectedProjectSessionCount(t *testing.T)
 		t.Fatalf("create selected project: %v", err)
 	}
 
-	sessions := history.NewStore(filepath.Join(dir, "sessions.csv"))
+	sessions := session.NewStore(filepath.Join(dir, "sessions.csv"))
 	now := time.Date(2026, time.November, 27, 12, 0, 0, 0, time.UTC)
 	for index, projectID := range []string{other.ID, selected.ID, selected.ID} {
 		if err := sessions.Append(now.Add(time.Duration(index)*time.Hour), 25*time.Minute, projectID); err != nil {
@@ -45,7 +45,7 @@ func TestProjectDeleteConfirmationShowsSelectedProjectSessionCount(t *testing.T)
 		session:       completedSession(timer.Focus, time.Minute),
 		historyStore:  sessions,
 		projectPicker: newProjectPicker(projects, selected.ID),
-		projectFilter: history.Filter{Mode: history.OneProject, ProjectID: other.ID},
+		projectFilter: session.Filter{Mode: session.OneProject, ProjectID: other.ID},
 	}
 
 	updated, request := m.Update(tea.KeyPressMsg{Code: 'd', Text: "d"})
@@ -166,7 +166,7 @@ func TestCancelProjectDeletionWithoutChangingFiles(t *testing.T) {
 			if err != nil {
 				t.Fatalf("create project: %v", err)
 			}
-			sessions := history.NewStore(historyPath)
+			sessions := session.NewStore(historyPath)
 			if err := sessions.Append(time.Now(), 25*time.Minute, selected.ID); err != nil {
 				t.Fatalf("append session: %v", err)
 			}
@@ -355,7 +355,7 @@ func TestSelectingProjectStartsFocusSession(t *testing.T) {
 		t.Fatalf("create config: %v", err)
 	}
 
-	m := New(history.NewStore(filepath.Join(dir, "sessions.csv")), projectStore, settings, time.Minute, 5*time.Minute, true, &fakeNotifier{})
+	m := New(session.NewStore(filepath.Join(dir, "sessions.csv")), projectStore, settings, time.Minute, 5*time.Minute, true, &fakeNotifier{})
 	if m.session != nil {
 		t.Fatal("timer should not start before project selection")
 	}
@@ -417,7 +417,7 @@ func TestRememberedProjectSurvivesRestart(t *testing.T) {
 	if err != nil {
 		t.Fatalf("reload config: %v", err)
 	}
-	m := New(history.NewStore(filepath.Join(dir, "sessions.csv")), reopenedStore, reloadedSettings, time.Minute, 5*time.Minute, true, &fakeNotifier{})
+	m := New(session.NewStore(filepath.Join(dir, "sessions.csv")), reopenedStore, reloadedSettings, time.Minute, 5*time.Minute, true, &fakeNotifier{})
 
 	if m.projectPicker.cursor != 1 {
 		t.Fatalf("got picker cursor %d, want remembered project at index 1", m.projectPicker.cursor)

@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"charm.land/lipgloss/v2"
-	"github.com/fmo/skytui/internal/history"
+	"github.com/fmo/skytui/internal/session"
 )
 
 func TestHistoryDisplaysManualBackupFeedback(t *testing.T) {
@@ -67,9 +67,9 @@ func TestHistoryDisplaysManualBackupFeedback(t *testing.T) {
 
 func TestManualBackupFeedbackPreservesHistoryTable(t *testing.T) {
 	now := time.Now()
-	records := make([]history.Record, 25)
+	records := make([]session.Record, 25)
 	for i := range records {
-		records[i] = history.Record{CompletedAt: now.Add(-time.Duration(i) * time.Hour), Duration: time.Minute, ProjectID: "project-1"}
+		records[i] = session.Record{CompletedAt: now.Add(-time.Duration(i) * time.Hour), Duration: time.Minute, ProjectID: "project-1"}
 	}
 	for _, width := range []int{30, 80} {
 		t.Run(fmt.Sprintf("width=%d", width), func(t *testing.T) {

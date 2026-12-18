@@ -1,8 +1,8 @@
-package history
+package session
 
 import "time"
 
-func (s *Store) TodaysTotal(records []Record) time.Duration {
+func TodaysTotal(records []Record) time.Duration {
 	const todaysFormat = "2006-01-02"
 
 	today := time.Now().Format(todaysFormat)
@@ -12,7 +12,7 @@ func (s *Store) TodaysTotal(records []Record) time.Duration {
 	})
 }
 
-func (s *Store) ThisWeek(records []Record) time.Duration {
+func ThisWeek(records []Record) time.Duration {
 	currentYear, currentWeek := time.Now().ISOWeek()
 
 	return sumSessionDurations(records, func(record Record) bool {
@@ -22,7 +22,7 @@ func (s *Store) ThisWeek(records []Record) time.Duration {
 	})
 }
 
-func (s *Store) ThisMonth(records []Record) time.Duration {
+func ThisMonth(records []Record) time.Duration {
 	const thisMonthsFormat = "2006-01"
 
 	currentMonth := time.Now().Format(thisMonthsFormat)
@@ -32,7 +32,7 @@ func (s *Store) ThisMonth(records []Record) time.Duration {
 	})
 }
 
-func (s *Store) AllTime(records []Record) time.Duration {
+func AllTime(records []Record) time.Duration {
 	return sumSessionDurations(records, func(record Record) bool { return true })
 }
 

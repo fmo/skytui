@@ -4,7 +4,7 @@ import (
 	"fmt"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/fmo/skytui/internal/history"
+	"github.com/fmo/skytui/internal/session"
 )
 
 type backupStatus int
@@ -22,7 +22,7 @@ type historyBackupResult struct {
 	err  error
 }
 
-func backupHistory(store *history.Store) tea.Cmd {
+func backupHistory(store *session.Store) tea.Cmd {
 	return func() tea.Msg {
 		path, err := store.Backup()
 		return historyBackupResult{path: path, err: err}

@@ -3,7 +3,7 @@ package app
 import (
 	"time"
 
-	"github.com/fmo/skytui/internal/history"
+	"github.com/fmo/skytui/internal/session"
 )
 
 const monthlyStatsLimit = 12
@@ -29,10 +29,10 @@ func newMonthlyBuckets(now time.Time) ([]monthlyStat, map[[2]int]int) {
 	return monthlyStats, indexByMonth
 }
 
-func monthlyFocusStats(records []history.Record, now time.Time) []monthlyStat {
+func monthlyFocusStats(records []session.Record, now time.Time) []monthlyStat {
 	monthlyStats, indexByMonth := newMonthlyBuckets(now)
 
-	totals := aggregateByPeriod(records, indexByMonth, func(record history.Record) [2]int {
+	totals := aggregateByPeriod(records, indexByMonth, func(record session.Record) [2]int {
 		if now.Compare(record.CompletedAt) < 0 {
 			return [2]int{}
 		}

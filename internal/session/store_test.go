@@ -1,4 +1,4 @@
-package history
+package session
 
 import (
 	"encoding/csv"
@@ -247,6 +247,22 @@ func TestLoadMixedLegacyAndProjectRecords(t *testing.T) {
 	if records[1].ProjectID != "project-1" {
 		t.Fatalf("project-aware record has project ID %q, want %q", records[1].ProjectID, "project-1")
 	}
+	if records[0].RecordID == records[1].RecordID {
+		t.Fatal("migrated records should have distinct IDs")
+	}
+	loadedAgain, err := NewStore(testFile).Load()
+	if err != nil || !reflect.DeepEqual(loadedAgain, records) {
+		t.Fatalf("reload migrated history = %v (error: %v), want %v", loadedAgain, err, records)
+	}
+	backups, err := filepath.Glob(filepath.Join(filepath.Dir(testFile), "sessions-migration-*.csv"))
+	if err != nil || len(backups) != 1 {
+		t.Fatalf("expected one migration backup, got %v (error: %v)", backups, err)
+	}
+	backup, err := os.ReadFile(backups[0])
+	wantBackup := strings.Join(rows[0], ",") + "\n" + strings.Join(rows[1], ",") + "\n"
+	if err != nil || string(backup) != wantBackup {
+		t.Fatalf("migration backup = %q (error: %v), want %q", backup, err, wantBackup)
+	}
 }
 
 func TestTodaysTotal(t *testing.T) {
@@ -275,13 +291,12 @@ func TestTodaysTotal(t *testing.T) {
 
 	want := (time.Minute * 3) + (10 * time.Second)
 
-	if got := store.TodaysTotal(records); got != want {
+	if got := TodaysTotal(records); got != want {
 		t.Errorf("total time is not correct, want: %v, got: %v", want, got)
 	}
 }
 
 func TestThisWeek(t *testing.T) {
-	store := NewStore("")
 	now := time.Now()
 	today := time.Date(now.Year(), now.Month(), now.Day(), 12, 0, 0, 0, now.Location())
 	weekday := int(today.Weekday())
@@ -298,13 +313,12 @@ func TestThisWeek(t *testing.T) {
 	}
 
 	want := 30 * time.Minute
-	if got := store.ThisWeek(records); got != want {
+	if got := ThisWeek(records); got != want {
 		t.Errorf("this week's total is incorrect: got %v, want %v", got, want)
 	}
 }
 
 func TestThisMonth(t *testing.T) {
-	store := NewStore("")
 	now := time.Now()
 	monthStart := time.Date(now.Year(), now.Month(), 1, 12, 0, 0, 0, now.Location())
 
@@ -316,13 +330,12 @@ func TestThisMonth(t *testing.T) {
 	}
 
 	want := 30 * time.Minute
-	if got := store.ThisMonth(records); got != want {
+	if got := ThisMonth(records); got != want {
 		t.Errorf("this month's total is incorrect: got %v, want %v", got, want)
 	}
 }
 
 func TestAllTime(t *testing.T) {
-	store := NewStore("")
 	records := []Record{
 		{Duration: 10 * time.Minute},
 		{Duration: 20 * time.Minute},
@@ -330,7 +343,7 @@ func TestAllTime(t *testing.T) {
 	}
 
 	want := time.Hour
-	if got := store.AllTime(records); got != want {
+	if got := AllTime(records); got != want {
 		t.Errorf("all-time total is incorrect: got %v, want %v", got, want)
 	}
 }
@@ -483,6 +496,36 @@ func TestDeleteWithMissingField(t *testing.T) {
 	}
 	if len(records) != 2 {
 		t.Errorf("there has to be two records but there is %d", len(records))
+	}
+}
+
+func TestDeleteRejectsRowMissingRecordID(t *testing.T) {
+	const recordID = "550e8400-e29b-41d4-a716-446655440000"
+	const original = "2026-11-12T10:00:00Z,25m,project-1," + recordID + "\n" +
+		"2026-11-12T11:00:00Z,10m,project-2\n"
+	dir := t.TempDir()
+	path := filepath.Join(dir, "sessions.csv")
+	if err := os.WriteFile(path, []byte(original), 0o600); err != nil {
+		t.Fatalf("write history: %v", err)
+	}
+
+	err := NewStore(path).Delete(recordID)
+	if err == nil || !strings.Contains(err.Error(), "CSV row 2: column 4 is missing") {
+		t.Fatalf("delete error = %v, want missing record ID on row 2", err)
+	}
+	contents, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatalf("read history: %v", err)
+	}
+	if string(contents) != original {
+		t.Errorf("delete changed the history file: %q", contents)
+	}
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		t.Fatalf("list history directory: %v", err)
+	}
+	if len(entries) != 1 {
+		t.Errorf("delete left extra files: %v", entries)
 	}
 }
 
@@ -651,129 +694,6 @@ func TestManualBackupReturnsReadError(t *testing.T) {
 	}
 	if len(entries) != 1 || entries[0].Name() != "sessions.csv" {
 		t.Errorf("read failure created extra files: %v", entries)
-	}
-}
-
-func TestCreateBackupReturnsSavedPath(t *testing.T) {
-	dir := t.TempDir()
-	want := [][]string{
-		{"2026-11-12T10:00:00Z", "25m0s", "project-1", "550e8400-e29b-41d4-a716-446655440000"},
-		{"2026-11-12T11:00:00Z", "10m0s", "project-2", "550e8400-e29b-41d4-a716-446655440001"},
-	}
-
-	path, err := createBackup("sessions-manual", dir, want)
-	if err != nil {
-		t.Fatalf("create backup: %v", err)
-	}
-	if path == "" {
-		t.Fatal("createBackup returned an empty path")
-	}
-	if filepath.Dir(path) != filepath.Clean(dir) {
-		t.Fatalf("backup directory = %q, want %q", filepath.Dir(path), dir)
-	}
-
-	file, err := os.Open(path)
-	if err != nil {
-		t.Fatalf("open returned backup path %q: %v", path, err)
-	}
-	defer file.Close()
-
-	got, err := csv.NewReader(file).ReadAll()
-	if err != nil {
-		t.Fatalf("read backup: %v", err)
-	}
-	if !reflect.DeepEqual(got, want) {
-		t.Errorf("backup records = %#v, want %#v", got, want)
-	}
-}
-
-func TestCreateBackupReturnsCreationError(t *testing.T) {
-	dir := t.TempDir()
-	missingDir := filepath.Join(dir, "missing")
-	records := [][]string{
-		{"2026-11-12T10:00:00Z", "25m0s", "project-1", "550e8400-e29b-41d4-a716-446655440000"},
-	}
-
-	backupPath, err := createBackup("sessions-manual", missingDir, records)
-	if !errors.Is(err, os.ErrNotExist) {
-		t.Errorf("createBackup error = %v, want missing-directory error", err)
-	}
-	if backupPath != "" {
-		t.Errorf("backup path = %q, want empty on creation failure", backupPath)
-	}
-
-	entries, err := os.ReadDir(dir)
-	if err != nil {
-		t.Fatalf("list parent directory: %v", err)
-	}
-	if len(entries) != 0 {
-		t.Errorf("creation failure left files or directories behind: %v", entries)
-	}
-}
-
-func TestCreateBackupDoesNotOverwriteExistingFile(t *testing.T) {
-	synctest.Test(t, func(t *testing.T) {
-		dir := t.TempDir()
-		originalRecords := [][]string{
-			{"2026-11-12T10:00:00Z", "25m0s", "project-1", "550e8400-e29b-41d4-a716-446655440000"},
-			{"2026-11-12T11:00:00Z", "10m0s", "project-2", "550e8400-e29b-41d4-a716-446655440001"},
-		}
-		originalPath, err := createBackup("sessions-manual", dir, originalRecords)
-		if err != nil {
-			t.Fatalf("create original backup: %v", err)
-		}
-		original, err := os.ReadFile(originalPath)
-		if err != nil {
-			t.Fatalf("read original backup: %v", err)
-		}
-
-		// The bubble's clock stays fixed, so both requests use the same filename.
-		replacementRecords := [][]string{
-			{"2026-11-12T12:00:00Z", "5m0s", "project-3", "550e8400-e29b-41d4-a716-446655440002"},
-		}
-		backupPath, err := createBackup("sessions-manual", dir, replacementRecords)
-		if !errors.Is(err, os.ErrExist) {
-			t.Errorf("createBackup error = %v, want existing-file error", err)
-		}
-		if backupPath != "" {
-			t.Errorf("backup path = %q, want empty on collision", backupPath)
-		}
-
-		contents, err := os.ReadFile(originalPath)
-		if err != nil {
-			t.Fatalf("read backup after collision: %v", err)
-		}
-		if string(contents) != string(original) {
-			t.Errorf("collision changed existing backup: got %q, want %q", contents, original)
-		}
-		entries, err := os.ReadDir(dir)
-		if err != nil {
-			t.Fatalf("list backup directory: %v", err)
-		}
-		if len(entries) != 1 || entries[0].Name() != filepath.Base(originalPath) {
-			t.Errorf("collision changed directory contents: %v", entries)
-		}
-	})
-}
-
-func TestWriteCsvFail(t *testing.T) {
-	tempDir := t.TempDir()
-	filename := filepath.Join(tempDir, "sessions.csv")
-
-	if err := os.WriteFile(filename, nil, 0o600); err != nil {
-		t.Fatalf("create test file: %v", err)
-	}
-
-	// Open provides a read-only handle on every supported platform.
-	file, err := os.Open(filename)
-	if err != nil {
-		t.Fatalf("open read-only test file: %v", err)
-	}
-	defer file.Close()
-
-	err = writeCSV(file, [][]string{{"", "22m0s", "project", ""}})
-	if err == nil {
-		t.Error("writeCsv succeeded with a read-only file; want a write error")
 	}
 }
 

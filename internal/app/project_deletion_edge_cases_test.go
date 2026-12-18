@@ -10,8 +10,8 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/fmo/skytui/internal/history"
 	"github.com/fmo/skytui/internal/project"
+	"github.com/fmo/skytui/internal/session"
 )
 
 func TestDeleteLastUnprotectedProjectWithoutHistory(t *testing.T) {
@@ -33,7 +33,7 @@ func TestDeleteLastUnprotectedProjectWithoutHistory(t *testing.T) {
 			if err != nil {
 				t.Fatalf("open project store: %v", err)
 			}
-			m := New(history.NewStore(historyPath), projects, nil, 25*time.Minute, 5*time.Minute, false, nil)
+			m := New(session.NewStore(historyPath), projects, nil, 25*time.Minute, 5*time.Minute, false, nil)
 			m.width = 80
 			updated, request := m.Update(tea.KeyPressMsg{Code: 'd', Text: "d"})
 			m = finishProjectSessionCount(t, updated.(model), request)
@@ -161,7 +161,7 @@ func TestDeleteProjectRejectsMalformedHistoryWithoutChangingStores(t *testing.T)
 				t.Fatalf("open project store: %v", err)
 			}
 			before := projects.List()
-			result := deleteProject(history.NewStore(historyPath), projects, "project-1")().(projectDeletionResult)
+			result := deleteProject(session.NewStore(historyPath), projects, "project-1")().(projectDeletionResult)
 			if result.err == nil || result.historyReassigned {
 				t.Fatalf("malformed history should stop deletion before reassignment, got %#v", result)
 			}

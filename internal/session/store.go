@@ -1,16 +1,16 @@
-package history
+package session
 
 import (
-	"encoding/csv"
 	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
-	"slices"
 	"strings"
 	"sync"
 	"time"
 	"uuid"
+
+	"github.com/fmo/skytui/internal/csvio"
 )
 
 type Store struct {
@@ -31,29 +31,14 @@ func (s *Store) Append(completedAt time.Time, duration time.Duration, projectID 
 		return fmt.Errorf("project ID is required")
 	}
 
-	file, err := os.OpenFile(s.path, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600)
-	if err != nil {
-		return err
-	}
-	defer file.Close()
-
-	recordID := uuid.New()
-
-	csvWriter := csv.NewWriter(file)
-	if err := csvWriter.Write([]string{completedAt.Format(time.RFC3339Nano), duration.String(), projectID, recordID.String()}); err != nil {
-		return err
-	}
-	csvWriter.Flush()
-
-	if err := csvWriter.Error(); err != nil {
-		return err
-	}
-
-	return file.Close()
+	return csvio.Append(s.path, []string{completedAt.Format(time.RFC3339Nano), duration.String(), projectID, uuid.New().String()})
 }
 
 func (s *Store) Load() ([]Record, error) {
-	rows, err := readCSVRows(s.path)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	rows, err := csvio.ReadRows(s.path)
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
 			return []Record{}, nil
@@ -61,7 +46,8 @@ func (s *Store) Load() ([]Record, error) {
 		return []Record{}, err
 	}
 
-	if err := migrate(s.path, rows); err != nil {
+	rows, err = migrate(s.path, rows)
+	if err != nil {
 		return []Record{}, err
 	}
 
@@ -117,7 +103,7 @@ func (s *Store) Backup() (string, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	records, err := readCSVRows(s.path)
+	records, err := csvio.ReadRows(s.path)
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
 			return "", nil
@@ -128,7 +114,7 @@ func (s *Store) Backup() (string, error) {
 		return "", nil
 	}
 
-	return createBackup("sessions-manual", filepath.Dir(s.path), records)
+	return csvio.CreateBackup("sessions-manual", filepath.Dir(s.path), records)
 }
 
 // UnassignProject backs up history before removing a project's session associations.
@@ -147,20 +133,9 @@ func (s *Store) UnassignProject(projectID string) error {
 			return nil, err
 		}
 
-		replacementRows := slices.Clone(rows)
-		changed := false
-		for index, row := range rows {
-			if strings.TrimSpace(row[2]) == projectID {
-				replacementRows[index] = slices.Clone(row)
-				replacementRows[index][2] = "Unassigned"
-				changed = true
-			}
-		}
-		if !changed {
-			return nil, nil
-		}
-
-		return replacementRows, nil
+		return csvio.ReplaceColumnValues(rows, projectIDIndex, "Unassigned", func(value string) bool {
+			return strings.TrimSpace(value) == projectID
+		})
 	})
 }
 
@@ -171,13 +146,20 @@ func (s *Store) Delete(recordID string) error {
 	defer s.mu.Unlock()
 
 	return rewriteHistoryWithBackup(s.path, backupPrefix, false, func(rows [][]string) ([][]string, error) {
-		return removeSessionRow(rows, recordID)
+		remaining, err := csvio.RemoveRowsByValue(rows, recordIDIndex, recordID)
+		if err != nil {
+			return nil, err
+		}
+		if len(remaining) == len(rows) {
+			return nil, errors.New("delete record does not exist")
+		}
+		return remaining, nil
 	})
 }
 
 // A nil result from rewriteHistory leaves the original file in place.
 func rewriteHistoryWithBackup(path, backupPrefix string, allowMissing bool, rewriteHistory func(sessions [][]string) ([][]string, error)) error {
-	originalRows, err := readCSVRows(path)
+	originalRows, err := csvio.ReadRows(path)
 	if err != nil {
 		if allowMissing && errors.Is(err, os.ErrNotExist) {
 			return nil
@@ -194,44 +176,5 @@ func rewriteHistoryWithBackup(path, backupPrefix string, allowMissing bool, rewr
 		return nil
 	}
 
-	sessionsDir := filepath.Dir(path)
-
-	if _, err := createBackup(backupPrefix, sessionsDir, originalRows); err != nil {
-		return fmt.Errorf("cant create sessions backup: %w", err)
-	}
-
-	tmpFile, err := createTemp("sessions-tmp", sessionsDir, replacementRows)
-	if err != nil {
-		return err
-	}
-
-	err = os.Rename(tmpFile.Name(), path)
-	if err != nil {
-		cleanupFile(tmpFile)
-		return fmt.Errorf("cant do renaming: %w", err)
-	}
-
-	return nil
-}
-
-func removeSessionRow(rows [][]string, recordID string) ([][]string, error) {
-	newRows := [][]string{}
-
-	found := false
-
-	// TODO: Reject CSV rows with fewer than four fields before accessing row[3].
-	for _, row := range rows {
-		if row[3] == recordID {
-			found = true
-			continue
-		}
-
-		newRows = append(newRows, row)
-	}
-
-	if !found {
-		return nil, errors.New("delete record does not exist")
-	}
-
-	return newRows, nil
+	return csvio.ReplaceWithBackup(path, backupPrefix, "sessions-tmp", originalRows, replacementRows)
 }

@@ -9,8 +9,8 @@ import (
 	"charm.land/bubbles/v2/progress"
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
-	"github.com/fmo/skytui/internal/history"
 	"github.com/fmo/skytui/internal/project"
+	"github.com/fmo/skytui/internal/session"
 	"github.com/fmo/skytui/internal/timer"
 )
 
@@ -37,7 +37,7 @@ func TestSessionAccentsUseDistinctColors(t *testing.T) {
 }
 
 func TestSessionProgressUsesItsAccentColor(t *testing.T) {
-	m := New(&history.Store{}, nil, nil, 25*time.Minute, 5*time.Minute, true, &fakeNotifier{})
+	m := New(&session.Store{}, nil, nil, 25*time.Minute, 5*time.Minute, true, &fakeNotifier{})
 	fr, fg, fb, fa := m.progress.FullColor.RGBA()
 	wantR, wantG, wantB, wantA := sessionColor(timer.Focus).RGBA()
 	if fr != wantR || fg != wantG || fb != wantB || fa != wantA {
@@ -119,7 +119,7 @@ func TestDashboardRendering(t *testing.T) {
 				thisWeek:      4*time.Hour + 10*time.Minute,
 				thisMonth:     12 * time.Hour,
 				allTime:       24*time.Hour + 30*time.Minute,
-				sessions: []history.Record{
+				sessions: []session.Record{
 					{CompletedAt: now.AddDate(0, 0, -4), Duration: time.Minute, ProjectID: "project-1"},
 					{CompletedAt: now.AddDate(0, 0, -3), Duration: 2 * time.Minute, ProjectID: "project-1"},
 					{CompletedAt: now.AddDate(0, 0, -2), Duration: 3 * time.Minute, ProjectID: "project-1"},

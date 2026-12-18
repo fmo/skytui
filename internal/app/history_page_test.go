@@ -10,8 +10,8 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
-	"github.com/fmo/skytui/internal/history"
 	"github.com/fmo/skytui/internal/project"
+	"github.com/fmo/skytui/internal/session"
 	"github.com/fmo/skytui/internal/timer"
 )
 
@@ -26,7 +26,7 @@ func TestHistoryTableNarrowWidth(t *testing.T) {
 		t.Errorf("cant create the project: %v", err)
 	}
 
-	store := history.NewStore(filepath.Join(t.TempDir(), "records.csv"))
+	store := session.NewStore(filepath.Join(t.TempDir(), "records.csv"))
 	store.Append(time.Now(), time.Minute, project.ID)
 
 	records, err := store.Load()
@@ -61,7 +61,7 @@ func TestHistoryTableWideWith(t *testing.T) {
 		t.Errorf("unexpected error: %v", err)
 	}
 
-	store := history.NewStore(filepath.Join(t.TempDir(), "records.csv"))
+	store := session.NewStore(filepath.Join(t.TempDir(), "records.csv"))
 	err = store.Append(time.Now(), time.Minute, project.ID)
 	if err != nil {
 		t.Errorf("cant append the record: %v", err)
@@ -122,7 +122,7 @@ func TestShouldBackToHistoryTable(t *testing.T) {
 		t.Errorf("unexpected error: %v", err)
 	}
 
-	store := history.NewStore(filepath.Join(t.TempDir(), "records.csv"))
+	store := session.NewStore(filepath.Join(t.TempDir(), "records.csv"))
 	err = store.Append(time.Now(), time.Minute, project.ID)
 	if err != nil {
 		t.Errorf("cant append the record: %v", err)
@@ -154,7 +154,7 @@ func TestShouldBackToHistoryTable(t *testing.T) {
 }
 
 func TestResizeTable(t *testing.T) {
-	var sessions []history.Record
+	var sessions []session.Record
 
 	dir := t.TempDir()
 
@@ -189,7 +189,7 @@ func TestResizeTable(t *testing.T) {
 }
 
 func TestResizeRows(t *testing.T) {
-	var sessions []history.Record
+	var sessions []session.Record
 
 	dir := t.TempDir()
 
@@ -202,7 +202,7 @@ func TestResizeRows(t *testing.T) {
 		t.Errorf("cant write to file: %v", err)
 	}
 
-	store := history.NewStore(filepath.Join(dir, "sessions.csv"))
+	store := session.NewStore(filepath.Join(dir, "sessions.csv"))
 	sessions, err := store.Load()
 	if err != nil {
 		t.Errorf("cant load sessions: %v", err)
@@ -234,7 +234,7 @@ func TestDeletingEmptyTable(t *testing.T) {
 		t.Errorf("cant create csv")
 	}
 
-	store := history.NewStore(filepath.Join(dir, "sessions.csv"))
+	store := session.NewStore(filepath.Join(dir, "sessions.csv"))
 	sessions, err := store.Load()
 	if err != nil {
 		t.Errorf("cant load csv: %v", err)
@@ -266,7 +266,7 @@ func TestDeleteFails(t *testing.T) {
 		t.Errorf("cant write file: %v", err)
 	}
 
-	store := history.NewStore(file)
+	store := session.NewStore(file)
 	sessions, err := store.Load()
 	if err != nil {
 		t.Errorf("cant load: %v", err)
@@ -316,7 +316,7 @@ func TestActiveArrowsOnConfirm(t *testing.T) {
 		t.Errorf("cant create session file: %v", err)
 	}
 
-	store := history.NewStore(sesssionsFile)
+	store := session.NewStore(sesssionsFile)
 	sessions, err := store.Load()
 	if err != nil {
 		t.Errorf("cant load sessions: %v", err)
@@ -368,7 +368,7 @@ func TestDeletedSessionNoLongerListed(t *testing.T) {
 		t.Errorf("cant write the file: %v", err)
 	}
 
-	store := history.NewStore(file)
+	store := session.NewStore(file)
 
 	sessions, err := store.Load()
 	if err != nil {
@@ -422,7 +422,7 @@ func TestEnterWorksFine(t *testing.T) {
 		t.Errorf("cant write file: %v", err)
 	}
 
-	store := history.NewStore(file)
+	store := session.NewStore(file)
 	sessions, err := store.Load()
 	if err != nil {
 		t.Errorf("cant load sessions: %v", err)

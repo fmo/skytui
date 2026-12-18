@@ -13,6 +13,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/fmo/skytui/internal/csvio"
 )
 
 var (
@@ -54,19 +56,8 @@ func (s *Store) Create(name string) (Project, error) {
 	}
 	project := Project{ID: id, Name: name}
 
-	file, err := os.OpenFile(s.path, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600)
-	if err != nil {
-		return Project{}, fmt.Errorf("open project store: %w", err)
-	}
-	defer file.Close()
-
-	csvWriter := csv.NewWriter(file)
-	if err := csvWriter.Write([]string{project.ID, project.Name}); err != nil {
-		return Project{}, fmt.Errorf("write project: %w", err)
-	}
-	csvWriter.Flush()
-	if err := csvWriter.Error(); err != nil {
-		return Project{}, fmt.Errorf("flush project store: %w", err)
+	if err := csvio.Append(s.path, []string{project.ID, project.Name}); err != nil {
+		return Project{}, fmt.Errorf("cant create the project: %w", err)
 	}
 
 	s.projects = append(s.projects, project)
@@ -164,16 +155,10 @@ func (s *Store) List() []Project {
 }
 
 func load(path string) ([]Project, error) {
-	file, err := os.Open(path)
-	if err != nil {
-		if os.IsNotExist(err) {
-			return []Project{}, nil
-		}
-		return nil, fmt.Errorf("open project store: %w", err)
+	rows, err := csvio.ReadRows(path)
+	if errors.Is(err, os.ErrNotExist) {
+		return []Project{}, nil
 	}
-	defer file.Close()
-
-	rows, err := csv.NewReader(file).ReadAll()
 	if err != nil {
 		return nil, fmt.Errorf("read project store: %w", err)
 	}

@@ -5,14 +5,14 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
-	"github.com/fmo/skytui/internal/history"
 	"github.com/fmo/skytui/internal/project"
+	"github.com/fmo/skytui/internal/session"
 	"github.com/fmo/skytui/internal/timer"
 )
 
 type projectFilterOption struct {
 	label  string
-	filter history.Filter
+	filter session.Filter
 }
 
 type projectFilterPicker struct {
@@ -21,24 +21,24 @@ type projectFilterPicker struct {
 	returnScreen screen
 }
 
-func newProjectFilterPicker(projects []project.Project, selected history.Filter, projectFilterReturnScreen screen) projectFilterPicker {
+func newProjectFilterPicker(projects []project.Project, selected session.Filter, projectFilterReturnScreen screen) projectFilterPicker {
 	options := make([]projectFilterOption, 0, len(projects)+2)
 	options = append(options, projectFilterOption{
 		label:  "All Projects",
-		filter: history.Filter{Mode: history.AllProjects},
+		filter: session.Filter{Mode: session.AllProjects},
 	})
 	for _, project := range projects {
 		options = append(options, projectFilterOption{
 			label: project.Name,
-			filter: history.Filter{
-				Mode:      history.OneProject,
+			filter: session.Filter{
+				Mode:      session.OneProject,
 				ProjectID: project.ID,
 			},
 		})
 	}
 	options = append(options, projectFilterOption{
 		label:  "Unassigned",
-		filter: history.Filter{Mode: history.Unassigned},
+		filter: session.Filter{Mode: session.Unassigned},
 	})
 
 	cursor := 0
@@ -52,7 +52,7 @@ func newProjectFilterPicker(projects []project.Project, selected history.Filter,
 	return projectFilterPicker{options: options, cursor: cursor, returnScreen: projectFilterReturnScreen}
 }
 
-func (p projectFilterPicker) Update(msg tea.Msg) (projectFilterPicker, *history.Filter) {
+func (p projectFilterPicker) Update(msg tea.Msg) (projectFilterPicker, *session.Filter) {
 	key, ok := msg.(tea.KeyPressMsg)
 	if !ok {
 		return p, nil
@@ -94,16 +94,16 @@ func (p projectFilterPicker) View(terminalWidth int, kind timer.Kind) string {
 	return view
 }
 
-func projectFilterLabel(filter history.Filter, projects []project.Project) string {
+func projectFilterLabel(filter session.Filter, projects []project.Project) string {
 	switch filter.Mode {
-	case history.OneProject:
+	case session.OneProject:
 		for _, project := range projects {
 			if project.ID == filter.ProjectID {
 				return project.Name
 			}
 		}
 		return "Unknown project"
-	case history.Unassigned:
+	case session.Unassigned:
 		return "Unassigned"
 	default:
 		return "All Projects"

@@ -9,8 +9,8 @@ import (
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/fmo/skytui/internal/history"
 	"github.com/fmo/skytui/internal/project"
+	"github.com/fmo/skytui/internal/session"
 )
 
 func finishProjectSessionCount(t *testing.T, m model, requestCmd tea.Cmd) model {
@@ -43,7 +43,7 @@ func TestProjectSessionCountLoadsThroughMessagesAndReportsFailure(t *testing.T) 
 	m := model{
 		screen:       projectScreen,
 		width:        80,
-		historyStore: history.NewStore(path),
+		historyStore: session.NewStore(path),
 		projectPicker: projectPicker{
 			projects: []project.Project{{ID: "project-1", Name: "SkyTUI"}},
 		},

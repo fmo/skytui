@@ -8,7 +8,7 @@ import (
 
 	"charm.land/bubbles/v2/table"
 	"charm.land/lipgloss/v2"
-	"github.com/fmo/skytui/internal/history"
+	"github.com/fmo/skytui/internal/session"
 	"github.com/fmo/skytui/internal/timer"
 )
 
@@ -18,7 +18,7 @@ type statsPage struct {
 	months      []monthlyStat
 }
 
-func newStatsPage(filterLabel string, records []history.Record, now time.Time) statsPage {
+func newStatsPage(filterLabel string, records []session.Record, now time.Time) statsPage {
 	return statsPage{
 		filterLabel: filterLabel,
 		weeks:       weeklyFocusStats(records, now),
@@ -31,7 +31,7 @@ type bucketTotals struct {
 	focusTime time.Duration
 }
 
-func aggregateByPeriod(records []history.Record, indexByPeriod map[[2]int]int, periodKey func(record history.Record) [2]int) []bucketTotals {
+func aggregateByPeriod(records []session.Record, indexByPeriod map[[2]int]int, periodKey func(record session.Record) [2]int) []bucketTotals {
 	totals := make([]bucketTotals, len(indexByPeriod))
 
 	for _, record := range records {
