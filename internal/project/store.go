@@ -155,16 +155,10 @@ func (s *Store) List() []Project {
 }
 
 func load(path string) ([]Project, error) {
-	file, err := os.Open(path)
-	if err != nil {
-		if os.IsNotExist(err) {
-			return []Project{}, nil
-		}
-		return nil, fmt.Errorf("open project store: %w", err)
+	rows, err := csvio.ReadRows(path)
+	if errors.Is(err, os.ErrNotExist) {
+		return []Project{}, nil
 	}
-	defer file.Close()
-
-	rows, err := csv.NewReader(file).ReadAll()
 	if err != nil {
 		return nil, fmt.Errorf("read project store: %w", err)
 	}
