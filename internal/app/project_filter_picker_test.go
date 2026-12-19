@@ -66,7 +66,7 @@ func TestProjectFiltersRecentSessionsAndTotals(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			m := model{historyStore: store, projectFilter: tt.filter}
+			m := model{sessionStore: store, projectFilter: tt.filter}
 			updated, _ := m.Update(loadType{})
 			got := updated.(model)
 
@@ -159,7 +159,7 @@ func TestProjectFilterPickerAppliesProjectWithoutChangingSession(t *testing.T) {
 			{ID: "project-2", Name: "Outreach"},
 		}},
 		projectFilter: session.Filter{Mode: session.AllProjects},
-		historyStore:  session.NewStore(filepath.Join(t.TempDir(), "sessions.csv")),
+		sessionStore:  session.NewStore(filepath.Join(t.TempDir(), "sessions.csv")),
 		progress:      progress.New(progress.WithDefaultBlend()),
 	}
 

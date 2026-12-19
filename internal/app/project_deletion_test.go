@@ -41,7 +41,7 @@ func pendingProjectDeletion(t *testing.T) (model, tea.Cmd, map[string]string) {
 		screen:        projectScreen,
 		width:         80,
 		projectPicker: newProjectPicker(projects, "project-1"),
-		historyStore:  session.NewStore(historyPath),
+		sessionStore:  session.NewStore(historyPath),
 		activeProject: projects.List()[1],
 		session:       completedSession(timer.Focus, time.Minute),
 	}
@@ -210,7 +210,7 @@ func TestProjectDeletionRefreshesFilteredSessionViews(t *testing.T) {
 				id       string
 				duration time.Duration
 			}{{"project-2", 50 * time.Minute}, {"Unassigned", 10 * time.Minute}} {
-				if err := m.historyStore.Append(now.Add(time.Duration(index-2)*time.Hour), record.duration, record.id); err != nil {
+				if err := m.sessionStore.Append(now.Add(time.Duration(index-2)*time.Hour), record.duration, record.id); err != nil {
 					t.Fatalf("append fixture session: %v", err)
 				}
 			}
@@ -279,7 +279,7 @@ func TestPartialProjectDeletionRefreshesSessionsWithoutResettingFilter(t *testin
 	updated, _ := m.Update(loadType{})
 	m = updated.(model)
 	m.historyPage = NewHistoryPage(m.sessions, m.width)
-	if err := m.historyStore.UnassignProject("project-1"); err != nil {
+	if err := m.sessionStore.UnassignProject("project-1"); err != nil {
 		t.Fatalf("reassign sessions before simulating project removal failure: %v", err)
 	}
 	updated, refresh := m.Update(projectDeletionResult{projectID: "project-1", historyReassigned: true, err: errors.New("project replacement failed")})
@@ -368,7 +368,7 @@ func TestProjectDeletionProtectsActiveAndConfiguredProjects(t *testing.T) {
 			m := model{
 				screen:        projectScreen,
 				width:         80,
-				historyStore:  session.NewStore(historyPath),
+				sessionStore:  session.NewStore(historyPath),
 				activeProject: project.Project{ID: tt.activeID},
 				projectPicker: newProjectPicker(projects, "project-1"),
 			}
@@ -441,7 +441,7 @@ func TestProjectDeletionRetriesAfterProjectReplacementFailure(t *testing.T) {
 				historyPath = path
 			}
 		}
-		if err := m.historyStore.Append(time.Now(), 50*time.Minute, "project-2"); err != nil {
+		if err := m.sessionStore.Append(time.Now(), 50*time.Minute, "project-2"); err != nil {
 			t.Fatalf("append another project's session: %v", err)
 		}
 		originalHistory, err := os.ReadFile(historyPath)
@@ -456,7 +456,7 @@ func TestProjectDeletionRetriesAfterProjectReplacementFailure(t *testing.T) {
 		// Renaming a CSV over that directory fails on Unix and Windows.
 		heldProjectPath := projectPath + ".held"
 		err = projects.DeleteAfterBackup("project-1", func() error {
-			if err := m.historyStore.UnassignProject("project-1"); err != nil {
+			if err := m.sessionStore.UnassignProject("project-1"); err != nil {
 				return err
 			}
 			if err := os.Rename(projectPath, heldProjectPath); err != nil {
@@ -464,8 +464,9 @@ func TestProjectDeletionRetriesAfterProjectReplacementFailure(t *testing.T) {
 			}
 			return os.Mkdir(projectPath, 0o700)
 		})
-		if err == nil || !strings.Contains(err.Error(), "replace project store") {
-			t.Fatalf("expected project replacement failure after reassignment, got %v", err)
+		var renameErr *os.LinkError
+		if !errors.As(err, &renameErr) || renameErr.Op != "rename" || renameErr.New != projectPath {
+			t.Fatalf("expected a rename failure for %q after reassignment, got %v", projectPath, err)
 		}
 		if !slices.Equal(projects.List(), beforeProjects) {
 			t.Fatal("failed replacement must retain the project in memory")

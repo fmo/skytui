@@ -25,7 +25,7 @@ func TestRunningTickUpdatesSession(t *testing.T) {
 	m := model{
 		session:      timer.New(timer.Focus, time.Minute, now.Add(-15*time.Second)),
 		progress:     progress.New(progress.WithDefaultBlend()),
-		historyStore: session.NewStore(filepath.Join(t.TempDir(), "sessions.csv")),
+		sessionStore: session.NewStore(filepath.Join(t.TempDir(), "sessions.csv")),
 	}
 
 	updated, cmd := m.Update(tickType{})
@@ -90,7 +90,7 @@ func TestTickReachesDeadline(t *testing.T) {
 	m := model{
 		session:      timer.New(timer.Focus, time.Minute, time.Now().Add(-time.Minute-time.Second)),
 		progress:     progress.New(progress.WithDefaultBlend()),
-		historyStore: session.NewStore(storePath),
+		sessionStore: session.NewStore(storePath),
 		notifier:     &fakeNotifier{},
 	}
 
@@ -145,7 +145,7 @@ func TestCompletedStoresOnce(t *testing.T) {
 		session:          timer.New(timer.Focus, 20*time.Second, time.Now().Add(-21*time.Second)),
 		sessionProjectID: "project-1",
 		progress:         progress.New(progress.WithDefaultBlend()),
-		historyStore:     historyStore,
+		sessionStore:     historyStore,
 		notifier:         &fakeNotifier{},
 	}
 
@@ -290,7 +290,7 @@ func TestCompletedBreakIsNotStoredOrTotaled(t *testing.T) {
 	m := model{
 		session:      timer.New(timer.ShortBreak, 5*time.Minute, time.Now().Add(-5*time.Minute-time.Second)),
 		progress:     progress.New(progress.WithDefaultBlend()),
-		historyStore: historyStore,
+		sessionStore: historyStore,
 		notifier:     &fakeNotifier{},
 	}
 

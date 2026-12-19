@@ -176,5 +176,5 @@ func rewriteHistoryWithBackup(path, backupPrefix string, allowMissing bool, rewr
 		return nil
 	}
 
-	return csvio.ReplaceWithBackup(path, backupPrefix, "sessions-tmp", originalRows, replacementRows)
+	return csvio.ReplaceWithBackup(path, backupPrefix, "sessions-tmp", originalRows, replacementRows, nil)
 }

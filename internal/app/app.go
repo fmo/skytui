@@ -30,7 +30,7 @@ type model struct {
 	settings             *config.Config
 	notifier             notifier.Notifier
 	progress             progress.Model
-	historyStore         *session.Store
+	sessionStore         *session.Store
 	session              *timer.Session
 	notificationsEnabled bool
 	activeProject        project.Project
@@ -74,7 +74,7 @@ func New(
 		projectPicker:        newProjectPicker(projectStore, selectedProjectID),
 		settings:             settings,
 		screen:               projectScreen,
-		historyStore:         historyStore,
+		sessionStore:         historyStore,
 		projectFilter:        session.Filter{Mode: session.AllProjects},
 		progress:             progress.New(progress.WithColors(sessionColor(timer.Focus))),
 		focusDuration:        focusDuration,
@@ -123,7 +123,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if !m.projectPicker.awaitingSessionCount(request.projectID) {
 			return m, nil
 		}
-		return m, loadProjectSessionCount(m.historyStore, request)
+		return m, loadProjectSessionCount(m.sessionStore, request)
 	}
 	if result, ok := msg.(projectSessionCountResult); ok {
 		picker := &m.projectPicker
@@ -192,7 +192,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	if m.screen == historyScreen {
 		switch msg := msg.(type) {
 		case deleteRecord:
-			err := m.historyStore.Delete(msg.deleteRecord)
+			err := m.sessionStore.Delete(msg.deleteRecord)
 			if err != nil {
 				slog.Error("cant delete", "error", err, "delete record", msg.deleteRecord)
 				m.historyPage.deletionError = "cant delete, try later"
@@ -216,7 +216,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				m.backupStatus = backupPending
 				m.backupPath = ""
 				m.backupError = nil
-				return m, backupHistory(m.historyStore)
+				return m, backupHistory(m.sessionStore)
 			case "d":
 				if m.backupStatus == backupPending {
 					return m, nil
@@ -259,7 +259,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 					}
 					picker.deletionPending = true
 					picker.err = nil
-					return m, deleteProject(m.historyStore, picker.store, picker.deleteProject.ID)
+					return m, deleteProject(m.sessionStore, picker.store, picker.deleteProject.ID)
 				}
 			case "esc":
 				if m.session != nil && m.session.Status() == timer.Completed && m.projectPicker.screen == projectPickerHome {
@@ -429,7 +429,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 		}
 	case loadType:
-		records, err := m.historyStore.Load()
+		records, err := m.sessionStore.Load()
 		if err != nil {
 			slog.Error("cant load sessions", "err", err)
 			if msg.refreshHistory {
@@ -474,7 +474,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			slog.Info("countdown ends")
 			cmd := m.progress.SetPercent(1)
 			if m.session.Kind() == timer.Focus {
-				if err := m.historyStore.Append(time.Now(), m.session.Duration(), m.sessionProjectID); err != nil {
+				if err := m.sessionStore.Append(time.Now(), m.session.Duration(), m.sessionProjectID); err != nil {
 					slog.Error("cant append the session", "err", err)
 				}
 			}

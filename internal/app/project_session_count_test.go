@@ -43,7 +43,7 @@ func TestProjectSessionCountLoadsThroughMessagesAndReportsFailure(t *testing.T) 
 	m := model{
 		screen:       projectScreen,
 		width:        80,
-		historyStore: session.NewStore(path),
+		sessionStore: session.NewStore(path),
 		projectPicker: projectPicker{
 			projects: []project.Project{{ID: "project-1", Name: "SkyTUI"}},
 		},

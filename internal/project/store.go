@@ -2,12 +2,10 @@ package project
 
 import (
 	"crypto/rand"
-	"encoding/csv"
 	"encoding/hex"
 	"errors"
 	"fmt"
 	"os"
-	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
@@ -77,42 +75,25 @@ func (s *Store) DeleteAfterBackup(projectID string, prepare func() error) error 
 	if err != nil {
 		return err
 	}
+
 	index := slices.IndexFunc(projects, func(p Project) bool { return p.ID == projectID })
 	if index < 0 {
 		return ErrNotFound
 	}
+
 	remaining := slices.Delete(projects, index, index+1)
+
 	rows := make([][]string, 0, len(remaining))
 	for _, p := range remaining {
 		rows = append(rows, []string{p.ID, p.Name})
 	}
 
-	if _, err := csvio.CreateBackup("projects-delete", filepath.Dir(s.path), originalRows); err != nil {
-		return fmt.Errorf("back up projects before deletion: %w", err)
-	}
-	if prepare != nil {
-		if err := prepare(); err != nil {
-			return err
-		}
+	if err := csvio.ReplaceWithBackup(s.path, "projects-delete", "projects-tmp", originalRows, rows, prepare); err != nil {
+		return fmt.Errorf("cant replace: %w", err)
 	}
 
-	tmp, err := os.CreateTemp(filepath.Dir(s.path), "projects-tmp-*.csv")
-	if err != nil {
-		return fmt.Errorf("create project replacement: %w", err)
-	}
-	defer os.Remove(tmp.Name())
-	defer tmp.Close()
-
-	if err := csv.NewWriter(tmp).WriteAll(rows); err != nil {
-		return fmt.Errorf("write project replacement: %w", err)
-	}
-	if err := tmp.Close(); err != nil {
-		return fmt.Errorf("close project replacement: %w", err)
-	}
-	if err := os.Rename(tmp.Name(), s.path); err != nil {
-		return fmt.Errorf("replace project store: %w", err)
-	}
 	s.projects = remaining
+
 	return nil
 }
 

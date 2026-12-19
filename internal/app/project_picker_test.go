@@ -43,7 +43,7 @@ func TestProjectDeleteConfirmationShowsSelectedProjectSessionCount(t *testing.T)
 		screen:        projectScreen,
 		width:         80,
 		session:       completedSession(timer.Focus, time.Minute),
-		historyStore:  sessions,
+		sessionStore:  sessions,
 		projectPicker: newProjectPicker(projects, selected.ID),
 		projectFilter: session.Filter{Mode: session.OneProject, ProjectID: other.ID},
 	}
@@ -180,7 +180,7 @@ func TestCancelProjectDeletionWithoutChangingFiles(t *testing.T) {
 			m := model{
 				screen:        projectScreen,
 				projectPicker: newProjectPicker(projects, selected.ID),
-				historyStore:  sessions,
+				sessionStore:  sessions,
 				activeProject: selected,
 			}
 			if tt.completed {

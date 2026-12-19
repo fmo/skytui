@@ -116,7 +116,7 @@ func notificationTestModel(t *testing.T, kind timer.Kind, enabled bool, notifier
 		session:              timer.New(kind, time.Second, time.Now().Add(-2*time.Second)),
 		sessionProjectID:     projectID,
 		progress:             progress.New(progress.WithDefaultBlend()),
-		historyStore:         session.NewStore(filepath.Join(t.TempDir(), "sessions.csv")),
+		sessionStore:         session.NewStore(filepath.Join(t.TempDir(), "sessions.csv")),
 		notifier:             notifier,
 		notificationsEnabled: enabled,
 	}

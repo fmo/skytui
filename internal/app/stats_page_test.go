@@ -248,7 +248,7 @@ func TestTimerContinuesWhileStatsScreenIsOpen(t *testing.T) {
 				screen:       screen,
 				session:      timer.New(timer.Focus, time.Minute, now.Add(-15*time.Second)),
 				progress:     progress.New(progress.WithDefaultBlend()),
-				historyStore: session.NewStore(filepath.Join(t.TempDir(), "sessions.csv")),
+				sessionStore: session.NewStore(filepath.Join(t.TempDir(), "sessions.csv")),
 			}
 
 			updated, cmd := m.Update(tickType{})
