@@ -8,11 +8,13 @@ import (
 	"testing"
 	"testing/synctest"
 	"time"
+
+	"github.com/fmo/skytui/internal/csvio"
 )
 
 func TestDeleteRemovesOnlySelectedProjectAndPreservesOrder(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "projects.csv")
-	original := "project-10,Keep first\nproject-1,Delete me\nproject-2,Keep last\n"
+	original := "project-10,\" Keep first \"\r\nproject-1,\"Delete, me\"\r\nproject-2,Keep last\r\n"
 	if err := os.WriteFile(path, []byte(original), 0o600); err != nil {
 		t.Fatalf("write original projects: %v", err)
 	}
@@ -43,12 +45,17 @@ func TestDeleteRemovesOnlySelectedProjectAndPreservesOrder(t *testing.T) {
 	if err != nil || len(backups) != 1 {
 		t.Fatalf("expected one project backup, got %v (error: %v)", backups, err)
 	}
-	backup, err := os.ReadFile(backups[0])
+	backup, err := csvio.ReadRows(backups[0])
 	if err != nil {
 		t.Fatalf("read project backup: %v", err)
 	}
-	if string(backup) != original {
-		t.Fatalf("backup = %q, want original project file %q", backup, original)
+	wantBackup := [][]string{
+		{"project-10", " Keep first "},
+		{"project-1", "Delete, me"},
+		{"project-2", "Keep last"},
+	}
+	if !slices.EqualFunc(backup, wantBackup, slices.Equal) {
+		t.Fatalf("backup rows = %q, want %q", backup, wantBackup)
 	}
 }
 

@@ -27,7 +27,7 @@ func TestManualBackupStartsAsCommand(t *testing.T) {
 	}
 	m := model{
 		screen:       historyScreen,
-		historyStore: store,
+		sessionStore: store,
 		historyPage:  NewHistoryPage(records, 80),
 		sessions:     records,
 		session:      timer.New(timer.Focus, 25*time.Minute, time.Now()),
@@ -93,7 +93,7 @@ func TestManualBackupResultHandledAfterLeavingHistory(t *testing.T) {
 	}
 	m := model{
 		screen:       historyScreen,
-		historyStore: store,
+		sessionStore: store,
 		historyPage:  NewHistoryPage(records, 80),
 		sessions:     records,
 		session:      timer.New(timer.Focus, 25*time.Minute, time.Now()),
@@ -142,7 +142,7 @@ func TestManualBackupFailureClearsPending(t *testing.T) {
 	failure := errors.New("backup write failed")
 	m := model{
 		screen:       historyScreen,
-		historyStore: session.NewStore(filepath.Join(t.TempDir(), "sessions.csv")),
+		sessionStore: session.NewStore(filepath.Join(t.TempDir(), "sessions.csv")),
 		historyPage:  NewHistoryPage(nil, 80),
 		session:      timer.New(timer.Focus, 25*time.Minute, time.Now()),
 		backupStatus: backupPending,
@@ -179,7 +179,7 @@ func TestManualBackupFailureClearsPending(t *testing.T) {
 func TestManualBackupEmptyResultClearsPending(t *testing.T) {
 	m := model{
 		screen:       historyScreen,
-		historyStore: session.NewStore(filepath.Join(t.TempDir(), "sessions.csv")),
+		sessionStore: session.NewStore(filepath.Join(t.TempDir(), "sessions.csv")),
 		historyPage:  NewHistoryPage(nil, 80),
 		session:      timer.New(timer.Focus, 25*time.Minute, time.Now()),
 		backupStatus: backupPending,
@@ -223,7 +223,7 @@ func TestManualBackupPendingBlocksConflictingActions(t *testing.T) {
 			records := []session.Record{{CompletedAt: now, Duration: 25 * time.Minute, ProjectID: "project-1"}}
 			m := model{
 				screen:       historyScreen,
-				historyStore: session.NewStore(filepath.Join(t.TempDir(), "sessions.csv")),
+				sessionStore: session.NewStore(filepath.Join(t.TempDir(), "sessions.csv")),
 				historyPage:  NewHistoryPage(records, 80),
 				sessions:     records,
 				session:      timer.New(timer.Focus, time.Hour, now),

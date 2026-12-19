@@ -62,7 +62,7 @@ func migrate(path string, rows [][]string) ([][]string, error) {
 	if err := validateBeforeMigrate(migrated); err != nil {
 		return nil, err
 	}
-	if err := csvio.ReplaceWithBackup(path, "sessions-migration", "migrate-tmp", rows, migrated); err != nil {
+	if err := csvio.ReplaceWithBackup(path, "sessions-migration", "migrate-tmp", rows, migrated, nil); err != nil {
 		return nil, fmt.Errorf("migrate sessions: %w", err)
 	}
 

@@ -74,8 +74,8 @@ func main() {
 	}
 
 	// history store
-	historyStore := session.NewStore(paths.SessionsFile)
-	if err := cmd.Exec(historyStore, projectStore, cfg, defaultFocusDuration, shortBreakDuration, notificationsEnabled, notifier.New()); err != nil {
+	sessionStore := session.NewStore(paths.SessionsFile)
+	if err := cmd.Exec(sessionStore, projectStore, cfg, defaultFocusDuration, shortBreakDuration, notificationsEnabled, notifier.New()); err != nil {
 		logFile.Close()
 		log.Fatalf("cant run the command: %v", err)
 	}

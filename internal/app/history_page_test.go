@@ -275,7 +275,7 @@ func TestDeleteFails(t *testing.T) {
 	m := model{
 		sessions:     sessions,
 		screen:       dashboardScreen,
-		historyStore: store,
+		sessionStore: store,
 		session:      timer.New(timer.Focus, time.Minute, time.Now()),
 	}
 
@@ -324,7 +324,7 @@ func TestActiveArrowsOnConfirm(t *testing.T) {
 
 	m := model{
 		screen:       dashboardScreen,
-		historyStore: store,
+		sessionStore: store,
 		sessions:     sessions,
 		session:      timer.New(timer.Focus, time.Minute, time.Now()),
 	}
@@ -376,7 +376,7 @@ func TestDeletedSessionNoLongerListed(t *testing.T) {
 	}
 
 	m := model{
-		historyStore: store,
+		sessionStore: store,
 		session:      timer.New(timer.Focus, time.Minute, time.Now().Add(-10*time.Second)),
 		sessions:     sessions,
 	}
@@ -431,7 +431,7 @@ func TestEnterWorksFine(t *testing.T) {
 	m := model{
 		screen:       dashboardScreen,
 		sessions:     sessions,
-		historyStore: store,
+		sessionStore: store,
 		session:      timer.New(timer.Focus, time.Hour, time.Now()),
 	}
 
