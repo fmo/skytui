@@ -52,7 +52,7 @@ func (s *Store) Create(name string) (Project, error) {
 	}
 	project := Project{ID: id, Name: name}
 
-	if err := csvio.Append(s.path, []string{project.ID, project.Name}); err != nil {
+	if err := csvio.Append(s.path, projectCSVRow(project)); err != nil {
 		return Project{}, fmt.Errorf("cant create the project: %w", err)
 	}
 
@@ -85,7 +85,7 @@ func (s *Store) DeleteAfterBackup(projectID string, prepare func() error) error 
 
 	rows := make([][]string, 0, len(remaining))
 	for _, p := range remaining {
-		rows = append(rows, []string{p.ID, p.Name})
+		rows = append(rows, projectCSVRow(p))
 	}
 
 	if err := csvio.ReplaceWithBackup(s.path, "projects-delete", "projects-tmp", originalRows, rows, prepare); err != nil {
@@ -113,29 +113,9 @@ func load(path string) ([]Project, [][]string, error) {
 		return nil, nil, fmt.Errorf("read project store: %w", err)
 	}
 
-	projects := make([]Project, 0, len(rows))
-	ids := make(map[string]struct{}, len(rows))
-	for index, row := range rows {
-		if len(row) != 2 {
-			return nil, nil, fmt.Errorf("read project row %d: expected 2 fields, got %d", index+1, len(row))
-		}
-
-		project := Project{ID: row[0], Name: strings.TrimSpace(row[1])}
-		if project.ID == "" {
-			return nil, nil, fmt.Errorf("read project row %d: project ID is required", index+1)
-		}
-		if project.Name == "" {
-			return nil, nil, fmt.Errorf("read project row %d: %w", index+1, ErrNameRequired)
-		}
-		if _, exists := ids[project.ID]; exists {
-			return nil, nil, fmt.Errorf("read project row %d: duplicate project ID %q", index+1, project.ID)
-		}
-		if !isUniqueName(projects, project.Name) {
-			return nil, nil, fmt.Errorf("read project row %d: %w", index+1, ErrNameExists)
-		}
-
-		ids[project.ID] = struct{}{}
-		projects = append(projects, project)
+	projects, err := parseProjectRows(rows)
+	if err != nil {
+		return nil, nil, err
 	}
 
 	return projects, rows, nil
