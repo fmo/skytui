@@ -33,16 +33,15 @@ func pendingProjectDeletion(t *testing.T) (model, tea.Cmd, map[string]string) {
 			t.Fatalf("write original store: %v", err)
 		}
 	}
-	projects, err := project.NewStore(projectPath)
-	if err != nil {
-		t.Fatalf("open project store: %v", err)
-	}
+	store := project.NewStore(projectPath)
+	projects := loadTestProjects(t, store)
 	m := model{
 		screen:        projectScreen,
 		width:         80,
-		projectPicker: newProjectPicker(projects, "project-1"),
+		projects:      projects,
+		projectPicker: newProjectPicker(store, projects, "project-1"),
 		sessionStore:  session.NewStore(historyPath),
-		activeProject: projects.List()[1],
+		activeProject: projects[1],
 		session:       completedSession(timer.Focus, time.Minute),
 	}
 	updated, request := m.Update(tea.KeyPressMsg{Code: 'd', Text: "d"})
@@ -94,8 +93,8 @@ func TestConfirmProjectDeletionRunsAsCommandAndShowsSuccess(t *testing.T) {
 	if !strings.Contains(got.View().Content, "Deleted SkyTUI.") {
 		t.Fatal("project list should display deletion success")
 	}
-	if want := []project.Project{{ID: "project-2", Name: "Other project"}}; !slices.Equal(got.projectPicker.projects, want) {
-		t.Fatalf("picker projects = %#v, want %#v", got.projectPicker.projects, want)
+	if want := []project.Project{{ID: "project-2", Name: "Other project"}}; !slices.Equal(got.projects, want) {
+		t.Fatalf("app projects = %#v, want %#v", got.projects, want)
 	}
 	if got.session != originalSession || got.activeProject != m.activeProject {
 		t.Fatal("deleting another project should preserve the session and active project")
@@ -361,25 +360,23 @@ func TestProjectDeletionProtectsActiveAndConfiguredProjects(t *testing.T) {
 					t.Fatalf("write original store: %v", err)
 				}
 			}
-			projects, err := project.NewStore(projectPath)
-			if err != nil {
-				t.Fatalf("open project store: %v", err)
-			}
+			projects := project.NewStore(projectPath)
 			m := model{
 				screen:        projectScreen,
 				width:         80,
 				sessionStore:  session.NewStore(historyPath),
 				activeProject: project.Project{ID: tt.activeID},
-				projectPicker: newProjectPicker(projects, "project-1"),
+				projectPicker: newTestProjectPicker(t, projects, "project-1"),
 			}
 			if !tt.startup {
 				m.session = completedSession(timer.Focus, time.Minute)
 			}
 			if tt.settings {
-				m.settings, err = config.New(dir)
+				settings, err := config.New(dir)
 				if err != nil {
 					t.Fatalf("create settings: %v", err)
 				}
+				m.settings = settings
 				if err := m.settings.SaveActiveProjectID(tt.configuredID); err != nil {
 					t.Fatalf("save configured project: %v", err)
 				}
@@ -449,7 +446,7 @@ func TestProjectDeletionRetriesAfterProjectReplacementFailure(t *testing.T) {
 			t.Fatalf("read original history: %v", err)
 		}
 		originals[historyPath] = string(originalHistory)
-		beforeProjects := projects.List()
+		beforeProjects := loadTestProjects(t, projects)
 
 		// Inject a real replacement failure through the store's callback seam.
 		// Move the original aside, then put a directory at the destination path.
@@ -467,9 +464,6 @@ func TestProjectDeletionRetriesAfterProjectReplacementFailure(t *testing.T) {
 		var renameErr *os.LinkError
 		if !errors.As(err, &renameErr) || renameErr.Op != "rename" || renameErr.New != projectPath {
 			t.Fatalf("expected a rename failure for %q after reassignment, got %v", projectPath, err)
-		}
-		if !slices.Equal(projects.List(), beforeProjects) {
-			t.Fatal("failed replacement must retain the project in memory")
 		}
 		afterReassignment, readErr := os.ReadFile(historyPath)
 		if readErr != nil {
@@ -499,8 +493,14 @@ func TestProjectDeletionRetriesAfterProjectReplacementFailure(t *testing.T) {
 		if restoreErr := os.Rename(heldProjectPath, projectPath); restoreErr != nil {
 			t.Fatalf("restore original project file: %v", restoreErr)
 		}
+		if !slices.Equal(loadTestProjects(t, projects), beforeProjects) {
+			t.Fatal("failed replacement must preserve the original project file")
+		}
 		updated, refresh := m.Update(projectDeletionResult{projectID: "project-1", historyReassigned: true, err: err})
 		m = updated.(model)
+		if !slices.Equal(m.projects, beforeProjects) {
+			t.Fatal("failed replacement must preserve the app's project list")
+		}
 		if refresh == nil || m.projectPicker.deletionPending || m.projectPicker.err == nil || !strings.Contains(m.projectPicker.err.Error(), "Sessions are now Unassigned") {
 			t.Fatal("partial failure should allow retry and explain that sessions were moved")
 		}
@@ -525,8 +525,8 @@ func TestProjectDeletionRetriesAfterProjectReplacementFailure(t *testing.T) {
 		}
 		updated, _ = m.Update(refresh())
 		m = updated.(model)
-		if want := []project.Project{{ID: "project-2", Name: "Other project"}}; !slices.Equal(projects.List(), want) {
-			t.Fatalf("projects after retry = %#v, want %#v", projects.List(), want)
+		if got, want := loadTestProjects(t, projects), []project.Project{{ID: "project-2", Name: "Other project"}}; !slices.Equal(got, want) {
+			t.Fatalf("projects after retry = %#v, want %#v", got, want)
 		}
 		savedProjects, readErr := os.ReadFile(projectPath)
 		if readErr != nil || string(savedProjects) != "project-2,Other project\n" {
@@ -572,11 +572,8 @@ func TestDeleteProjectCommandPreservesSessionsAndBacksUpBothStores(t *testing.T)
 						t.Fatalf("write original store: %v", err)
 					}
 				}
-				projects, err := project.NewStore(projectPath)
-				if err != nil {
-					t.Fatalf("open project store: %v", err)
-				}
-				beforeProjects := projects.List()
+				projects := project.NewStore(projectPath)
+				beforeProjects := loadTestProjects(t, projects)
 				sessions := session.NewStore(historyPath)
 
 				var blockedPath string
@@ -617,8 +614,8 @@ func TestDeleteProjectCommandPreservesSessionsAndBacksUpBothStores(t *testing.T)
 							t.Errorf("backup failure changed %s: %q (error: %v)", path, contents, err)
 						}
 					}
-					if !slices.Equal(projects.List(), beforeProjects) {
-						t.Error("backup failure changed in-memory projects")
+					if !slices.Equal(loadTestProjects(t, projects), beforeProjects) {
+						t.Error("backup failure changed loaded projects")
 					}
 					contents, err := os.ReadFile(blockedPath)
 					if err != nil || string(contents) != existingBackup {
@@ -640,8 +637,8 @@ func TestDeleteProjectCommandPreservesSessionsAndBacksUpBothStores(t *testing.T)
 						t.Errorf("updated %s = %q, want %q (error: %v)", path, contents, want, err)
 					}
 				}
-				if want := []project.Project{{ID: "project-2", Name: "Other project"}}; !slices.Equal(projects.List(), want) {
-					t.Errorf("in-memory projects = %#v, want %#v", projects.List(), want)
+				if got, want := loadTestProjects(t, projects), []project.Project{{ID: "project-2", Name: "Other project"}}; !slices.Equal(got, want) {
+					t.Errorf("loaded projects = %#v, want %#v", got, want)
 				}
 				for prefix, want := range map[string]string{"projects-delete": originalProjects, "sessions-before-unassign": originalHistory} {
 					backups, err := filepath.Glob(filepath.Join(dir, prefix+"-*.csv"))

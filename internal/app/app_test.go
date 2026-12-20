@@ -238,7 +238,10 @@ func TestResetRunningSession(t *testing.T) {
 func TestNextSessionCyclesFocusAndBreak(t *testing.T) {
 	focusDuration := 25 * time.Minute
 	shortBreakDuration := 5 * time.Minute
-	m := New(session.NewStore(filepath.Join(t.TempDir(), "sessions.csv")), nil, nil, focusDuration, shortBreakDuration, true, &fakeNotifier{})
+	m, err := New(session.NewStore(filepath.Join(t.TempDir(), "sessions.csv")), nil, nil, focusDuration, shortBreakDuration, true, &fakeNotifier{})
+	if err != nil {
+		t.Fatalf("initialize app: %v", err)
+	}
 	m.screen = dashboardScreen
 	m.activeProject = project.Project{ID: "project-1", Name: "SkyTUI"}
 	m.sessionProjectID = m.activeProject.ID

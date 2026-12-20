@@ -14,10 +14,7 @@ import (
 
 func TestProjectFocusFilterAndSessionCycleWorkflow(t *testing.T) {
 	dir := t.TempDir()
-	projectStore, err := project.NewStore(filepath.Join(dir, "projects.csv"))
-	if err != nil {
-		t.Fatalf("create project store: %v", err)
-	}
+	projectStore := project.NewStore(filepath.Join(dir, "projects.csv"))
 	selected, err := projectStore.Create("SkyTUI")
 	if err != nil {
 		t.Fatalf("create selected project: %v", err)
@@ -32,7 +29,10 @@ func TestProjectFocusFilterAndSessionCycleWorkflow(t *testing.T) {
 	}
 	historyStore := session.NewStore(filepath.Join(dir, "sessions.csv"))
 
-	m := New(historyStore, projectStore, settings, time.Second, time.Second, true, &fakeNotifier{})
+	m, err := New(historyStore, projectStore, settings, time.Second, time.Second, true, &fakeNotifier{})
+	if err != nil {
+		t.Fatalf("initialize app: %v", err)
+	}
 	updated, _ := m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
 	got := updated.(model)
 	if got.activeProject != selected || got.sessionProjectID != selected.ID {

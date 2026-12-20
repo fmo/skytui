@@ -67,11 +67,7 @@ func main() {
 	}
 	notificationsEnabled := cfg.LoadNotificationsEnabled()
 
-	projectStore, err := project.NewStore(paths.ProjectsFile)
-	if err != nil {
-		logger.Error("cant get project store", "err", err)
-		os.Exit(1)
-	}
+	projectStore := project.NewStore(paths.ProjectsFile)
 
 	// history store
 	sessionStore := session.NewStore(paths.SessionsFile)

@@ -2,6 +2,7 @@ package app
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"charm.land/bubbles/v2/textinput"
@@ -36,17 +37,12 @@ type projectPicker struct {
 	sessionCountPending bool
 }
 
-func newProjectPicker(store *project.Store, selectedID string) projectPicker {
+func newProjectPicker(store *project.Store, projects []project.Project, selectedID string) projectPicker {
 	input := textinput.New()
 	input.Prompt = "Name: "
 	input.Placeholder = "Project name"
 	input.CharLimit = 60
 	input.SetWidth(40)
-
-	projects := []project.Project{}
-	if store != nil {
-		projects = store.List()
-	}
 
 	cursor := 0
 	for index, project := range projects {
@@ -153,7 +149,7 @@ func (p projectPicker) updateCreation(msg tea.Msg) (projectPicker, *project.Proj
 				return p, nil, nil
 			}
 
-			p.projects = p.store.List()
+			p.projects = append(slices.Clone(p.projects), created)
 			p.cursor = len(p.projects) - 1
 			p.screen = projectPickerHome
 			p.err = nil

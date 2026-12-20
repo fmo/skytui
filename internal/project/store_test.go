@@ -12,16 +12,22 @@ import (
 	"github.com/fmo/skytui/internal/csvio"
 )
 
+func loadTestProjects(t *testing.T, store *Store) []Project {
+	t.Helper()
+	projects, err := store.Load()
+	if err != nil {
+		t.Fatalf("load projects: %v", err)
+	}
+	return projects
+}
+
 func TestDeleteRemovesOnlySelectedProjectAndPreservesOrder(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "projects.csv")
 	original := "project-10,\" Keep first \"\r\nproject-1,\"Delete, me\"\r\nproject-2,Keep last\r\n"
 	if err := os.WriteFile(path, []byte(original), 0o600); err != nil {
 		t.Fatalf("write original projects: %v", err)
 	}
-	store, err := NewStore(path)
-	if err != nil {
-		t.Fatalf("open project store: %v", err)
-	}
+	store := NewStore(path)
 
 	if err := store.Delete("project-1"); err != nil {
 		t.Fatalf("delete selected project: %v", err)
@@ -31,14 +37,7 @@ func TestDeleteRemovesOnlySelectedProjectAndPreservesOrder(t *testing.T) {
 		{ID: "project-10", Name: "Keep first"},
 		{ID: "project-2", Name: "Keep last"},
 	}
-	if got := store.List(); !slices.Equal(got, want) {
-		t.Errorf("in-memory projects = %#v, want %#v", got, want)
-	}
-	reopened, err := NewStore(path)
-	if err != nil {
-		t.Fatalf("reopen project store: %v", err)
-	}
-	if got := reopened.List(); !slices.Equal(got, want) {
+	if got := loadTestProjects(t, store); !slices.Equal(got, want) {
 		t.Errorf("saved projects = %#v, want %#v", got, want)
 	}
 	backups, err := filepath.Glob(filepath.Join(filepath.Dir(path), "projects-delete-*.csv"))
@@ -67,11 +66,8 @@ func TestDeleteBackupFailurePreservesProjects(t *testing.T) {
 		if err := os.WriteFile(path, []byte(original), 0o600); err != nil {
 			t.Fatalf("write original projects: %v", err)
 		}
-		store, err := NewStore(path)
-		if err != nil {
-			t.Fatalf("open project store: %v", err)
-		}
-		before := store.List()
+		store := NewStore(path)
+		before := loadTestProjects(t, store)
 		// A fixed clock forces a collision on every platform, including Windows.
 		backupPath := filepath.Join(dir, "projects-delete-"+time.Now().Format("2006-01-02-15-04-05.000")+".csv")
 		const existingBackup = "existing recovery backup\n"
@@ -82,8 +78,8 @@ func TestDeleteBackupFailurePreservesProjects(t *testing.T) {
 		if err := store.Delete("project-1"); !errors.Is(err, os.ErrExist) {
 			t.Fatalf("Delete error = %v, want backup collision", err)
 		}
-		if got := store.List(); !slices.Equal(got, before) {
-			t.Errorf("backup failure changed in-memory projects: got %#v, want %#v", got, before)
+		if got := loadTestProjects(t, store); !slices.Equal(got, before) {
+			t.Errorf("backup failure changed loaded projects: got %#v, want %#v", got, before)
 		}
 		for filename, want := range map[string]string{path: original, backupPath: existingBackup} {
 			got, err := os.ReadFile(filename)
@@ -104,24 +100,18 @@ func TestDeleteBackupFailurePreservesProjects(t *testing.T) {
 	})
 }
 
-func TestNewStoreWithMissingFile(t *testing.T) {
+func TestLoadWithMissingFile(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "projects.csv")
 
-	store, err := NewStore(path)
-	if err != nil {
-		t.Fatalf("NewStore() error = %v", err)
-	}
-	if projects := store.List(); len(projects) != 0 {
+	store := NewStore(path)
+	if projects := loadTestProjects(t, store); len(projects) != 0 {
 		t.Fatalf("got %d projects, want 0", len(projects))
 	}
 }
 
 func TestCreatePersistsProject(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "projects.csv")
-	store, err := NewStore(path)
-	if err != nil {
-		t.Fatalf("NewStore() error = %v", err)
-	}
+	store := NewStore(path)
 
 	created, err := store.Create("  Go Learning  ")
 	if err != nil {
@@ -134,11 +124,8 @@ func TestCreatePersistsProject(t *testing.T) {
 		t.Fatalf("got name %q, want %q", created.Name, "Go Learning")
 	}
 
-	reopened, err := NewStore(path)
-	if err != nil {
-		t.Fatalf("reopen store: %v", err)
-	}
-	projects := reopened.List()
+	reopened := NewStore(path)
+	projects := loadTestProjects(t, reopened)
 	if len(projects) != 1 {
 		t.Fatalf("got %d projects, want 1", len(projects))
 	}
@@ -148,10 +135,7 @@ func TestCreatePersistsProject(t *testing.T) {
 }
 
 func TestCreateRejectsBlankName(t *testing.T) {
-	store, err := NewStore(filepath.Join(t.TempDir(), "projects.csv"))
-	if err != nil {
-		t.Fatalf("NewStore() error = %v", err)
-	}
+	store := NewStore(filepath.Join(t.TempDir(), "projects.csv"))
 
 	if _, err := store.Create("   "); !errors.Is(err, ErrNameRequired) {
 		t.Fatalf("Create() error = %v, want ErrNameRequired", err)
@@ -159,10 +143,7 @@ func TestCreateRejectsBlankName(t *testing.T) {
 }
 
 func TestCreateRejectsCaseInsensitiveDuplicate(t *testing.T) {
-	store, err := NewStore(filepath.Join(t.TempDir(), "projects.csv"))
-	if err != nil {
-		t.Fatalf("NewStore() error = %v", err)
-	}
+	store := NewStore(filepath.Join(t.TempDir(), "projects.csv"))
 	if _, err := store.Create("Go Learning"); err != nil {
 		t.Fatalf("first Create() error = %v", err)
 	}
@@ -170,16 +151,13 @@ func TestCreateRejectsCaseInsensitiveDuplicate(t *testing.T) {
 	if _, err := store.Create("  go learning  "); !errors.Is(err, ErrNameExists) {
 		t.Fatalf("duplicate Create() error = %v, want ErrNameExists", err)
 	}
-	if projects := store.List(); len(projects) != 1 {
+	if projects := loadTestProjects(t, store); len(projects) != 1 {
 		t.Fatalf("got %d projects after duplicate, want 1", len(projects))
 	}
 }
 
 func TestCreateGeneratesUniqueIDs(t *testing.T) {
-	store, err := NewStore(filepath.Join(t.TempDir(), "projects.csv"))
-	if err != nil {
-		t.Fatalf("NewStore() error = %v", err)
-	}
+	store := NewStore(filepath.Join(t.TempDir(), "projects.csv"))
 
 	first, err := store.Create("First")
 	if err != nil {
@@ -194,25 +172,22 @@ func TestCreateGeneratesUniqueIDs(t *testing.T) {
 	}
 }
 
-func TestListReturnsCopy(t *testing.T) {
-	store, err := NewStore(filepath.Join(t.TempDir(), "projects.csv"))
-	if err != nil {
-		t.Fatalf("NewStore() error = %v", err)
+func TestLoadReadsCurrentFile(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "projects.csv")
+	store := NewStore(path)
+	if got := loadTestProjects(t, store); len(got) != 0 {
+		t.Fatalf("initial projects = %#v, want empty", got)
 	}
-	created, err := store.Create("Original")
-	if err != nil {
-		t.Fatalf("Create() error = %v", err)
+	if err := os.WriteFile(path, []byte("project-1,New project\n"), 0o600); err != nil {
+		t.Fatalf("write projects: %v", err)
 	}
-
-	projects := store.List()
-	projects[0].Name = "Changed"
-
-	if got := store.List()[0]; got != created {
-		t.Fatalf("store project changed to %+v, want %+v", got, created)
+	want := []Project{{ID: "project-1", Name: "New project"}}
+	if got := loadTestProjects(t, store); !slices.Equal(got, want) {
+		t.Fatalf("reloaded projects = %#v, want %#v", got, want)
 	}
 }
 
-func TestNewStoreRejectsMalformedRows(t *testing.T) {
+func TestLoadRejectsMalformedRows(t *testing.T) {
 	tests := []struct {
 		name    string
 		content string
@@ -231,8 +206,8 @@ func TestNewStoreRejectsMalformedRows(t *testing.T) {
 				t.Fatalf("write fixture: %v", err)
 			}
 
-			if _, err := NewStore(path); err == nil {
-				t.Fatal("NewStore() error = nil, want malformed-row error")
+			if _, err := NewStore(path).Load(); err == nil {
+				t.Fatal("Load() error = nil, want malformed-row error")
 			}
 		})
 	}

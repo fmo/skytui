@@ -20,18 +20,12 @@ var (
 )
 
 type Store struct {
-	mu       sync.RWMutex
-	path     string
-	projects []Project
+	mu   sync.RWMutex
+	path string
 }
 
-func NewStore(path string) (*Store, error) {
-	projects, _, err := load(path)
-	if err != nil {
-		return nil, err
-	}
-
-	return &Store{path: path, projects: projects}, nil
+func NewStore(path string) *Store {
+	return &Store{path: path}
 }
 
 func (s *Store) Create(name string) (Project, error) {
@@ -42,7 +36,11 @@ func (s *Store) Create(name string) (Project, error) {
 	if name == "" {
 		return Project{}, ErrNameRequired
 	}
-	if !isUniqueName(s.projects, name) {
+	projects, _, err := load(s.path)
+	if err != nil {
+		return Project{}, err
+	}
+	if !isUniqueName(projects, name) {
 		return Project{}, ErrNameExists
 	}
 
@@ -56,7 +54,6 @@ func (s *Store) Create(name string) (Project, error) {
 		return Project{}, fmt.Errorf("cant create the project: %w", err)
 	}
 
-	s.projects = append(s.projects, project)
 	return project, nil
 }
 
@@ -65,7 +62,7 @@ func (s *Store) Delete(projectID string) error {
 }
 
 // DeleteAfterBackup runs prepare after backing up projects, but before removing
-// the project. If prepare fails, the project file and list remain unchanged.
+// the project. If prepare fails, the project file remains unchanged.
 // The callback runs with the store locked and must not call this store's methods.
 func (s *Store) DeleteAfterBackup(projectID string, prepare func() error) error {
 	s.mu.Lock()
@@ -92,16 +89,16 @@ func (s *Store) DeleteAfterBackup(projectID string, prepare func() error) error 
 		return fmt.Errorf("cant replace: %w", err)
 	}
 
-	s.projects = remaining
-
 	return nil
 }
 
-func (s *Store) List() []Project {
+// Load reads the current projects from disk.
+func (s *Store) Load() ([]Project, error) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 
-	return slices.Clone(s.projects)
+	projects, _, err := load(s.path)
+	return projects, err
 }
 
 func load(path string) ([]Project, [][]string, error) {

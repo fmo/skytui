@@ -3,6 +3,7 @@ package app
 import (
 	"fmt"
 	"log/slog"
+	"slices"
 	"time"
 
 	"charm.land/bubbles/v2/progress"
@@ -33,6 +34,7 @@ type model struct {
 	sessionStore         *session.Store
 	session              *timer.Session
 	notificationsEnabled bool
+	projects             []project.Project
 	activeProject        project.Project
 	sessionProjectID     string
 	screen               screen
@@ -57,31 +59,41 @@ type model struct {
 }
 
 func New(
-	historyStore *session.Store,
+	sessionStore *session.Store,
 	projectStore *project.Store,
 	settings *config.Config,
 	focusDuration,
 	shortBreakDuration time.Duration,
 	notificationsEnabled bool,
 	notifier notifier.Notifier,
-) model {
+) (model, error) {
 	selectedProjectID := ""
 	if settings != nil {
 		selectedProjectID = settings.LoadActiveProjectID()
 	}
 
+	var projects []project.Project
+	if projectStore != nil {
+		var err error
+		projects, err = projectStore.Load()
+		if err != nil {
+			return model{}, err
+		}
+	}
+
 	return model{
-		projectPicker:        newProjectPicker(projectStore, selectedProjectID),
+		projects:             projects,
+		projectPicker:        newProjectPicker(projectStore, projects, selectedProjectID),
 		settings:             settings,
 		screen:               projectScreen,
-		sessionStore:         historyStore,
+		sessionStore:         sessionStore,
 		projectFilter:        session.Filter{Mode: session.AllProjects},
 		progress:             progress.New(progress.WithColors(sessionColor(timer.Focus))),
 		focusDuration:        focusDuration,
 		shortBreakDuration:   shortBreakDuration,
 		notificationsEnabled: notificationsEnabled,
 		notifier:             notifier,
-	}
+	}, nil
 }
 
 func (m *model) startFocusSession(selected project.Project, now time.Time) tea.Cmd {
@@ -156,12 +168,20 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, nil
 		}
 		name := picker.deleteProject.Name
-		m.projectPicker = newProjectPicker(picker.store, m.activeProject.ID)
+		projects, err := picker.store.Load()
+		if err != nil {
+			projects = slices.DeleteFunc(slices.Clone(m.projects), func(p project.Project) bool { return p.ID == result.projectID })
+		}
+		m.projects = projects
+		m.projectPicker = newProjectPicker(picker.store, m.projects, m.activeProject.ID)
 		m.projectPicker.deletionMessage = fmt.Sprintf("Deleted %s. Saved sessions are Unassigned.", name)
+		if err != nil {
+			m.projectPicker.err = fmt.Errorf("reload projects after deletion: %w", err)
+		}
 		if m.projectFilter.Mode == session.OneProject && m.projectFilter.ProjectID == result.projectID {
 			m.projectFilter = session.Filter{Mode: session.AllProjects}
 		}
-		m.projectFilterPicker = newProjectFilterPicker(m.projectPicker.projects, m.projectFilter, m.projectFilterPicker.returnScreen)
+		m.projectFilterPicker = newProjectFilterPicker(m.projects, m.projectFilter, m.projectFilterPicker.returnScreen)
 		return m, func() tea.Msg { return loadType{refreshHistory: true} }
 	}
 
@@ -270,11 +290,15 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 		}
 
+		wasCreating := m.projectPicker.screen == creating
 		picker, selected, cmd := m.projectPicker.Update(msg)
 		m.projectPicker = picker
 
 		if selected == nil {
 			return m, cmd
+		}
+		if wasCreating {
+			m.projects = picker.projects
 		}
 
 		if m.settings != nil {

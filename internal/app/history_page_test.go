@@ -16,10 +16,7 @@ import (
 )
 
 func TestHistoryTableNarrowWidth(t *testing.T) {
-	projectStore, err := project.NewStore(filepath.Join(t.TempDir(), "projects.csv"))
-	if err != nil {
-		t.Errorf("cant get the project store: %v", err)
-	}
+	projectStore := project.NewStore(filepath.Join(t.TempDir(), "projects.csv"))
 
 	project, err := projectStore.Create("project1")
 	if err != nil {
@@ -51,10 +48,7 @@ func TestHistoryTableNarrowWidth(t *testing.T) {
 }
 
 func TestHistoryTableWideWith(t *testing.T) {
-	projectStore, err := project.NewStore(filepath.Join(t.TempDir(), "projects.csv"))
-	if err != nil {
-		t.Errorf("unexpected error: %v", err)
-	}
+	projectStore := project.NewStore(filepath.Join(t.TempDir(), "projects.csv"))
 
 	project, err := projectStore.Create("project1")
 	if err != nil {
@@ -112,10 +106,7 @@ func TestHistoryPageEscReturnsDashboard(t *testing.T) {
 }
 
 func TestShouldBackToHistoryTable(t *testing.T) {
-	projectStore, err := project.NewStore(filepath.Join(t.TempDir(), "projects.csv"))
-	if err != nil {
-		t.Errorf("unexpected error: %v", err)
-	}
+	projectStore := project.NewStore(filepath.Join(t.TempDir(), "projects.csv"))
 
 	project, err := projectStore.Create("project1")
 	if err != nil {
