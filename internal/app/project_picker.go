@@ -22,7 +22,6 @@ const (
 )
 
 type projectPicker struct {
-	store               *project.Store
 	input               textinput.Model
 	cursor              int
 	err                 error
@@ -35,7 +34,7 @@ type projectPicker struct {
 	sessionCountPending bool
 }
 
-func newProjectPicker(store *project.Store, projects []project.Project, selectedID string) projectPicker {
+func newProjectPicker(projects []project.Project, selectedID string) projectPicker {
 	input := textinput.New()
 	input.Prompt = "Name: "
 	input.Placeholder = "Project name"
@@ -51,7 +50,6 @@ func newProjectPicker(store *project.Store, projects []project.Project, selected
 	}
 
 	return projectPicker{
-		store:  store,
 		input:  input,
 		cursor: cursor,
 	}
@@ -62,7 +60,8 @@ func (p projectPicker) Update(msg tea.Msg, projects []project.Project) (projectP
 		return p, nil, nil
 	}
 	if p.screen == creating {
-		return p.updateCreation(msg)
+		p, cmd := p.updateCreation(msg)
+		return p, nil, cmd
 	}
 
 	key, ok := msg.(tea.KeyPressMsg)
@@ -127,37 +126,26 @@ func (p projectPicker) Update(msg tea.Msg, projects []project.Project) (projectP
 	return p, nil, nil
 }
 
-func (p projectPicker) updateCreation(msg tea.Msg) (projectPicker, *project.Project, tea.Cmd) {
+func (p projectPicker) updateCreation(msg tea.Msg) (projectPicker, tea.Cmd) {
 	if key, ok := msg.(tea.KeyPressMsg); ok {
-		switch key.String() {
-		case "esc":
-			p.screen = projectPickerHome
-			p.err = nil
-			p.input.Blur()
-			return p, nil, nil
-		case "enter":
-			if p.store == nil {
-				p.err = fmt.Errorf("project store is unavailable")
-				return p, nil, nil
-			}
-
-			created, err := p.store.Create(p.input.Value())
-			if err != nil {
-				p.err = err
-				return p, nil, nil
-			}
-
-			p.screen = projectPickerHome
-			p.err = nil
-			p.input.Blur()
-			return p, &created, nil
-		}
 		p.err = nil
+		if key.String() == "esc" {
+			p.screen = projectPickerHome
+			p.input.Blur()
+			return p, nil
+		}
 	}
 
 	var cmd tea.Cmd
 	p.input, cmd = p.input.Update(msg)
-	return p, nil, cmd
+	return p, cmd
+}
+
+func (p *projectPicker) finishCreation(cursor int) {
+	p.cursor = cursor
+	p.screen = projectPickerHome
+	p.err = nil
+	p.input.Blur()
 }
 
 func (p projectPicker) View(terminalWidth int, canCancel bool, projects []project.Project) string {

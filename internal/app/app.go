@@ -32,6 +32,7 @@ type model struct {
 	notifier             notifier.Notifier
 	progress             progress.Model
 	sessionStore         *session.Store
+	projectStore         *project.Store
 	session              *timer.Session
 	notificationsEnabled bool
 	projects             []project.Project
@@ -83,7 +84,8 @@ func New(
 
 	return model{
 		projects:             projects,
-		projectPicker:        newProjectPicker(projectStore, projects, selectedProjectID),
+		projectStore:         projectStore,
+		projectPicker:        newProjectPicker(projects, selectedProjectID),
 		settings:             settings,
 		screen:               projectScreen,
 		sessionStore:         sessionStore,
@@ -94,6 +96,40 @@ func New(
 		notificationsEnabled: notificationsEnabled,
 		notifier:             notifier,
 	}, nil
+}
+
+func (m *model) createProject() tea.Cmd {
+	picker := &m.projectPicker
+	if m.projectStore == nil {
+		picker.err = fmt.Errorf("project store is unavailable")
+		return nil
+	}
+	created, err := m.projectStore.Create(picker.input.Value())
+	if err != nil {
+		picker.err = err
+		return nil
+	}
+
+	m.projects = append(slices.Clone(m.projects), created)
+	picker.finishCreation(len(m.projects) - 1)
+	return m.selectProject(created)
+}
+
+func (m *model) selectProject(selected project.Project) tea.Cmd {
+	if m.settings != nil {
+		if err := m.settings.SaveActiveProjectID(selected.ID); err != nil {
+			m.projectPicker.err = err
+			return nil
+		}
+	}
+
+	if m.session != nil && m.session.Status() == timer.Completed {
+		m.activeProject = selected
+		m.screen = dashboardScreen
+		return nil
+	}
+
+	return m.startFocusSession(selected, time.Now())
 }
 
 func (m *model) startFocusSession(selected project.Project, now time.Time) tea.Cmd {
@@ -168,12 +204,12 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, nil
 		}
 		name := picker.deleteProject.Name
-		projects, err := picker.store.Load()
+		projects, err := m.projectStore.Load()
 		if err != nil {
 			projects = slices.DeleteFunc(slices.Clone(m.projects), func(p project.Project) bool { return p.ID == result.projectID })
 		}
 		m.projects = projects
-		m.projectPicker = newProjectPicker(picker.store, m.projects, m.activeProject.ID)
+		m.projectPicker = newProjectPicker(m.projects, m.activeProject.ID)
 		m.projectPicker.deletionMessage = fmt.Sprintf("Deleted %s. Saved sessions are Unassigned.", name)
 		if err != nil {
 			m.projectPicker.err = fmt.Errorf("reload projects after deletion: %w", err)
@@ -263,23 +299,13 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 			switch key.String() {
 			case "enter":
-				picker := &m.projectPicker
-				if picker.screen == deleteConfirm && picker.selectedButton == deleteButton && picker.deleteProject != nil {
-					if picker.sessionCountPending {
-						return m, nil
-					}
-					if m.session != nil && m.session.Status() != timer.Completed && m.sessionProjectID == picker.deleteProject.ID {
-						picker.err = fmt.Errorf("Cannot delete the project of a running or paused session")
-						return m, nil
-					}
-					configuredProject := m.settings != nil && m.settings.LoadActiveProjectID() == picker.deleteProject.ID
-					if m.activeProject.ID == picker.deleteProject.ID || configuredProject {
-						picker.err = fmt.Errorf("Select another project before deleting this one.")
-						return m, nil
-					}
-					picker.deletionPending = true
-					picker.err = nil
-					return m, deleteProject(m.sessionStore, picker.store, picker.deleteProject.ID)
+				switch {
+				case m.projectPicker.screen == creating:
+					cmd := m.createProject()
+					return m, cmd
+				case m.projectPicker.screen == deleteConfirm && m.projectPicker.selectedButton == deleteButton:
+					cmd := m.confirmProjectDeletion()
+					return m, cmd
 				}
 			case "esc":
 				if m.session != nil && m.session.Status() == timer.Completed && m.projectPicker.screen == projectPickerHome {
@@ -290,33 +316,12 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 		}
 
-		wasCreating := m.projectPicker.screen == creating
 		picker, selected, cmd := m.projectPicker.Update(msg, m.projects)
 		m.projectPicker = picker
-
-		if selected == nil {
-			return m, cmd
+		if selected != nil {
+			cmd = m.selectProject(*selected)
 		}
-
-		if wasCreating {
-			m.projects = append(slices.Clone(m.projects), *selected)
-			m.projectPicker.cursor = len(m.projects) - 1
-		}
-
-		if m.settings != nil {
-			if err := m.settings.SaveActiveProjectID(selected.ID); err != nil {
-				m.projectPicker.err = err
-				return m, nil
-			}
-		}
-
-		if m.session != nil && m.session.Status() == timer.Completed {
-			m.activeProject = *selected
-			m.screen = dashboardScreen
-			return m, nil
-		}
-
-		return m, m.startFocusSession(*selected, time.Now())
+		return m, cmd
 	}
 
 	if m.screen == durationEditorScreen {

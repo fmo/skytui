@@ -38,8 +38,9 @@ func pendingProjectDeletion(t *testing.T) (model, tea.Cmd, map[string]string) {
 	m := model{
 		screen:        projectScreen,
 		width:         80,
+		projectStore:  store,
 		projects:      projects,
-		projectPicker: newProjectPicker(store, projects, "project-1"),
+		projectPicker: newProjectPicker(projects, "project-1"),
 		sessionStore:  session.NewStore(historyPath),
 		activeProject: projects[1],
 		session:       completedSession(timer.Focus, time.Minute),
@@ -367,8 +368,9 @@ func TestProjectDeletionProtectsActiveAndConfiguredProjects(t *testing.T) {
 				width:         80,
 				sessionStore:  session.NewStore(historyPath),
 				activeProject: project.Project{ID: tt.activeID},
+				projectStore:  store,
 				projects:      projects,
-				projectPicker: newProjectPicker(store, projects, "project-1"),
+				projectPicker: newProjectPicker(projects, "project-1"),
 			}
 			if !tt.startup {
 				m.session = completedSession(timer.Focus, time.Minute)
@@ -430,7 +432,7 @@ func TestProjectDeletionResultHandledAfterLeavingPicker(t *testing.T) {
 func TestProjectDeletionRetriesAfterProjectReplacementFailure(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		m, _, originals := pendingProjectDeletion(t)
-		projects := m.projectPicker.store
+		projects := m.projectStore
 		var projectPath, historyPath string
 		for path := range originals {
 			switch filepath.Base(path) {
