@@ -100,10 +100,10 @@ func TestSimilarProjectNamesSelectExactProjectFilter(t *testing.T) {
 		session:          activeSession,
 		activeProject:    activeProject,
 		sessionProjectID: activeProject.ID,
-		projectPicker: projectPicker{projects: []project.Project{
+		projects: []project.Project{
 			activeProject,
 			otherProject,
-		}},
+		},
 		projectFilter: session.Filter{Mode: session.AllProjects},
 		progress:      progress.New(progress.WithDefaultBlend()),
 	}
@@ -154,10 +154,10 @@ func TestProjectFilterPickerAppliesProjectWithoutChangingSession(t *testing.T) {
 		session:          activeSession,
 		activeProject:    activeProject,
 		sessionProjectID: activeProject.ID,
-		projectPicker: projectPicker{projects: []project.Project{
+		projects: []project.Project{
 			activeProject,
 			{ID: "project-2", Name: "Outreach"},
-		}},
+		},
 		projectFilter: session.Filter{Mode: session.AllProjects},
 		sessionStore:  session.NewStore(filepath.Join(t.TempDir(), "sessions.csv")),
 		progress:      progress.New(progress.WithDefaultBlend()),
@@ -195,7 +195,7 @@ func TestProjectFilterPickerCancelPreservesFilter(t *testing.T) {
 		screen:        dashboardScreen,
 		session:       timer.New(timer.Focus, time.Minute, time.Now()),
 		projectFilter: current,
-		projectPicker: projectPicker{projects: []project.Project{{ID: "project-1", Name: "SkyTUI"}}},
+		projects:      []project.Project{{ID: "project-1", Name: "SkyTUI"}},
 		progress:      progress.New(progress.WithDefaultBlend()),
 	}
 
@@ -238,10 +238,8 @@ func TestTimerContinuesWhileProjectFilterIsOpen(t *testing.T) {
 func TestProjectFilterOpensFromWeeklyStats(t *testing.T) {
 	m := model{
 		screen: statsScreenWeekly,
-		projectPicker: projectPicker{
-			projects: []project.Project{
-				{ID: "skytui", Name: "SkyTUI"},
-			},
+		projects: []project.Project{
+			{ID: "skytui", Name: "SkyTUI"},
 		},
 		projectFilter: session.Filter{
 			Mode: session.AllProjects,
@@ -264,10 +262,8 @@ func TestProjectFilterOpensFromWeeklyStats(t *testing.T) {
 func TestProjectFilterApplyReturnsToWeeklyStats(t *testing.T) {
 	m := model{
 		screen: statsScreenWeekly,
-		projectPicker: projectPicker{
-			projects: []project.Project{
-				{ID: "skytui", Name: "SkyTUI"},
-			},
+		projects: []project.Project{
+			{ID: "skytui", Name: "SkyTUI"},
 		},
 		projectFilter: session.Filter{Mode: session.AllProjects},
 	}
@@ -293,10 +289,9 @@ func TestProjectFilterCancelReturnsToWeeklyStats(t *testing.T) {
 	m := model{
 		screen:        statsScreenWeekly,
 		projectFilter: session.Filter{Mode: session.AllProjects},
-		projectPicker: projectPicker{
-			projects: []project.Project{
-				{ID: "skytui", Name: "SkyTUI"},
-			}},
+		projects: []project.Project{
+			{ID: "skytui", Name: "SkyTUI"},
+		},
 	}
 
 	updated, _ := m.Update(tea.KeyPressMsg{Code: 'f'})
@@ -324,10 +319,8 @@ func TestProjectFilterApplyReturnsToMonthlyStats(t *testing.T) {
 	m := model{
 		screen:        statsScreenMonthly,
 		projectFilter: session.Filter{Mode: session.AllProjects},
-		projectPicker: projectPicker{
-			projects: []project.Project{
-				{ID: "skytui", Name: "SkyTUI"},
-			},
+		projects: []project.Project{
+			{ID: "skytui", Name: "SkyTUI"},
 		},
 	}
 
@@ -357,11 +350,9 @@ func TestProjectFilterApplyReturnsToMonthlyStats(t *testing.T) {
 func TestProjectFilterCancelReturnsToMonthlyStats(t *testing.T) {
 	m := model{
 		screen: statsScreenMonthly,
-		projectPicker: projectPicker{
-			projects: []project.Project{
-				{ID: "skytui", Name: "SkyTUI"},
-				{ID: "project-2", Name: "Project 2"},
-			},
+		projects: []project.Project{
+			{ID: "skytui", Name: "SkyTUI"},
+			{ID: "project-2", Name: "Project 2"},
 		},
 		projectFilter: session.Filter{
 			Mode:      session.OneProject,

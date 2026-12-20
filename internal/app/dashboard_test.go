@@ -116,7 +116,7 @@ func TestDashboardRendering(t *testing.T) {
 			m := model{
 				session:       timer.New(timer.Focus, 25*time.Minute, now),
 				activeProject: project.Project{Name: "SkyTUI"},
-				projectPicker: projectPicker{projects: []project.Project{{ID: "project-1", Name: "SkyTUI"}}},
+				projects:      []project.Project{{ID: "project-1", Name: "SkyTUI"}},
 				progress:      progress.New(progress.WithDefaultBlend()),
 				todaysTotal:   90 * time.Minute,
 				thisWeek:      4*time.Hour + 10*time.Minute,

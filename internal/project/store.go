@@ -36,10 +36,12 @@ func (s *Store) Create(name string) (Project, error) {
 	if name == "" {
 		return Project{}, ErrNameRequired
 	}
+
 	projects, _, err := load(s.path)
 	if err != nil {
 		return Project{}, err
 	}
+
 	if !isUniqueName(projects, name) {
 		return Project{}, ErrNameExists
 	}
@@ -48,6 +50,7 @@ func (s *Store) Create(name string) (Project, error) {
 	if err != nil {
 		return Project{}, fmt.Errorf("generate project ID: %w", err)
 	}
+
 	project := Project{ID: id, Name: name}
 
 	if err := csvio.Append(s.path, projectCSVRow(project)); err != nil {

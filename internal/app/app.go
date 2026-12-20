@@ -291,14 +291,16 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 
 		wasCreating := m.projectPicker.screen == creating
-		picker, selected, cmd := m.projectPicker.Update(msg)
+		picker, selected, cmd := m.projectPicker.Update(msg, m.projects)
 		m.projectPicker = picker
 
 		if selected == nil {
 			return m, cmd
 		}
+
 		if wasCreating {
-			m.projects = picker.projects
+			m.projects = append(slices.Clone(m.projects), *selected)
+			m.projectPicker.cursor = len(m.projects) - 1
 		}
 
 		if m.settings != nil {
@@ -377,7 +379,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				m.screen = statsScreenMonthly
 				return m, nil
 			case "f":
-				m.projectFilterPicker = newProjectFilterPicker(m.projectPicker.projects, m.projectFilter, m.screen)
+				m.projectFilterPicker = newProjectFilterPicker(m.projects, m.projectFilter, m.screen)
 				m.screen = projectFilterScreen
 				return m, nil
 			case "w":
@@ -408,7 +410,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 			return m, m.durationEditor.input.Focus()
 		case "f":
-			m.projectFilterPicker = newProjectFilterPicker(m.projectPicker.projects, m.projectFilter, m.screen)
+			m.projectFilterPicker = newProjectFilterPicker(m.projects, m.projectFilter, m.screen)
 			m.screen = projectFilterScreen
 			return m, nil
 		case "n":
@@ -428,7 +430,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			slog.Info("closing the application")
 			return m, tea.Quit
 		case "s":
-			filterLabel := projectFilterLabel(m.projectFilter, m.projectPicker.projects)
+			filterLabel := projectFilterLabel(m.projectFilter, m.projects)
 			m.statsPage = newStatsPage(filterLabel, m.sessions, time.Now())
 			m.screen = statsScreenWeekly
 			return m, nil
@@ -466,7 +468,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 		}
 		filteredRecords := session.FilterRecords(records, m.projectFilter)
-		filterLabel := projectFilterLabel(m.projectFilter, m.projectPicker.projects)
+		filterLabel := projectFilterLabel(m.projectFilter, m.projects)
 		m.statsPage = newStatsPage(filterLabel, filteredRecords, time.Now())
 		m.sessions = filteredRecords
 
@@ -525,7 +527,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 func (m model) View() tea.View {
 	if m.screen == projectScreen {
-		return tea.NewView(m.projectPicker.View(m.width, m.session != nil && m.session.Status() == timer.Completed))
+		return tea.NewView(m.projectPicker.View(m.width, m.session != nil && m.session.Status() == timer.Completed, m.projects))
 	}
 	if m.screen == projectFilterScreen {
 		return tea.NewView(m.projectFilterPicker.View(m.width, m.session.Kind()))

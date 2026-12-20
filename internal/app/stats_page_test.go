@@ -164,9 +164,7 @@ func TestStatsScreenUsesSharedFilterAndNavigates(t *testing.T) {
 		screen:        dashboardScreen,
 		session:       timer.New(timer.Focus, time.Minute, now),
 		activeProject: project.Project{ID: "active", Name: "SkyTUI"},
-		projectPicker: projectPicker{
-			projects: []project.Project{{ID: "other", Name: "Other"}},
-		},
+		projects:      []project.Project{{ID: "other", Name: "Other"}},
 		projectFilter: session.Filter{Mode: session.OneProject, ProjectID: "other"},
 		progress:      progress.New(progress.WithDefaultBlend()),
 		sessions: []session.Record{

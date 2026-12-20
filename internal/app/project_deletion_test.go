@@ -214,7 +214,7 @@ func TestProjectDeletionRefreshesFilteredSessionViews(t *testing.T) {
 				}
 			}
 			m.projectFilter = tt.filter
-			m.projectFilterPicker = newProjectFilterPicker(m.projectPicker.projects, tt.filter, statsScreenMonthly)
+			m.projectFilterPicker = newProjectFilterPicker(m.projects, tt.filter, statsScreenMonthly)
 			updated, _ := m.Update(loadType{})
 			m = updated.(model)
 			m.historyPage = NewHistoryPage(m.sessions, m.width)
@@ -288,7 +288,7 @@ func TestPartialProjectDeletionRefreshesSessionsWithoutResettingFilter(t *testin
 	}
 	updated, _ = got.Update(refresh())
 	got = updated.(model)
-	if got.projectFilter != m.projectFilter || len(got.projectPicker.projects) != 2 {
+	if got.projectFilter != m.projectFilter || len(got.projects) != 2 {
 		t.Fatal("partial completion should preserve the filter and project list")
 	}
 	if len(got.sessions) != 0 || got.allTime != 0 || len(got.historyPage.records) != 0 || len(got.historyPage.table.Rows()) != 0 {
@@ -360,13 +360,15 @@ func TestProjectDeletionProtectsActiveAndConfiguredProjects(t *testing.T) {
 					t.Fatalf("write original store: %v", err)
 				}
 			}
-			projects := project.NewStore(projectPath)
+			store := project.NewStore(projectPath)
+			projects := loadTestProjects(t, store)
 			m := model{
 				screen:        projectScreen,
 				width:         80,
 				sessionStore:  session.NewStore(historyPath),
 				activeProject: project.Project{ID: tt.activeID},
-				projectPicker: newTestProjectPicker(t, projects, "project-1"),
+				projects:      projects,
+				projectPicker: newProjectPicker(store, projects, "project-1"),
 			}
 			if !tt.startup {
 				m.session = completedSession(timer.Focus, time.Minute)

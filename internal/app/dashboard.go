@@ -249,7 +249,7 @@ func (m model) dashboardView() tea.View {
 	width := dashboardWidth(m.width)
 	contentWidth := dashboardContentWidth(width)
 	filterLabel := truncate(
-		projectFilterLabel(m.projectFilter, m.projectPicker.projects),
+		projectFilterLabel(m.projectFilter, m.projects),
 		contentWidth,
 	)
 
@@ -277,7 +277,7 @@ func (m model) dashboardView() tea.View {
 		"",
 		statsContent(filterLabel, m.todaysTotal, m.thisWeek, m.thisMonth, m.allTime),
 		"",
-		sessionList(m.sessions, m.projectPicker.projects, contentWidth),
+		sessionList(m.sessions, m.projects, contentWidth),
 	)
 
 	footer := bottomContent(m.session.Status(), width)

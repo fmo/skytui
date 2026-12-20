@@ -58,7 +58,7 @@ func TestDeleteLastUnprotectedProjectWithoutHistory(t *testing.T) {
 			}
 			updated, _ = m.Update(refresh())
 			m = updated.(model)
-			if m.screen != projectScreen || m.session != nil || len(m.projectPicker.projects) != 0 || len(loadTestProjects(t, projects)) != 0 {
+			if m.screen != projectScreen || m.session != nil || len(m.projects) != 0 || len(loadTestProjects(t, projects)) != 0 {
 				t.Fatal("deleting the last project should keep the empty picker without starting a session")
 			}
 			if !strings.Contains(m.View().Content, "No projects yet.") {

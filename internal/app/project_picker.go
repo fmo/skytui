@@ -2,7 +2,6 @@ package app
 
 import (
 	"fmt"
-	"slices"
 	"strings"
 
 	"charm.land/bubbles/v2/textinput"
@@ -24,7 +23,6 @@ const (
 
 type projectPicker struct {
 	store               *project.Store
-	projects            []project.Project
 	input               textinput.Model
 	cursor              int
 	err                 error
@@ -53,14 +51,13 @@ func newProjectPicker(store *project.Store, projects []project.Project, selected
 	}
 
 	return projectPicker{
-		store:    store,
-		projects: projects,
-		input:    input,
-		cursor:   cursor,
+		store:  store,
+		input:  input,
+		cursor: cursor,
 	}
 }
 
-func (p projectPicker) Update(msg tea.Msg) (projectPicker, *project.Project, tea.Cmd) {
+func (p projectPicker) Update(msg tea.Msg, projects []project.Project) (projectPicker, *project.Project, tea.Cmd) {
 	if p.deletionPending {
 		return p, nil, nil
 	}
@@ -96,12 +93,13 @@ func (p projectPicker) Update(msg tea.Msg) (projectPicker, *project.Project, tea
 	case "q":
 		return p, nil, tea.Quit
 	case "d":
-		if len(p.projects) == 0 {
+		if len(projects) == 0 {
 			return p, nil, nil
 		}
 
+		selected := projects[p.cursor]
 		p.screen = deleteConfirm
-		p.deleteProject = &p.projects[p.cursor]
+		p.deleteProject = &selected
 		p.selectedButton = escButton
 		p.err = nil
 		p.deletionMessage = ""
@@ -112,17 +110,17 @@ func (p projectPicker) Update(msg tea.Msg) (projectPicker, *project.Project, tea
 	case "up", "k":
 		p.cursor = max(0, p.cursor-1)
 	case "down", "j":
-		p.cursor = min(max(0, len(p.projects)-1), p.cursor+1)
+		p.cursor = min(max(0, len(projects)-1), p.cursor+1)
 	case "n":
 		p.screen = creating
 		p.err = nil
 		p.input.Reset()
 		return p, nil, p.input.Focus()
 	case "enter":
-		if len(p.projects) == 0 {
+		if len(projects) == 0 {
 			return p, nil, nil
 		}
-		selected := p.projects[p.cursor]
+		selected := projects[p.cursor]
 		return p, &selected, nil
 	}
 
@@ -149,8 +147,6 @@ func (p projectPicker) updateCreation(msg tea.Msg) (projectPicker, *project.Proj
 				return p, nil, nil
 			}
 
-			p.projects = append(slices.Clone(p.projects), created)
-			p.cursor = len(p.projects) - 1
 			p.screen = projectPickerHome
 			p.err = nil
 			p.input.Blur()
@@ -164,9 +160,9 @@ func (p projectPicker) updateCreation(msg tea.Msg) (projectPicker, *project.Proj
 	return p, nil, cmd
 }
 
-func (p projectPicker) View(terminalWidth int, canCancel bool) string {
+func (p projectPicker) View(terminalWidth int, canCancel bool, projects []project.Project) string {
 	width := dashboardWidth(terminalWidth)
-	content := p.selectionView(canCancel, dashboardContentWidth(width))
+	content := p.selectionView(canCancel, dashboardContentWidth(width), projects)
 	switch p.screen {
 	case deleteConfirm:
 		content = p.deleteConfirm()
@@ -211,12 +207,12 @@ func (p projectPicker) awaitingSessionCount(projectID string) bool {
 		p.deleteProject.ID == projectID
 }
 
-func (p projectPicker) selectionView(canCancel bool, contentWidth int) string {
+func (p projectPicker) selectionView(canCancel bool, contentWidth int, projects []project.Project) string {
 	rows := []string{lipgloss.NewStyle().Bold(true).Render("Select Project"), ""}
-	if len(p.projects) == 0 {
+	if len(projects) == 0 {
 		rows = append(rows, lipgloss.NewStyle().Foreground(mutedColor).Render("No projects yet."))
 	} else {
-		for index, project := range p.projects {
+		for index, project := range projects {
 			prefix := "  "
 			style := lipgloss.NewStyle()
 			if index == p.cursor {
