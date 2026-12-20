@@ -212,3 +212,14 @@ func TestLoadRejectsMalformedRows(t *testing.T) {
 		})
 	}
 }
+
+func TestCreateFailsWhenParentDirectoryIsMissing(t *testing.T) {
+	store := NewStore(filepath.Join(t.TempDir(), "missing", "projects.csv"))
+	created, err := store.Create("SkyTUI")
+	if !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("Create() error = %v, want os.ErrNotExist", err)
+	}
+	if created != (Project{}) {
+		t.Errorf("Create() returned %+v, want an empty project", created)
+	}
+}
