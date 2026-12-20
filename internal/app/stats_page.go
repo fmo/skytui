@@ -8,6 +8,7 @@ import (
 
 	"charm.land/bubbles/v2/table"
 	"charm.land/lipgloss/v2"
+	"github.com/fmo/skytui/internal/app/layout"
 	"github.com/fmo/skytui/internal/session"
 	"github.com/fmo/skytui/internal/timer"
 )
@@ -48,10 +49,10 @@ func aggregateByPeriod(records []session.Record, indexByPeriod map[[2]int]int, p
 }
 
 func (s statsPage) ViewWeekly(terminalWidth int) string {
-	width := dashboardWidth(terminalWidth)
-	contentWidth := dashboardContentWidth(width)
+	width := layout.PanelWidth(terminalWidth)
+	contentWidth := layout.ContentWidth(width)
 	rows := []string{
-		lipgloss.NewStyle().Bold(true).Render(truncate("Weekly Focus Statistics", contentWidth)),
+		lipgloss.NewStyle().Bold(true).Render(layout.Truncate("Weekly Focus Statistics", contentWidth)),
 		"",
 		statsFilterLabel(s.filterLabel, contentWidth),
 		"",
@@ -65,9 +66,9 @@ func (s statsPage) ViewWeekly(terminalWidth int) string {
 		footerNavigation = "[Esc] [f] Filter [m] [q]"
 	}
 
-	rows = append(rows, "", lipgloss.NewStyle().Foreground(mutedColor).Render(truncate(footerNavigation, contentWidth)))
+	rows = append(rows, "", lipgloss.NewStyle().Foreground(layout.MutedColor()).Render(layout.Truncate(footerNavigation, contentWidth)))
 
-	view := renderPanel(strings.Join(rows, "\n"), width, timer.Focus)
+	view := layout.RenderPanel(strings.Join(rows, "\n"), width, timer.Focus)
 	if terminalWidth > 0 {
 		view = lipgloss.PlaceHorizontal(terminalWidth, lipgloss.Center, view)
 	}
@@ -76,11 +77,11 @@ func (s statsPage) ViewWeekly(terminalWidth int) string {
 }
 
 func (s statsPage) ViewMonthly(terminalWidth int) string {
-	width := dashboardWidth(terminalWidth)
-	contentWidth := dashboardContentWidth(width)
+	width := layout.PanelWidth(terminalWidth)
+	contentWidth := layout.ContentWidth(width)
 
 	rows := []string{
-		lipgloss.NewStyle().Bold(true).Render(truncate("Monthly Focus Statistics", contentWidth)),
+		lipgloss.NewStyle().Bold(true).Render(layout.Truncate("Monthly Focus Statistics", contentWidth)),
 		"",
 		statsFilterLabel(s.filterLabel, contentWidth),
 		"",
@@ -90,9 +91,9 @@ func (s statsPage) ViewMonthly(terminalWidth int) string {
 	if lipgloss.Width(footerNavigation) > contentWidth {
 		footerNavigation = "[Esc] [f] Filter [w] [q]"
 	}
-	rows = append(rows, "", lipgloss.NewStyle().Foreground(mutedColor).Render(truncate(footerNavigation, contentWidth)))
+	rows = append(rows, "", lipgloss.NewStyle().Foreground(layout.MutedColor()).Render(layout.Truncate(footerNavigation, contentWidth)))
 
-	view := renderPanel(strings.Join(rows, "\n"), width, timer.Focus)
+	view := layout.RenderPanel(strings.Join(rows, "\n"), width, timer.Focus)
 	if terminalWidth > 0 {
 		view = lipgloss.PlaceHorizontal(terminalWidth, lipgloss.Center, view)
 	}
@@ -105,7 +106,7 @@ func statsFilterLabel(name string, availableWidth int) string {
 		name = "Unknown filter"
 	}
 	const prefix = "Filter: "
-	return truncate(prefix+name, availableWidth)
+	return layout.Truncate(prefix+name, availableWidth)
 }
 
 func monthlyStatsTable(months []monthlyStat, availableWidth int) table.Model {

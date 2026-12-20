@@ -7,6 +7,7 @@ import (
 	"charm.land/bubbles/v2/textinput"
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
+	"github.com/fmo/skytui/internal/app/layout"
 	"github.com/fmo/skytui/internal/project"
 	"github.com/fmo/skytui/internal/timer"
 )
@@ -149,8 +150,8 @@ func (p *projectPicker) finishCreation(cursor int) {
 }
 
 func (p projectPicker) View(terminalWidth int, canCancel bool, projects []project.Project) string {
-	width := dashboardWidth(terminalWidth)
-	content := p.selectionView(canCancel, dashboardContentWidth(width), projects)
+	width := layout.PanelWidth(terminalWidth)
+	content := p.selectionView(canCancel, layout.ContentWidth(width), projects)
 	switch p.screen {
 	case deleteConfirm:
 		content = p.deleteConfirm()
@@ -158,7 +159,7 @@ func (p projectPicker) View(terminalWidth int, canCancel bool, projects []projec
 		content = p.creationView()
 	}
 
-	view := renderPanel(content, width, timer.Focus)
+	view := layout.RenderPanel(content, width, timer.Focus)
 	if terminalWidth > 0 {
 		view = lipgloss.PlaceHorizontal(terminalWidth, lipgloss.Center, view)
 	}
@@ -174,7 +175,7 @@ func (p projectPicker) deleteConfirm() string {
 	if p.deletionPending {
 		return details + "\n\nDeleting project..."
 	}
-	selectedStyle := lipgloss.NewStyle().Bold(true).Foreground(focusColor)
+	selectedStyle := lipgloss.NewStyle().Bold(true).Foreground(layout.SessionColor(timer.Focus))
 	cancelLabel := "  Cancel"
 	deleteLabel := "  Delete"
 	if p.selectedButton == escButton {
@@ -198,14 +199,14 @@ func (p projectPicker) awaitingSessionCount(projectID string) bool {
 func (p projectPicker) selectionView(canCancel bool, contentWidth int, projects []project.Project) string {
 	rows := []string{lipgloss.NewStyle().Bold(true).Render("Select Project"), ""}
 	if len(projects) == 0 {
-		rows = append(rows, lipgloss.NewStyle().Foreground(mutedColor).Render("No projects yet."))
+		rows = append(rows, lipgloss.NewStyle().Foreground(layout.MutedColor()).Render("No projects yet."))
 	} else {
 		for index, project := range projects {
 			prefix := "  "
 			style := lipgloss.NewStyle()
 			if index == p.cursor {
 				prefix = "> "
-				style = style.Bold(true).Foreground(focusColor)
+				style = style.Bold(true).Foreground(layout.SessionColor(timer.Focus))
 			}
 			rows = append(rows, style.Render(prefix+project.Name))
 		}
@@ -223,7 +224,7 @@ func (p projectPicker) selectionView(canCancel bool, contentWidth int, projects 
 	if canCancel {
 		controls = append(controls, "[Esc] Cancel")
 	}
-	rows = append(rows, lipgloss.NewStyle().Foreground(mutedColor).Render(wrapControls(controls, contentWidth)))
+	rows = append(rows, lipgloss.NewStyle().Foreground(layout.MutedColor()).Render(layout.WrapControls(controls, contentWidth)))
 
 	return strings.Join(rows, "\n")
 }
@@ -237,7 +238,7 @@ func (p projectPicker) creationView() string {
 	if p.err != nil {
 		rows = append(rows, "", lipgloss.NewStyle().Foreground(errorColor).Render(p.err.Error()))
 	}
-	rows = append(rows, "", lipgloss.NewStyle().Foreground(mutedColor).Render("[Enter] Create   [Esc] Cancel"))
+	rows = append(rows, "", lipgloss.NewStyle().Foreground(layout.MutedColor()).Render("[Enter] Create   [Esc] Cancel"))
 
 	return strings.Join(rows, "\n")
 }

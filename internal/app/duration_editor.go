@@ -8,6 +8,7 @@ import (
 	"charm.land/bubbles/v2/textinput"
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
+	"github.com/fmo/skytui/internal/app/layout"
 	"github.com/fmo/skytui/internal/timer"
 )
 
@@ -57,7 +58,7 @@ func (d durationEditor) Update(msg tea.Msg) (durationEditor, *time.Duration, tea
 }
 
 func (d durationEditor) View(terminalWidth int) string {
-	panelWidth := dashboardWidth(terminalWidth)
+	panelWidth := layout.PanelWidth(terminalWidth)
 
 	rows := []string{
 		lipgloss.NewStyle().Bold(true).Render("Change Duration"),
@@ -71,9 +72,9 @@ func (d durationEditor) View(terminalWidth int) string {
 
 	controls := []string{"[Enter] Change", "[Esc] Cancel"}
 
-	rows = append(rows, "", lipgloss.NewStyle().Foreground(mutedColor).Render(wrapControls(controls, panelWidth)))
+	rows = append(rows, "", lipgloss.NewStyle().Foreground(layout.MutedColor()).Render(layout.WrapControls(controls, panelWidth)))
 
-	view := renderPanel(strings.Join(rows, "\n"), panelWidth, timer.Focus)
+	view := layout.RenderPanel(strings.Join(rows, "\n"), panelWidth, timer.Focus)
 
 	if terminalWidth > 0 {
 		view = lipgloss.PlaceHorizontal(terminalWidth, lipgloss.Center, view)

@@ -8,6 +8,7 @@ import (
 
 	"charm.land/bubbles/v2/progress"
 	tea "charm.land/bubbletea/v2"
+	"github.com/fmo/skytui/internal/app/layout"
 	"github.com/fmo/skytui/internal/config"
 	"github.com/fmo/skytui/internal/notifier"
 	"github.com/fmo/skytui/internal/project"
@@ -90,7 +91,7 @@ func New(
 		screen:               projectScreen,
 		sessionStore:         sessionStore,
 		projectFilter:        session.Filter{Mode: session.AllProjects},
-		progress:             progress.New(progress.WithColors(sessionColor(timer.Focus))),
+		progress:             progress.New(progress.WithColors(layout.SessionColor(timer.Focus))),
 		focusDuration:        focusDuration,
 		shortBreakDuration:   shortBreakDuration,
 		notificationsEnabled: notificationsEnabled,
@@ -102,7 +103,7 @@ func (m *model) startFocusSession(selected project.Project, now time.Time) tea.C
 	m.activeProject = selected
 	m.sessionProjectID = selected.ID
 	m.session = timer.New(timer.Focus, m.focusDuration, now)
-	m.progress.FullColor = sessionColor(timer.Focus)
+	m.progress.FullColor = layout.SessionColor(timer.Focus)
 	m.screen = dashboardScreen
 	slog.Info("countdown starts", "session duration", m.session.Duration().String(), "project", selected.Name)
 
@@ -124,7 +125,7 @@ func (m *model) startNextSession(now time.Time) tea.Cmd {
 	} else {
 		m.sessionProjectID = ""
 	}
-	m.progress.FullColor = sessionColor(kind)
+	m.progress.FullColor = layout.SessionColor(kind)
 	return tea.Batch(m.progress.SetPercent(0), tickTime())
 }
 
@@ -212,7 +213,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	if size, ok := msg.(tea.WindowSizeMsg); ok {
 		m.height = size.Height
 		m.width = size.Width
-		contentWidth := dashboardContentWidth(dashboardWidth(m.width))
+		contentWidth := layout.ContentWidth(layout.PanelWidth(m.width))
 		m.progress.SetWidth(min(max(1, contentWidth-progressLabelWidth), maxProgressWidth))
 	}
 

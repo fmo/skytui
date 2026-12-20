@@ -1,0 +1,87 @@
+package layout
+
+import (
+	"image/color"
+	"strings"
+
+	"charm.land/lipgloss/v2"
+	"github.com/fmo/skytui/internal/timer"
+)
+
+const (
+	defaultPanelWidth = 64
+	maxPanelWidth     = 72
+)
+
+var (
+	focusColor = lipgloss.Color("#4FB6A6")
+	breakColor = lipgloss.Color("#D6A14A")
+	mutedColor = lipgloss.Color("#7C8791")
+)
+
+// PanelWidth fits the panel within the terminal's horizontal space.
+func PanelWidth(terminalWidth int) int {
+	if terminalWidth <= 0 {
+		return defaultPanelWidth
+	}
+
+	return min(maxPanelWidth, max(1, terminalWidth-2))
+}
+
+func panelPadding(width int) int {
+	if width < 40 {
+		return 1
+	}
+
+	return 2
+}
+
+// ContentWidth returns the panel width available after horizontal padding.
+func ContentWidth(width int) int {
+	return max(1, width-(2*panelPadding(width)))
+}
+
+// SessionColor returns the accent color for the session kind.
+func SessionColor(kind timer.Kind) color.Color {
+	if kind == timer.ShortBreak {
+		return breakColor
+	}
+
+	return focusColor
+}
+
+// MutedColor returns the color used for borders and secondary text.
+func MutedColor() color.Color {
+	return mutedColor
+}
+
+func titledBorder(width int, kind timer.Kind) string {
+	borderStyle := lipgloss.NewStyle().Foreground(mutedColor)
+	titleStyle := lipgloss.NewStyle().Bold(true).Foreground(SessionColor(kind))
+	title := " SkyTUI Pomodoro "
+	prefix := "┌─"
+
+	if lipgloss.Width(prefix)+lipgloss.Width(title)+1 > width {
+		title = " SkyTUI "
+	}
+	if lipgloss.Width(prefix)+lipgloss.Width(title)+1 > width {
+		return borderStyle.Render("┌" + strings.Repeat("─", max(0, width-2)) + "┐")
+	}
+
+	fillerWidth := width - lipgloss.Width(prefix) - lipgloss.Width(title) - 1
+	return borderStyle.Render(prefix) +
+		titleStyle.Render(title) +
+		borderStyle.Render(strings.Repeat("─", fillerWidth)+"┐")
+}
+
+// RenderPanel adds the SkyTUI title border and horizontal padding.
+func RenderPanel(content string, width int, kind timer.Kind) string {
+	padding := panelPadding(width)
+	body := lipgloss.NewStyle().
+		Width(width).
+		PaddingLeft(padding).
+		PaddingRight(padding).
+		Render(content)
+
+	return titledBorder(width, kind) + "\n\n" + body
+}
