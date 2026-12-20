@@ -216,7 +216,7 @@ func TestProjectDeletionRefreshesFilteredSessionViews(t *testing.T) {
 			}
 			m.projectFilter = tt.filter
 			m.projectFilterPicker = newProjectFilterPicker(m.projects, tt.filter, statsScreenMonthly)
-			updated, _ := m.Update(loadType{})
+			updated, _ := m.Update(loadSessionsMsg{})
 			m = updated.(model)
 			m.historyPage = NewHistoryPage(m.sessions, m.width)
 
@@ -276,7 +276,7 @@ func TestProjectDeletionRefreshesFilteredSessionViews(t *testing.T) {
 func TestPartialProjectDeletionRefreshesSessionsWithoutResettingFilter(t *testing.T) {
 	m, _, _ := pendingProjectDeletion(t)
 	m.projectFilter = session.Filter{Mode: session.OneProject, ProjectID: "project-1"}
-	updated, _ := m.Update(loadType{})
+	updated, _ := m.Update(loadSessionsMsg{})
 	m = updated.(model)
 	m.historyPage = NewHistoryPage(m.sessions, m.width)
 	if err := m.sessionStore.UnassignProject("project-1"); err != nil {
@@ -302,7 +302,7 @@ func TestPartialProjectDeletionRefreshesSessionsWithoutResettingFilter(t *testin
 
 func TestProjectDeletionRefreshFailurePreservesViewsAndReportsError(t *testing.T) {
 	m, deletion, originals := pendingProjectDeletion(t)
-	updated, _ := m.Update(loadType{})
+	updated, _ := m.Update(loadSessionsMsg{})
 	m = updated.(model)
 	m.historyPage = NewHistoryPage(m.sessions, m.width)
 	beforeSessions := slices.Clone(m.sessions)

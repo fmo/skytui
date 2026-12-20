@@ -1,12 +1,14 @@
 package app
 
 import (
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
+	"github.com/fmo/skytui/internal/session"
 	"github.com/fmo/skytui/internal/timer"
 )
 
@@ -26,6 +28,29 @@ func TestDurationEditorOpensWithCurrentFocusDuration(t *testing.T) {
 
 	if got.screen != durationEditorScreen {
 		t.Fatalf("screen should switch to duration editor")
+	}
+}
+
+func TestSessionReloadWhileDurationEditorIsOpen(t *testing.T) {
+	store := session.NewStore(filepath.Join(t.TempDir(), "sessions.csv"))
+	const duration = 25 * time.Minute
+	if err := store.Append(time.Now(), duration, "project-1"); err != nil {
+		t.Fatalf("save session: %v", err)
+	}
+	m := model{
+		screen:         durationEditorScreen,
+		durationEditor: newDurationEditor(10 * time.Minute),
+		sessionStore:   store,
+	}
+	m.durationEditor.input.SetValue("15m")
+
+	updated, _ := m.Update(loadSessions()())
+	got := updated.(model)
+	if len(got.sessions) != 1 || got.allTime != duration {
+		t.Fatalf("got %d sessions totaling %v, want 1 session totaling %v", len(got.sessions), got.allTime, duration)
+	}
+	if got.screen != durationEditorScreen || got.durationEditor.input.Value() != "15m" {
+		t.Fatal("reloading sessions should preserve the duration editor and its input")
 	}
 }
 

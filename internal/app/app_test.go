@@ -299,7 +299,7 @@ func TestCompletedBreakIsNotStoredOrTotaled(t *testing.T) {
 
 	updated, _ := m.Update(tickType{})
 	got := updated.(model)
-	updated, _ = got.Update(loadType{})
+	updated, _ = got.Update(loadSessionsMsg{})
 	got = updated.(model)
 
 	if got.session.Status() != timer.Completed {

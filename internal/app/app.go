@@ -98,40 +98,6 @@ func New(
 	}, nil
 }
 
-func (m *model) createProject() tea.Cmd {
-	picker := &m.projectPicker
-	if m.projectStore == nil {
-		picker.err = fmt.Errorf("project store is unavailable")
-		return nil
-	}
-	created, err := m.projectStore.Create(picker.input.Value())
-	if err != nil {
-		picker.err = err
-		return nil
-	}
-
-	m.projects = append(slices.Clone(m.projects), created)
-	picker.finishCreation(len(m.projects) - 1)
-	return m.selectProject(created)
-}
-
-func (m *model) selectProject(selected project.Project) tea.Cmd {
-	if m.settings != nil {
-		if err := m.settings.SaveActiveProjectID(selected.ID); err != nil {
-			m.projectPicker.err = err
-			return nil
-		}
-	}
-
-	if m.session != nil && m.session.Status() == timer.Completed {
-		m.activeProject = selected
-		m.screen = dashboardScreen
-		return nil
-	}
-
-	return m.startFocusSession(selected, time.Now())
-}
-
 func (m *model) startFocusSession(selected project.Project, now time.Time) tea.Cmd {
 	m.activeProject = selected
 	m.sessionProjectID = selected.ID
@@ -167,6 +133,11 @@ func (m model) Init() tea.Cmd {
 }
 
 func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	if request, ok := msg.(loadSessionsMsg); ok {
+		m.reloadSessions(request.refreshHistory)
+		return m, nil
+	}
+
 	if request, ok := msg.(projectSessionCountRequested); ok {
 		if !m.projectPicker.awaitingSessionCount(request.projectID) {
 			return m, nil
@@ -199,7 +170,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			picker.err = fmt.Errorf("Project deletion failed: %w", result.err)
 			if result.historyReassigned {
 				picker.err = fmt.Errorf("Sessions are now Unassigned, but project deletion failed: %w", result.err)
-				return m, func() tea.Msg { return loadType{refreshHistory: true} }
+				return m, func() tea.Msg { return loadSessionsMsg{refreshHistory: true} }
 			}
 			return m, nil
 		}
@@ -218,7 +189,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.projectFilter = session.Filter{Mode: session.AllProjects}
 		}
 		m.projectFilterPicker = newProjectFilterPicker(m.projects, m.projectFilter, m.projectFilterPicker.returnScreen)
-		return m, func() tea.Msg { return loadType{refreshHistory: true} }
+		return m, func() tea.Msg { return loadSessionsMsg{refreshHistory: true} }
 	}
 
 	if result, ok := msg.(historyBackupResult); ok {
@@ -291,36 +262,8 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	}
 
 	_, isKeyPress := msg.(tea.KeyPressMsg)
-	_, isSessionLoad := msg.(loadType)
-	if m.screen == projectScreen && (isKeyPress || (m.projectPicker.screen == creating && !isSessionLoad)) {
-		if key, ok := msg.(tea.KeyPressMsg); ok {
-			if m.projectPicker.deletionPending {
-				return m, nil
-			}
-			switch key.String() {
-			case "enter":
-				switch {
-				case m.projectPicker.screen == creating:
-					cmd := m.createProject()
-					return m, cmd
-				case m.projectPicker.screen == deleteConfirm && m.projectPicker.selectedButton == deleteButton:
-					cmd := m.confirmProjectDeletion()
-					return m, cmd
-				}
-			case "esc":
-				if m.session != nil && m.session.Status() == timer.Completed && m.projectPicker.screen == projectPickerHome {
-					m.screen = dashboardScreen
-
-					return m, nil
-				}
-			}
-		}
-
-		picker, selected, cmd := m.projectPicker.Update(msg, m.projects)
-		m.projectPicker = picker
-		if selected != nil {
-			cmd = m.selectProject(*selected)
-		}
+	if m.screen == projectScreen && (isKeyPress || m.projectPicker.screen == creating) {
+		cmd := m.updateProjectScreen(msg)
 		return m, cmd
 	}
 
@@ -459,31 +402,6 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				m.session.Pause(now)
 			}
 		}
-	case loadType:
-		records, err := m.sessionStore.Load()
-		if err != nil {
-			slog.Error("cant load sessions", "err", err)
-			if msg.refreshHistory {
-				if m.projectPicker.err != nil {
-					m.projectPicker.err = fmt.Errorf("%w; reload sessions: %w", m.projectPicker.err, err)
-				} else {
-					m.projectPicker.err = fmt.Errorf("Reload sessions after project deletion: %w", err)
-				}
-				return m, nil
-			}
-		}
-		filteredRecords := session.FilterRecords(records, m.projectFilter)
-		filterLabel := projectFilterLabel(m.projectFilter, m.projects)
-		m.statsPage = newStatsPage(filterLabel, filteredRecords, time.Now())
-		m.sessions = filteredRecords
-
-		m.todaysTotal = session.TodaysTotal(m.sessions)
-		m.thisWeek = session.ThisWeek(m.sessions)
-		m.thisMonth = session.ThisMonth(m.sessions)
-		m.allTime = session.AllTime(m.sessions)
-		if msg.refreshHistory {
-			m.historyPage = NewHistoryPage(m.sessions, m.width)
-		}
 	case notificationResult:
 		if msg.err != nil {
 			slog.Error("cant notify", "err", msg.err)
@@ -557,10 +475,6 @@ type clearMsgType struct{}
 
 type tickType struct{}
 
-type loadType struct {
-	refreshHistory bool
-}
-
 func clearMsg() tea.Msg {
 	return clearMsgType(struct{}{})
 }
@@ -569,10 +483,4 @@ func tickTime() tea.Cmd {
 	return tea.Tick(time.Second, func(t time.Time) tea.Msg {
 		return tickType(struct{}{})
 	})
-}
-
-func loadSessions() tea.Cmd {
-	return func() tea.Msg {
-		return loadType{}
-	}
 }

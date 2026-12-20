@@ -67,7 +67,7 @@ func TestProjectFiltersRecentSessionsAndTotals(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			m := model{sessionStore: store, projectFilter: tt.filter}
-			updated, _ := m.Update(loadType{})
+			updated, _ := m.Update(loadSessionsMsg{})
 			got := updated.(model)
 
 			gotIDs := make([]string, len(got.sessions))

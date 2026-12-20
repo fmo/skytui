@@ -42,14 +42,14 @@ func TestProjectFocusFilterAndSessionCycleWorkflow(t *testing.T) {
 	got.session = timer.New(timer.Focus, time.Second, time.Now().Add(-2*time.Second))
 	updated, _ = got.Update(tickType{})
 	got = updated.(model)
-	updated, _ = got.Update(loadType{})
+	updated, _ = got.Update(loadSessionsMsg{})
 	got = updated.(model)
 	if len(got.sessions) != 1 || got.sessions[0].ProjectID != selected.ID {
 		t.Fatal("completed focus session was not stored for the selected project")
 	}
 
 	got.projectFilter = session.Filter{Mode: session.OneProject, ProjectID: other.ID}
-	updated, _ = got.Update(loadType{})
+	updated, _ = got.Update(loadSessionsMsg{})
 	got = updated.(model)
 	if len(got.sessions) != 0 || got.allTime != 0 {
 		t.Fatal("project filter did not exclude the selected project's session")
