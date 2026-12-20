@@ -29,11 +29,11 @@ func TestDeleteLastUnprotectedProjectWithoutHistory(t *testing.T) {
 					t.Fatalf("create empty history: %v", err)
 				}
 			}
-			projects, err := project.NewStore(projectPath)
+			projects := project.NewStore(projectPath)
+			m, err := New(session.NewStore(historyPath), projects, nil, 25*time.Minute, 5*time.Minute, false, nil)
 			if err != nil {
-				t.Fatalf("open project store: %v", err)
+				t.Fatalf("initialize app: %v", err)
 			}
-			m := New(session.NewStore(historyPath), projects, nil, 25*time.Minute, 5*time.Minute, false, nil)
 			m.width = 80
 			updated, request := m.Update(tea.KeyPressMsg{Code: 'd', Text: "d"})
 			m = finishProjectSessionCount(t, updated.(model), request)
@@ -58,7 +58,7 @@ func TestDeleteLastUnprotectedProjectWithoutHistory(t *testing.T) {
 			}
 			updated, _ = m.Update(refresh())
 			m = updated.(model)
-			if m.screen != projectScreen || m.session != nil || len(m.projectPicker.projects) != 0 || len(projects.List()) != 0 {
+			if m.screen != projectScreen || m.session != nil || len(m.projects) != 0 || len(loadTestProjects(t, projects)) != 0 {
 				t.Fatal("deleting the last project should keep the empty picker without starting a session")
 			}
 			if !strings.Contains(m.View().Content, "No projects yet.") {
@@ -156,16 +156,13 @@ func TestDeleteProjectRejectsMalformedHistoryWithoutChangingStores(t *testing.T)
 					t.Fatalf("write fixture: %v", err)
 				}
 			}
-			projects, err := project.NewStore(projectPath)
-			if err != nil {
-				t.Fatalf("open project store: %v", err)
-			}
-			before := projects.List()
+			projects := project.NewStore(projectPath)
+			before := loadTestProjects(t, projects)
 			result := deleteProject(session.NewStore(historyPath), projects, "project-1")().(projectDeletionResult)
 			if result.err == nil || result.historyReassigned {
 				t.Fatalf("malformed history should stop deletion before reassignment, got %#v", result)
 			}
-			if !slices.Equal(projects.List(), before) {
+			if !slices.Equal(loadTestProjects(t, projects), before) {
 				t.Fatal("malformed history must not remove a project from memory")
 			}
 			for path, want := range originals {

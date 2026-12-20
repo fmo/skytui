@@ -44,9 +44,7 @@ func TestProjectSessionCountLoadsThroughMessagesAndReportsFailure(t *testing.T) 
 		screen:       projectScreen,
 		width:        80,
 		sessionStore: session.NewStore(path),
-		projectPicker: projectPicker{
-			projects: []project.Project{{ID: "project-1", Name: "SkyTUI"}},
-		},
+		projects:     []project.Project{{ID: "project-1", Name: "SkyTUI"}},
 	}
 	updated, requestCmd := m.Update(tea.KeyPressMsg{Code: 'd', Text: "d"})
 	m = updated.(model)
@@ -82,10 +80,8 @@ func TestProjectSessionCountLoadsThroughMessagesAndReportsFailure(t *testing.T) 
 
 func TestProjectSessionCountIgnoresCanceledRequests(t *testing.T) {
 	m := model{
-		screen: projectScreen,
-		projectPicker: projectPicker{
-			projects: []project.Project{{ID: "project-1", Name: "SkyTUI"}},
-		},
+		screen:   projectScreen,
+		projects: []project.Project{{ID: "project-1", Name: "SkyTUI"}},
 	}
 	updated, firstCmd := m.Update(tea.KeyPressMsg{Code: 'd', Text: "d"})
 	m = updated.(model)

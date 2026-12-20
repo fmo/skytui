@@ -8,6 +8,7 @@ import (
 	"charm.land/bubbles/v2/table"
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
+	"github.com/fmo/skytui/internal/app/layout"
 	"github.com/fmo/skytui/internal/session"
 	"github.com/fmo/skytui/internal/timer"
 )
@@ -65,8 +66,8 @@ func NewHistoryPage(records []session.Record, width int) historyPage {
 	createdAtFormat := "2006 02 Jan"
 	tableWidth := tableWidth
 
-	panelWidth := dashboardWidth(width)
-	contentWidth := dashboardContentWidth(panelWidth)
+	panelWidth := layout.PanelWidth(width)
+	contentWidth := layout.ContentWidth(panelWidth)
 
 	if contentWidth < tableWidth {
 		columns = []table.Column{
@@ -115,8 +116,8 @@ func NewHistoryPage(records []session.Record, width int) historyPage {
 func (h historyPage) Update(msg tea.Msg) (historyPage, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
-		panelWidth := dashboardWidth(msg.Width)
-		contentWidth := dashboardContentWidth(panelWidth)
+		panelWidth := layout.PanelWidth(msg.Width)
+		contentWidth := layout.ContentWidth(panelWidth)
 
 		columns := []table.Column{
 			{Title: createdAtFullLabel, Width: 15},
@@ -216,7 +217,7 @@ func (h historyPage) Update(msg tea.Msg) (historyPage, tea.Cmd) {
 }
 
 func (h historyPage) View(terminalWidth int, backupMessage string) string {
-	width := dashboardWidth(terminalWidth)
+	width := layout.PanelWidth(terminalWidth)
 
 	view := h.table.View()
 
@@ -276,7 +277,7 @@ func (h historyPage) View(terminalWidth int, backupMessage string) string {
 		view = lipgloss.JoinVertical(lipgloss.Left, view, "", backupMessage)
 	}
 
-	view = renderPanel(view, width, timer.Focus)
+	view = layout.RenderPanel(view, width, timer.Focus)
 
 	navList := []string{"[Esc] Back"}
 
@@ -286,8 +287,8 @@ func (h historyPage) View(terminalWidth int, backupMessage string) string {
 
 	nav := lipgloss.
 		NewStyle().
-		Foreground(mutedColor).
-		Render(wrapControls(navList, width))
+		Foreground(layout.MutedColor()).
+		Render(layout.WrapControls(navList, width))
 
 	view = lipgloss.JoinVertical(lipgloss.Left, view, "", nav)
 

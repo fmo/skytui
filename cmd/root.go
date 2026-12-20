@@ -14,7 +14,7 @@ import (
 )
 
 func newRootCmd(
-	historyStore *session.Store,
+	sessionStore *session.Store,
 	projectStore *project.Store,
 	settings *config.Config,
 	defaultFocusDuration,
@@ -36,7 +36,10 @@ func newRootCmd(
 				return fmt.Errorf("duration should be at least 1 second and use whole seconds: %v", focusDuration)
 			}
 
-			m := app.New(historyStore, projectStore, settings, focusDuration, shortBreakDuration, notificationsEnabled, notifier)
+			m, err := app.New(sessionStore, projectStore, settings, focusDuration, shortBreakDuration, notificationsEnabled, notifier)
+			if err != nil {
+				return fmt.Errorf("load projects: %w", err)
+			}
 			p := tea.NewProgram(m)
 			if _, err := p.Run(); err != nil {
 				return err
@@ -52,7 +55,7 @@ func newRootCmd(
 }
 
 func Exec(
-	historyStore *session.Store,
+	sessionStore *session.Store,
 	projectStore *project.Store,
 	settings *config.Config,
 	defaultFocusDuration,
@@ -61,7 +64,7 @@ func Exec(
 	notifier notifier.Notifier,
 ) error {
 	if err := newRootCmd(
-		historyStore,
+		sessionStore,
 		projectStore,
 		settings,
 		defaultFocusDuration,

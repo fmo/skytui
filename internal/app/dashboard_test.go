@@ -9,6 +9,7 @@ import (
 	"charm.land/bubbles/v2/progress"
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
+	"github.com/fmo/skytui/internal/app/layout"
 	"github.com/fmo/skytui/internal/project"
 	"github.com/fmo/skytui/internal/session"
 	"github.com/fmo/skytui/internal/timer"
@@ -29,17 +30,20 @@ func TestSessionLabelsUseSummaryStyle(t *testing.T) {
 }
 
 func TestSessionAccentsUseDistinctColors(t *testing.T) {
-	fr, fg, fb, fa := sessionColor(timer.Focus).RGBA()
-	br, bg, bb, ba := sessionColor(timer.ShortBreak).RGBA()
+	fr, fg, fb, fa := layout.SessionColor(timer.Focus).RGBA()
+	br, bg, bb, ba := layout.SessionColor(timer.ShortBreak).RGBA()
 	if fr == br && fg == bg && fb == bb && fa == ba {
 		t.Fatal("focus and short-break colors must be distinct")
 	}
 }
 
 func TestSessionProgressUsesItsAccentColor(t *testing.T) {
-	m := New(&session.Store{}, nil, nil, 25*time.Minute, 5*time.Minute, true, &fakeNotifier{})
+	m, err := New(&session.Store{}, nil, nil, 25*time.Minute, 5*time.Minute, true, &fakeNotifier{})
+	if err != nil {
+		t.Fatalf("initialize app: %v", err)
+	}
 	fr, fg, fb, fa := m.progress.FullColor.RGBA()
-	wantR, wantG, wantB, wantA := sessionColor(timer.Focus).RGBA()
+	wantR, wantG, wantB, wantA := layout.SessionColor(timer.Focus).RGBA()
 	if fr != wantR || fg != wantG || fb != wantB || fa != wantA {
 		t.Fatal("focus progress does not use the focus color")
 	}
@@ -47,7 +51,7 @@ func TestSessionProgressUsesItsAccentColor(t *testing.T) {
 	m.session = completedSession(timer.Focus, 25*time.Minute)
 	m.startNextSession(time.Now())
 	br, bg, bb, ba := m.progress.FullColor.RGBA()
-	wantR, wantG, wantB, wantA = sessionColor(timer.ShortBreak).RGBA()
+	wantR, wantG, wantB, wantA = layout.SessionColor(timer.ShortBreak).RGBA()
 	if br != wantR || bg != wantG || bb != wantB || ba != wantA {
 		t.Fatal("short-break progress does not use the short-break color")
 	}
@@ -113,7 +117,7 @@ func TestDashboardRendering(t *testing.T) {
 			m := model{
 				session:       timer.New(timer.Focus, 25*time.Minute, now),
 				activeProject: project.Project{Name: "SkyTUI"},
-				projectPicker: projectPicker{projects: []project.Project{{ID: "project-1", Name: "SkyTUI"}}},
+				projects:      []project.Project{{ID: "project-1", Name: "SkyTUI"}},
 				progress:      progress.New(progress.WithDefaultBlend()),
 				todaysTotal:   90 * time.Minute,
 				thisWeek:      4*time.Hour + 10*time.Minute,
@@ -158,7 +162,7 @@ func TestDashboardRendering(t *testing.T) {
 				t.Error("dashboard should not render side or bottom borders")
 			}
 
-			if !strings.Contains(content, strings.Repeat("─", dashboardContentWidth(dashboardWidth(tt.width)))) {
+			if !strings.Contains(content, strings.Repeat("─", layout.ContentWidth(layout.PanelWidth(tt.width)))) {
 				t.Error("dashboard does not contain a full-width history divider")
 			}
 			for lineNumber, line := range strings.Split(content, "\n") {

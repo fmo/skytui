@@ -37,8 +37,11 @@ func TestProjectDeletionViewsFitTerminalWidth(t *testing.T) {
 	} {
 		for _, width := range []int{20, 30, 80} {
 			t.Run(fmt.Sprintf("%s/width=%d", tt.name, width), func(t *testing.T) {
+				projects := []project.Project{selected}
+				if tt.empty {
+					projects = nil
+				}
 				picker := projectPicker{
-					projects:            []project.Project{selected},
 					screen:              tt.screen,
 					deleteProject:       &selected,
 					sessionNumber:       123,
@@ -48,10 +51,7 @@ func TestProjectDeletionViewsFitTerminalWidth(t *testing.T) {
 					err:                 tt.err,
 					deletionMessage:     tt.success,
 				}
-				if tt.empty {
-					picker.projects = nil
-				}
-				content := picker.View(width, !tt.startup)
+				content := picker.View(width, !tt.startup, projects)
 				if got := lipgloss.Width(content); got > width {
 					t.Errorf("picker width = %d, exceeds terminal width %d", got, width)
 				}

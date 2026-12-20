@@ -14,10 +14,7 @@ import (
 
 func TestProjectFocusFilterAndSessionCycleWorkflow(t *testing.T) {
 	dir := t.TempDir()
-	projectStore, err := project.NewStore(filepath.Join(dir, "projects.csv"))
-	if err != nil {
-		t.Fatalf("create project store: %v", err)
-	}
+	projectStore := project.NewStore(filepath.Join(dir, "projects.csv"))
 	selected, err := projectStore.Create("SkyTUI")
 	if err != nil {
 		t.Fatalf("create selected project: %v", err)
@@ -32,7 +29,10 @@ func TestProjectFocusFilterAndSessionCycleWorkflow(t *testing.T) {
 	}
 	historyStore := session.NewStore(filepath.Join(dir, "sessions.csv"))
 
-	m := New(historyStore, projectStore, settings, time.Second, time.Second, true, &fakeNotifier{})
+	m, err := New(historyStore, projectStore, settings, time.Second, time.Second, true, &fakeNotifier{})
+	if err != nil {
+		t.Fatalf("initialize app: %v", err)
+	}
 	updated, _ := m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
 	got := updated.(model)
 	if got.activeProject != selected || got.sessionProjectID != selected.ID {
@@ -42,14 +42,14 @@ func TestProjectFocusFilterAndSessionCycleWorkflow(t *testing.T) {
 	got.session = timer.New(timer.Focus, time.Second, time.Now().Add(-2*time.Second))
 	updated, _ = got.Update(tickType{})
 	got = updated.(model)
-	updated, _ = got.Update(loadType{})
+	updated, _ = got.Update(loadSessionsMsg{})
 	got = updated.(model)
 	if len(got.sessions) != 1 || got.sessions[0].ProjectID != selected.ID {
 		t.Fatal("completed focus session was not stored for the selected project")
 	}
 
 	got.projectFilter = session.Filter{Mode: session.OneProject, ProjectID: other.ID}
-	updated, _ = got.Update(loadType{})
+	updated, _ = got.Update(loadSessionsMsg{})
 	got = updated.(model)
 	if len(got.sessions) != 0 || got.allTime != 0 {
 		t.Fatal("project filter did not exclude the selected project's session")

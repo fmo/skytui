@@ -16,12 +16,18 @@ import (
 	"github.com/fmo/skytui/internal/timer"
 )
 
+func loadTestProjects(t *testing.T, store *project.Store) []project.Project {
+	t.Helper()
+	projects, err := store.Load()
+	if err != nil {
+		t.Fatalf("load projects: %v", err)
+	}
+	return projects
+}
+
 func TestProjectDeleteConfirmationShowsSelectedProjectSessionCount(t *testing.T) {
 	dir := t.TempDir()
-	projects, err := project.NewStore(filepath.Join(dir, "projects.csv"))
-	if err != nil {
-		t.Fatalf("create project store: %v", err)
-	}
+	projects := project.NewStore(filepath.Join(dir, "projects.csv"))
 	other, err := projects.Create("Other project")
 	if err != nil {
 		t.Fatalf("create other project: %v", err)
@@ -39,12 +45,14 @@ func TestProjectDeleteConfirmationShowsSelectedProjectSessionCount(t *testing.T)
 		}
 	}
 
+	projectList := []project.Project{other, selected}
 	m := model{
 		screen:        projectScreen,
 		width:         80,
 		session:       completedSession(timer.Focus, time.Minute),
 		sessionStore:  sessions,
-		projectPicker: newProjectPicker(projects, selected.ID),
+		projects:      projectList,
+		projectPicker: newProjectPicker(projectList, selected.ID),
 		projectFilter: session.Filter{Mode: session.OneProject, ProjectID: other.ID},
 	}
 
@@ -64,12 +72,12 @@ func TestProjectDeleteConfirmationShowsSelectedProjectSessionCount(t *testing.T)
 }
 
 func TestProjectDeleteConfirmationDefaultsToCancel(t *testing.T) {
+	projects := []project.Project{{ID: "skytui", Name: "SkyTUI"}}
 	picker := projectPicker{
-		projects:       []project.Project{{ID: "skytui", Name: "SkyTUI"}},
 		selectedButton: deleteButton,
 	}
 
-	picker, selected, _ := picker.Update(tea.KeyPressMsg{Code: 'd', Text: "d"})
+	picker, selected, _ := picker.Update(tea.KeyPressMsg{Code: 'd', Text: "d"}, projects)
 	if picker.screen != deleteConfirm {
 		t.Fatal("pressing d should open deletion confirmation")
 	}
@@ -97,7 +105,7 @@ func TestProjectDeleteConfirmationHighlightsSelectedButton(t *testing.T) {
 				deleteProject:  &project.Project{ID: "skytui", Name: "SkyTUI"},
 				selectedButton: tt.button,
 			}
-			content := picker.View(80, true)
+			content := picker.View(80, true, nil)
 			if !strings.Contains(content, "> "+tt.selected) {
 				t.Fatalf("confirmation should highlight %s, got %q", tt.selected, content)
 			}
@@ -114,7 +122,6 @@ func TestProjectDeleteConfirmationArrowKeysSelectButtons(t *testing.T) {
 		{ID: "skytui", Name: "SkyTUI"},
 	}
 	picker := projectPicker{
-		projects:       projects,
 		cursor:         1,
 		screen:         deleteConfirm,
 		deleteProject:  &projects[1],
@@ -129,7 +136,7 @@ func TestProjectDeleteConfirmationArrowKeysSelectButtons(t *testing.T) {
 		{key: tea.KeyPressMsg{Code: tea.KeyLeft}, want: escButton},
 		{key: tea.KeyPressMsg{Code: tea.KeyLeft}, want: escButton},
 	} {
-		updated, selected, cmd := picker.Update(step.key)
+		updated, selected, cmd := picker.Update(step.key, projects)
 		picker = updated
 		if picker.selectedButton != step.want {
 			t.Fatalf("after %s: got button %v, want %v", step.key.String(), picker.selectedButton, step.want)
@@ -158,10 +165,7 @@ func TestCancelProjectDeletionWithoutChangingFiles(t *testing.T) {
 			dir := t.TempDir()
 			projectPath := filepath.Join(dir, "projects.csv")
 			historyPath := filepath.Join(dir, "sessions.csv")
-			projects, err := project.NewStore(projectPath)
-			if err != nil {
-				t.Fatalf("create project store: %v", err)
-			}
+			projects := project.NewStore(projectPath)
 			selected, err := projects.Create("SkyTUI")
 			if err != nil {
 				t.Fatalf("create project: %v", err)
@@ -177,9 +181,11 @@ func TestCancelProjectDeletionWithoutChangingFiles(t *testing.T) {
 					t.Fatalf("read original file: %v", err)
 				}
 			}
+			projectList := []project.Project{selected}
 			m := model{
 				screen:        projectScreen,
-				projectPicker: newProjectPicker(projects, selected.ID),
+				projects:      projectList,
+				projectPicker: newProjectPicker(projectList, selected.ID),
 				sessionStore:  sessions,
 				activeProject: selected,
 			}
@@ -216,60 +222,62 @@ func TestCancelProjectDeletionWithoutChangingFiles(t *testing.T) {
 	}
 }
 
-func TestProjectPickerCreatesProject(t *testing.T) {
-	store, err := project.NewStore(filepath.Join(t.TempDir(), "projects.csv"))
+func TestCreateProjectFromPicker(t *testing.T) {
+	store := project.NewStore(filepath.Join(t.TempDir(), "projects.csv"))
+	m, err := New(nil, store, nil, time.Minute, time.Minute, false, nil)
 	if err != nil {
-		t.Fatalf("create project store: %v", err)
+		t.Fatalf("initialize app: %v", err)
 	}
-	picker := newProjectPicker(store, "")
 
-	picker, _, _ = picker.Update(tea.KeyPressMsg{Text: "n", Code: 'n'})
-	picker.input.SetValue("SkyTUI")
-	picker, selected, _ := picker.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
+	updated, _ := m.Update(tea.KeyPressMsg{Text: "n", Code: 'n'})
+	m = updated.(model)
+	m.projectPicker.input.SetValue("SkyTUI")
+	updated, _ = m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
+	m = updated.(model)
 
-	if selected == nil || selected.Name != "SkyTUI" {
-		t.Fatalf("got selected project %#v, want SkyTUI", selected)
+	if m.activeProject.Name != "SkyTUI" {
+		t.Fatalf("got active project %#v, want SkyTUI", m.activeProject)
 	}
-	if picker.screen == creating {
+	if m.projectPicker.screen == creating {
 		t.Fatal("picker should leave creation mode after creating a project")
 	}
-	if got := store.List(); len(got) != 1 || got[0] != *selected {
+	if got := loadTestProjects(t, store); len(got) != 1 || got[0] != m.activeProject {
 		t.Fatalf("got projects %#v, want created project", got)
 	}
 }
 
 func TestProjectPickerShowsValidationError(t *testing.T) {
-	store, err := project.NewStore(filepath.Join(t.TempDir(), "projects.csv"))
-	if err != nil {
-		t.Fatalf("create project store: %v", err)
+	store := project.NewStore(filepath.Join(t.TempDir(), "projects.csv"))
+	m := model{
+		screen:        projectScreen,
+		projectStore:  store,
+		projectPicker: newProjectPicker(nil, ""),
 	}
-	picker := newProjectPicker(store, "")
-	picker.screen = creating
+	m.projectPicker.screen = creating
 
-	picker, selected, _ := picker.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
+	updated, _ := m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
+	m = updated.(model)
 
-	if selected != nil {
-		t.Fatalf("got selected project %#v, want none", selected)
+	if m.activeProject.ID != "" {
+		t.Fatalf("got active project %#v, want none", m.activeProject)
 	}
-	if !errors.Is(picker.err, project.ErrNameRequired) {
-		t.Fatalf("got error %v, want %v", picker.err, project.ErrNameRequired)
+	if !errors.Is(m.projectPicker.err, project.ErrNameRequired) {
+		t.Fatalf("got error %v, want %v", m.projectPicker.err, project.ErrNameRequired)
 	}
-	if !strings.Contains(picker.View(80, true), project.ErrNameRequired.Error()) {
+	if !strings.Contains(m.View().Content, project.ErrNameRequired.Error()) {
 		t.Fatal("picker does not render the project validation error")
 	}
 }
 
 func TestProjectPickerShowsCancelOnlyWhenAllowed(t *testing.T) {
-	store, err := project.NewStore(filepath.Join(t.TempDir(), "projects.csv"))
-	if err != nil {
-		t.Fatalf("error occurred: %v", err)
-	}
+	store := project.NewStore(filepath.Join(t.TempDir(), "projects.csv"))
 
 	project1, err := store.Create("SkyTUI")
 	if err != nil {
 		t.Fatalf("error occurred: %v", err)
 	}
 
+	projects := []project.Project{project1}
 	tests := []struct {
 		name      string
 		canCancel bool
@@ -280,9 +288,9 @@ func TestProjectPickerShowsCancelOnlyWhenAllowed(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			projectPicker := newProjectPicker(store, project1.ID)
+			picker := newProjectPicker(projects, project1.ID)
 
-			content := projectPicker.View(80, tt.canCancel)
+			content := picker.View(80, tt.canCancel, projects)
 
 			hasCancel := strings.Contains(content, "[Esc] Cancel")
 
@@ -295,35 +303,37 @@ func TestProjectPickerShowsCancelOnlyWhenAllowed(t *testing.T) {
 }
 
 func TestProjectPickerShowsDuplicateNameError(t *testing.T) {
-	store, err := project.NewStore(filepath.Join(t.TempDir(), "projects.csv"))
-	if err != nil {
-		t.Fatalf("create project store: %v", err)
-	}
+	store := project.NewStore(filepath.Join(t.TempDir(), "projects.csv"))
 	if _, err := store.Create("SkyTUI"); err != nil {
 		t.Fatalf("create existing project: %v", err)
 	}
-	picker := newProjectPicker(store, "")
-
-	picker, _, _ = picker.Update(tea.KeyPressMsg{Text: "n", Code: 'n'})
-	picker.input.SetValue("  skytui  ")
-	picker, selected, _ := picker.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
-
-	if selected != nil {
-		t.Fatalf("got selected project %#v, want none", selected)
+	projects := loadTestProjects(t, store)
+	m := model{
+		screen:        projectScreen,
+		projectStore:  store,
+		projects:      projects,
+		projectPicker: newProjectPicker(projects, ""),
 	}
-	if picker.screen != creating {
+
+	updated, _ := m.Update(tea.KeyPressMsg{Text: "n", Code: 'n'})
+	m = updated.(model)
+	m.projectPicker.input.SetValue("  skytui  ")
+	updated, _ = m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
+	m = updated.(model)
+
+	if m.activeProject.ID != "" {
+		t.Fatalf("got active project %#v, want none", m.activeProject)
+	}
+	if m.projectPicker.screen != creating {
 		t.Fatal("picker should remain in creation mode after a duplicate name")
 	}
-	if !errors.Is(picker.err, project.ErrNameExists) {
-		t.Fatalf("got error %v, want %v", picker.err, project.ErrNameExists)
+	if !errors.Is(m.projectPicker.err, project.ErrNameExists) {
+		t.Fatalf("got error %v, want %v", m.projectPicker.err, project.ErrNameExists)
 	}
 }
 
 func TestRememberedProjectIsPreselected(t *testing.T) {
-	store, err := project.NewStore(filepath.Join(t.TempDir(), "projects.csv"))
-	if err != nil {
-		t.Fatalf("create project store: %v", err)
-	}
+	store := project.NewStore(filepath.Join(t.TempDir(), "projects.csv"))
 	if _, err := store.Create("First"); err != nil {
 		t.Fatalf("create first project: %v", err)
 	}
@@ -332,8 +342,9 @@ func TestRememberedProjectIsPreselected(t *testing.T) {
 		t.Fatalf("create second project: %v", err)
 	}
 
-	picker := newProjectPicker(store, second.ID)
-	_, selected, _ := picker.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
+	projects := loadTestProjects(t, store)
+	picker := newProjectPicker(projects, second.ID)
+	_, selected, _ := picker.Update(tea.KeyPressMsg{Code: tea.KeyEnter}, projects)
 
 	if selected == nil || selected.ID != second.ID {
 		t.Fatalf("got selected project %#v, want %#v", selected, second)
@@ -342,10 +353,7 @@ func TestRememberedProjectIsPreselected(t *testing.T) {
 
 func TestSelectingProjectStartsFocusSession(t *testing.T) {
 	dir := t.TempDir()
-	projectStore, err := project.NewStore(filepath.Join(dir, "projects.csv"))
-	if err != nil {
-		t.Fatalf("create project store: %v", err)
-	}
+	projectStore := project.NewStore(filepath.Join(dir, "projects.csv"))
 	selected, err := projectStore.Create("SkyTUI")
 	if err != nil {
 		t.Fatalf("create project: %v", err)
@@ -355,7 +363,10 @@ func TestSelectingProjectStartsFocusSession(t *testing.T) {
 		t.Fatalf("create config: %v", err)
 	}
 
-	m := New(session.NewStore(filepath.Join(dir, "sessions.csv")), projectStore, settings, time.Minute, 5*time.Minute, true, &fakeNotifier{})
+	m, err := New(session.NewStore(filepath.Join(dir, "sessions.csv")), projectStore, settings, time.Minute, 5*time.Minute, true, &fakeNotifier{})
+	if err != nil {
+		t.Fatalf("initialize app: %v", err)
+	}
 	if m.session != nil {
 		t.Fatal("timer should not start before project selection")
 	}
@@ -389,10 +400,7 @@ func TestSelectingProjectStartsFocusSession(t *testing.T) {
 func TestRememberedProjectSurvivesRestart(t *testing.T) {
 	dir := t.TempDir()
 	projectPath := filepath.Join(dir, "projects.csv")
-	projectStore, err := project.NewStore(projectPath)
-	if err != nil {
-		t.Fatalf("create project store: %v", err)
-	}
+	projectStore := project.NewStore(projectPath)
 	first, err := projectStore.Create("First")
 	if err != nil {
 		t.Fatalf("create first project: %v", err)
@@ -409,20 +417,20 @@ func TestRememberedProjectSurvivesRestart(t *testing.T) {
 		t.Fatalf("save active project: %v", err)
 	}
 
-	reopenedStore, err := project.NewStore(projectPath)
-	if err != nil {
-		t.Fatalf("reopen project store: %v", err)
-	}
+	reopenedStore := project.NewStore(projectPath)
 	reloadedSettings, err := config.New(dir)
 	if err != nil {
 		t.Fatalf("reload config: %v", err)
 	}
-	m := New(session.NewStore(filepath.Join(dir, "sessions.csv")), reopenedStore, reloadedSettings, time.Minute, 5*time.Minute, true, &fakeNotifier{})
+	m, err := New(session.NewStore(filepath.Join(dir, "sessions.csv")), reopenedStore, reloadedSettings, time.Minute, 5*time.Minute, true, &fakeNotifier{})
+	if err != nil {
+		t.Fatalf("initialize app: %v", err)
+	}
 
 	if m.projectPicker.cursor != 1 {
 		t.Fatalf("got picker cursor %d, want remembered project at index 1", m.projectPicker.cursor)
 	}
-	if got := m.projectPicker.projects; len(got) != 2 || got[0] != first || got[1] != second {
+	if got := m.projects; len(got) != 2 || got[0] != first || got[1] != second {
 		t.Fatalf("got projects %#v after restart, want %#v and %#v", got, first, second)
 	}
 }
@@ -472,10 +480,7 @@ func TestProjectControlOnlyOpensAfterCompletion(t *testing.T) {
 }
 
 func TestSwitchProjectWithoutStartingANewSession(t *testing.T) {
-	store, err := project.NewStore(filepath.Join(t.TempDir(), "projects.csv"))
-	if err != nil {
-		t.Fatalf("err: %v", err)
-	}
+	store := project.NewStore(filepath.Join(t.TempDir(), "projects.csv"))
 
 	project1, err := store.Create("SkyTUI")
 	if err != nil {
@@ -489,8 +494,10 @@ func TestSwitchProjectWithoutStartingANewSession(t *testing.T) {
 
 	originalSession := completedSession(timer.Focus, time.Minute)
 
+	projects := []project.Project{project1, project2}
 	m := model{
-		projectPicker: newProjectPicker(store, project1.ID),
+		projects:      projects,
+		projectPicker: newProjectPicker(projects, project1.ID),
 		activeProject: project1,
 		session:       originalSession,
 		screen:        dashboardScreen,
@@ -521,10 +528,7 @@ func TestSwitchProjectWithoutStartingANewSession(t *testing.T) {
 }
 
 func TestCancelProjectSwitchReturnsToDashboard(t *testing.T) {
-	store, err := project.NewStore(filepath.Join(t.TempDir(), "projects.csv"))
-	if err != nil {
-		t.Fatalf("error occurred: %v", err)
-	}
+	store := project.NewStore(filepath.Join(t.TempDir(), "projects.csv"))
 
 	project1, err := store.Create("SkyTUI")
 	if err != nil {
@@ -536,8 +540,10 @@ func TestCancelProjectSwitchReturnsToDashboard(t *testing.T) {
 		t.Fatalf("error: %v", err)
 	}
 
+	projects := []project.Project{project1, project2}
 	m := model{
-		projectPicker: newProjectPicker(store, project2.ID),
+		projects:      projects,
+		projectPicker: newProjectPicker(projects, project2.ID),
 		session:       completedSession(timer.Focus, time.Minute),
 		activeProject: project1,
 		screen:        dashboardScreen,
@@ -560,10 +566,7 @@ func TestProjectSwitchPersistsActiveProject(t *testing.T) {
 		t.Fatalf("error occurred: %v", err)
 	}
 
-	store, err := project.NewStore(filepath.Join(t.TempDir(), "projects.csv"))
-	if err != nil {
-		t.Fatalf("error occurred: %v", err)
-	}
+	store := project.NewStore(filepath.Join(t.TempDir(), "projects.csv"))
 	project1, err := store.Create("Spreadlane")
 	if err != nil {
 		t.Fatalf("error occurred: %v", err)
@@ -574,10 +577,12 @@ func TestProjectSwitchPersistsActiveProject(t *testing.T) {
 		t.Fatalf("error occurred: %v", err)
 	}
 
+	projects := []project.Project{project1, project2}
 	m := model{
 		activeProject: project1,
 		settings:      settings,
-		projectPicker: newProjectPicker(store, project1.ID),
+		projects:      projects,
+		projectPicker: newProjectPicker(projects, project1.ID),
 		screen:        dashboardScreen,
 		session:       completedSession(timer.Focus, time.Minute),
 	}
@@ -600,10 +605,7 @@ func TestProjectSwitchPersistsActiveProject(t *testing.T) {
 }
 
 func TestNextFocusSessionUsesSwitchedProject(t *testing.T) {
-	store, err := project.NewStore(filepath.Join(t.TempDir(), "projects.csv"))
-	if err != nil {
-		t.Fatalf("err occurred: %v", err)
-	}
+	store := project.NewStore(filepath.Join(t.TempDir(), "projects.csv"))
 
 	project1, err := store.Create("SkyTUI")
 	if err != nil {
@@ -615,9 +617,11 @@ func TestNextFocusSessionUsesSwitchedProject(t *testing.T) {
 		t.Fatalf("err occurred: %v", err)
 	}
 
+	projects := []project.Project{project1, project2}
 	m := model{
 		session:            completedSession(timer.Focus, time.Minute),
-		projectPicker:      newProjectPicker(store, project1.ID),
+		projects:           projects,
+		projectPicker:      newProjectPicker(projects, project1.ID),
 		activeProject:      project1,
 		focusDuration:      time.Second * 10,
 		shortBreakDuration: time.Second * 10,
@@ -659,10 +663,7 @@ func TestNextFocusSessionUsesSwitchedProject(t *testing.T) {
 }
 
 func TestCreatingProjectAfterCompletionSwitchesWithoutStartingSession(t *testing.T) {
-	store, err := project.NewStore(filepath.Join(t.TempDir(), "projects.csv"))
-	if err != nil {
-		t.Fatalf("error occurred: %v", err)
-	}
+	store := project.NewStore(filepath.Join(t.TempDir(), "projects.csv"))
 
 	project1, err := store.Create("SkyTUI")
 	if err != nil {
@@ -670,8 +671,11 @@ func TestCreatingProjectAfterCompletionSwitchesWithoutStartingSession(t *testing
 	}
 
 	originalSession := completedSession(timer.Focus, time.Minute)
+	projects := []project.Project{project1}
 	m := model{
-		projectPicker: newProjectPicker(store, project1.ID),
+		projectStore:  store,
+		projects:      projects,
+		projectPicker: newProjectPicker(projects, project1.ID),
 		session:       originalSession,
 		screen:        dashboardScreen,
 		activeProject: project1,
@@ -701,5 +705,8 @@ func TestCreatingProjectAfterCompletionSwitchesWithoutStartingSession(t *testing
 
 	if got.activeProject.Name != "Spreadlane" {
 		t.Fatalf("active project should change")
+	}
+	if len(got.projects) != 2 || got.projects[0] != project1 || got.projects[1] != got.activeProject {
+		t.Fatalf("app projects = %#v, want the original and newly created project", got.projects)
 	}
 }

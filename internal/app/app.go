@@ -3,10 +3,12 @@ package app
 import (
 	"fmt"
 	"log/slog"
+	"slices"
 	"time"
 
 	"charm.land/bubbles/v2/progress"
 	tea "charm.land/bubbletea/v2"
+	"github.com/fmo/skytui/internal/app/layout"
 	"github.com/fmo/skytui/internal/config"
 	"github.com/fmo/skytui/internal/notifier"
 	"github.com/fmo/skytui/internal/project"
@@ -31,8 +33,10 @@ type model struct {
 	notifier             notifier.Notifier
 	progress             progress.Model
 	sessionStore         *session.Store
+	projectStore         *project.Store
 	session              *timer.Session
 	notificationsEnabled bool
+	projects             []project.Project
 	activeProject        project.Project
 	sessionProjectID     string
 	screen               screen
@@ -57,38 +61,49 @@ type model struct {
 }
 
 func New(
-	historyStore *session.Store,
+	sessionStore *session.Store,
 	projectStore *project.Store,
 	settings *config.Config,
 	focusDuration,
 	shortBreakDuration time.Duration,
 	notificationsEnabled bool,
 	notifier notifier.Notifier,
-) model {
+) (model, error) {
 	selectedProjectID := ""
 	if settings != nil {
 		selectedProjectID = settings.LoadActiveProjectID()
 	}
 
+	var projects []project.Project
+	if projectStore != nil {
+		var err error
+		projects, err = projectStore.Load()
+		if err != nil {
+			return model{}, err
+		}
+	}
+
 	return model{
-		projectPicker:        newProjectPicker(projectStore, selectedProjectID),
+		projects:             projects,
+		projectStore:         projectStore,
+		projectPicker:        newProjectPicker(projects, selectedProjectID),
 		settings:             settings,
 		screen:               projectScreen,
-		sessionStore:         historyStore,
+		sessionStore:         sessionStore,
 		projectFilter:        session.Filter{Mode: session.AllProjects},
-		progress:             progress.New(progress.WithColors(sessionColor(timer.Focus))),
+		progress:             progress.New(progress.WithColors(layout.SessionColor(timer.Focus))),
 		focusDuration:        focusDuration,
 		shortBreakDuration:   shortBreakDuration,
 		notificationsEnabled: notificationsEnabled,
 		notifier:             notifier,
-	}
+	}, nil
 }
 
 func (m *model) startFocusSession(selected project.Project, now time.Time) tea.Cmd {
 	m.activeProject = selected
 	m.sessionProjectID = selected.ID
 	m.session = timer.New(timer.Focus, m.focusDuration, now)
-	m.progress.FullColor = sessionColor(timer.Focus)
+	m.progress.FullColor = layout.SessionColor(timer.Focus)
 	m.screen = dashboardScreen
 	slog.Info("countdown starts", "session duration", m.session.Duration().String(), "project", selected.Name)
 
@@ -110,7 +125,7 @@ func (m *model) startNextSession(now time.Time) tea.Cmd {
 	} else {
 		m.sessionProjectID = ""
 	}
-	m.progress.FullColor = sessionColor(kind)
+	m.progress.FullColor = layout.SessionColor(kind)
 	return tea.Batch(m.progress.SetPercent(0), tickTime())
 }
 
@@ -119,6 +134,11 @@ func (m model) Init() tea.Cmd {
 }
 
 func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	if request, ok := msg.(loadSessionsMsg); ok {
+		m.reloadSessions(request.refreshHistory)
+		return m, nil
+	}
+
 	if request, ok := msg.(projectSessionCountRequested); ok {
 		if !m.projectPicker.awaitingSessionCount(request.projectID) {
 			return m, nil
@@ -151,18 +171,26 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			picker.err = fmt.Errorf("Project deletion failed: %w", result.err)
 			if result.historyReassigned {
 				picker.err = fmt.Errorf("Sessions are now Unassigned, but project deletion failed: %w", result.err)
-				return m, func() tea.Msg { return loadType{refreshHistory: true} }
+				return m, func() tea.Msg { return loadSessionsMsg{refreshHistory: true} }
 			}
 			return m, nil
 		}
 		name := picker.deleteProject.Name
-		m.projectPicker = newProjectPicker(picker.store, m.activeProject.ID)
+		projects, err := m.projectStore.Load()
+		if err != nil {
+			projects = slices.DeleteFunc(slices.Clone(m.projects), func(p project.Project) bool { return p.ID == result.projectID })
+		}
+		m.projects = projects
+		m.projectPicker = newProjectPicker(m.projects, m.activeProject.ID)
 		m.projectPicker.deletionMessage = fmt.Sprintf("Deleted %s. Saved sessions are Unassigned.", name)
+		if err != nil {
+			m.projectPicker.err = fmt.Errorf("reload projects after deletion: %w", err)
+		}
 		if m.projectFilter.Mode == session.OneProject && m.projectFilter.ProjectID == result.projectID {
 			m.projectFilter = session.Filter{Mode: session.AllProjects}
 		}
-		m.projectFilterPicker = newProjectFilterPicker(m.projectPicker.projects, m.projectFilter, m.projectFilterPicker.returnScreen)
-		return m, func() tea.Msg { return loadType{refreshHistory: true} }
+		m.projectFilterPicker = newProjectFilterPicker(m.projects, m.projectFilter, m.projectFilterPicker.returnScreen)
+		return m, func() tea.Msg { return loadSessionsMsg{refreshHistory: true} }
 	}
 
 	if result, ok := msg.(historyBackupResult); ok {
@@ -185,7 +213,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	if size, ok := msg.(tea.WindowSizeMsg); ok {
 		m.height = size.Height
 		m.width = size.Width
-		contentWidth := dashboardContentWidth(dashboardWidth(m.width))
+		contentWidth := layout.ContentWidth(layout.PanelWidth(m.width))
 		m.progress.SetWidth(min(max(1, contentWidth-progressLabelWidth), maxProgressWidth))
 	}
 
@@ -235,62 +263,9 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	}
 
 	_, isKeyPress := msg.(tea.KeyPressMsg)
-	_, isSessionLoad := msg.(loadType)
-	if m.screen == projectScreen && (isKeyPress || (m.projectPicker.screen == creating && !isSessionLoad)) {
-		if key, ok := msg.(tea.KeyPressMsg); ok {
-			if m.projectPicker.deletionPending {
-				return m, nil
-			}
-			switch key.String() {
-			case "enter":
-				picker := &m.projectPicker
-				if picker.screen == deleteConfirm && picker.selectedButton == deleteButton && picker.deleteProject != nil {
-					if picker.sessionCountPending {
-						return m, nil
-					}
-					if m.session != nil && m.session.Status() != timer.Completed && m.sessionProjectID == picker.deleteProject.ID {
-						picker.err = fmt.Errorf("Cannot delete the project of a running or paused session")
-						return m, nil
-					}
-					configuredProject := m.settings != nil && m.settings.LoadActiveProjectID() == picker.deleteProject.ID
-					if m.activeProject.ID == picker.deleteProject.ID || configuredProject {
-						picker.err = fmt.Errorf("Select another project before deleting this one.")
-						return m, nil
-					}
-					picker.deletionPending = true
-					picker.err = nil
-					return m, deleteProject(m.sessionStore, picker.store, picker.deleteProject.ID)
-				}
-			case "esc":
-				if m.session != nil && m.session.Status() == timer.Completed && m.projectPicker.screen == projectPickerHome {
-					m.screen = dashboardScreen
-
-					return m, nil
-				}
-			}
-		}
-
-		picker, selected, cmd := m.projectPicker.Update(msg)
-		m.projectPicker = picker
-
-		if selected == nil {
-			return m, cmd
-		}
-
-		if m.settings != nil {
-			if err := m.settings.SaveActiveProjectID(selected.ID); err != nil {
-				m.projectPicker.err = err
-				return m, nil
-			}
-		}
-
-		if m.session != nil && m.session.Status() == timer.Completed {
-			m.activeProject = *selected
-			m.screen = dashboardScreen
-			return m, nil
-		}
-
-		return m, m.startFocusSession(*selected, time.Now())
+	if m.screen == projectScreen && (isKeyPress || m.projectPicker.screen == creating) {
+		cmd := m.updateProjectScreen(msg)
+		return m, cmd
 	}
 
 	if m.screen == durationEditorScreen {
@@ -353,7 +328,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				m.screen = statsScreenMonthly
 				return m, nil
 			case "f":
-				m.projectFilterPicker = newProjectFilterPicker(m.projectPicker.projects, m.projectFilter, m.screen)
+				m.projectFilterPicker = newProjectFilterPicker(m.projects, m.projectFilter, m.screen)
 				m.screen = projectFilterScreen
 				return m, nil
 			case "w":
@@ -384,7 +359,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 			return m, m.durationEditor.input.Focus()
 		case "f":
-			m.projectFilterPicker = newProjectFilterPicker(m.projectPicker.projects, m.projectFilter, m.screen)
+			m.projectFilterPicker = newProjectFilterPicker(m.projects, m.projectFilter, m.screen)
 			m.screen = projectFilterScreen
 			return m, nil
 		case "n":
@@ -404,7 +379,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			slog.Info("closing the application")
 			return m, tea.Quit
 		case "s":
-			filterLabel := projectFilterLabel(m.projectFilter, m.projectPicker.projects)
+			filterLabel := projectFilterLabel(m.projectFilter, m.projects)
 			m.statsPage = newStatsPage(filterLabel, m.sessions, time.Now())
 			m.screen = statsScreenWeekly
 			return m, nil
@@ -427,31 +402,6 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				slog.Info("pausing the session", "remaining", m.session.Remaining().String())
 				m.session.Pause(now)
 			}
-		}
-	case loadType:
-		records, err := m.sessionStore.Load()
-		if err != nil {
-			slog.Error("cant load sessions", "err", err)
-			if msg.refreshHistory {
-				if m.projectPicker.err != nil {
-					m.projectPicker.err = fmt.Errorf("%w; reload sessions: %w", m.projectPicker.err, err)
-				} else {
-					m.projectPicker.err = fmt.Errorf("Reload sessions after project deletion: %w", err)
-				}
-				return m, nil
-			}
-		}
-		filteredRecords := session.FilterRecords(records, m.projectFilter)
-		filterLabel := projectFilterLabel(m.projectFilter, m.projectPicker.projects)
-		m.statsPage = newStatsPage(filterLabel, filteredRecords, time.Now())
-		m.sessions = filteredRecords
-
-		m.todaysTotal = session.TodaysTotal(m.sessions)
-		m.thisWeek = session.ThisWeek(m.sessions)
-		m.thisMonth = session.ThisMonth(m.sessions)
-		m.allTime = session.AllTime(m.sessions)
-		if msg.refreshHistory {
-			m.historyPage = NewHistoryPage(m.sessions, m.width)
 		}
 	case notificationResult:
 		if msg.err != nil {
@@ -501,7 +451,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 func (m model) View() tea.View {
 	if m.screen == projectScreen {
-		return tea.NewView(m.projectPicker.View(m.width, m.session != nil && m.session.Status() == timer.Completed))
+		return tea.NewView(m.projectPicker.View(m.width, m.session != nil && m.session.Status() == timer.Completed, m.projects))
 	}
 	if m.screen == projectFilterScreen {
 		return tea.NewView(m.projectFilterPicker.View(m.width, m.session.Kind()))
@@ -526,10 +476,6 @@ type clearMsgType struct{}
 
 type tickType struct{}
 
-type loadType struct {
-	refreshHistory bool
-}
-
 func clearMsg() tea.Msg {
 	return clearMsgType(struct{}{})
 }
@@ -538,10 +484,4 @@ func tickTime() tea.Cmd {
 	return tea.Tick(time.Second, func(t time.Time) tea.Msg {
 		return tickType(struct{}{})
 	})
-}
-
-func loadSessions() tea.Cmd {
-	return func() tea.Msg {
-		return loadType{}
-	}
 }
