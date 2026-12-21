@@ -608,6 +608,9 @@ func TestDeleteProjectCommandPreservesSessionsAndBacksUpBothStores(t *testing.T)
 				if result.projectID != "project-1" {
 					t.Fatalf("result project ID = %q, want project-1", result.projectID)
 				}
+				if want := tt.blockedBackup == ""; result.historyReassigned != want {
+					t.Errorf("historyReassigned = %t, want %t", result.historyReassigned, want)
+				}
 				if tt.blockedBackup != "" {
 					if !errors.Is(result.err, os.ErrExist) {
 						t.Fatalf("backup failure = %v, want existing-file error", result.err)

@@ -81,13 +81,7 @@ func (m *model) confirmProjectDeletion() tea.Cmd {
 func deleteProject(sessions *session.Store, projects *project.Store, projectID string) tea.Cmd {
 	return func() tea.Msg {
 		result := projectDeletionResult{projectID: projectID}
-		result.err = projects.DeleteAfterBackup(projectID, func() error {
-			if err := sessions.UnassignProject(projectID); err != nil {
-				return fmt.Errorf("reassign project sessions: %w", err)
-			}
-			result.historyReassigned = true
-			return nil
-		})
+		result.historyReassigned, result.err = projects.DeleteAndUnassignSessions(projectID, sessions)
 		return result
 	}
 }
