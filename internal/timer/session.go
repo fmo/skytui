@@ -39,6 +39,17 @@ func New(kind Kind, duration time.Duration, now time.Time) *Session {
 	}
 }
 
+// Next starts the next focus or break session, or returns nil if s is still active.
+func (s *Session) Next(focusDuration, shortBreakDuration time.Duration, now time.Time) *Session {
+	if s.status != Completed {
+		return nil
+	}
+	if s.kind == ShortBreak {
+		return New(Focus, focusDuration, now)
+	}
+	return New(ShortBreak, shortBreakDuration, now)
+}
+
 func (s *Session) Duration() time.Duration {
 	return s.duration
 }

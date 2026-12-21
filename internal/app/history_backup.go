@@ -1,8 +1,6 @@
 package app
 
 import (
-	"fmt"
-
 	tea "charm.land/bubbletea/v2"
 	"github.com/fmo/skytui/internal/session"
 )
@@ -29,17 +27,16 @@ func backupHistory(store *session.Store) tea.Cmd {
 	}
 }
 
-func (m model) manualBackupMessage() string {
-	switch m.backupStatus {
-	case backupPending:
-		return "Backing up history..."
-	case backupSucceeded:
-		return "Backup saved:\n" + m.backupPath
-	case backupFailed:
-		return fmt.Sprintf("Backup failed: %v", m.backupError)
-	case backupEmpty:
-		return "No history to back up"
+func (m *model) applyHistoryBackupResult(result historyBackupResult) {
+	m.backupPath = ""
+	m.backupError = result.err
+	switch {
+	case result.err != nil:
+		m.backupStatus = backupFailed
+	case result.path != "":
+		m.backupStatus = backupSucceeded
+		m.backupPath = result.path
 	default:
-		return ""
+		m.backupStatus = backupEmpty
 	}
 }

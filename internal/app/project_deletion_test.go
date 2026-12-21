@@ -237,11 +237,16 @@ func TestProjectDeletionRefreshesFilteredSessionViews(t *testing.T) {
 			if !slices.Equal(ids, tt.wantIDs) || got.allTime != tt.wantTotal {
 				t.Fatalf("sessions = %v, total = %v; want %v, %v", ids, got.allTime, tt.wantIDs, tt.wantTotal)
 			}
-			if len(got.historyPage.records) != len(got.sessions) || len(got.historyPage.table.Rows()) != len(got.sessions) {
+			if !slices.Equal(got.historyPage.records, got.sessions) {
+				t.Fatal("history should preserve the order of refreshed sessions")
+			}
+			rows := got.historyPage.table.Rows()
+			if len(rows) != len(got.sessions) {
 				t.Fatal("History table should reflect refreshed filtered sessions")
 			}
-			for index, record := range got.historyPage.records {
-				if record != got.sessions[len(got.sessions)-1-index] || got.historyPage.table.Rows()[index][projectIDIndex] != record.ProjectID {
+			for index, row := range rows {
+				record := got.sessions[len(got.sessions)-1-index]
+				if row[projectIDIndex] != record.ProjectID || row[recordIDIndex] != record.RecordID.String() {
 					t.Fatal("History rows should show refreshed project IDs in newest-first order")
 				}
 			}
@@ -251,12 +256,12 @@ func TestProjectDeletionRefreshesFilteredSessionViews(t *testing.T) {
 			var weekCount, monthCount int
 			var weekTime, monthTime time.Duration
 			for _, week := range got.statsPage.weeks {
-				weekCount += week.sessions
-				weekTime += week.focusTime
+				weekCount += week.Sessions
+				weekTime += week.FocusTime
 			}
 			for _, month := range got.statsPage.months {
-				monthCount += month.sessions
-				monthTime += month.focusTime
+				monthCount += month.Sessions
+				monthTime += month.FocusTime
 			}
 			if weekCount != len(tt.wantIDs) || monthCount != len(tt.wantIDs) || weekTime != tt.wantTotal || monthTime != tt.wantTotal {
 				t.Fatal("weekly and monthly statistics should reflect the refreshed filter")
@@ -607,6 +612,9 @@ func TestDeleteProjectCommandPreservesSessionsAndBacksUpBothStores(t *testing.T)
 				}
 				if result.projectID != "project-1" {
 					t.Fatalf("result project ID = %q, want project-1", result.projectID)
+				}
+				if want := tt.blockedBackup == ""; result.historyReassigned != want {
+					t.Errorf("historyReassigned = %t, want %t", result.historyReassigned, want)
 				}
 				if tt.blockedBackup != "" {
 					if !errors.Is(result.err, os.ErrExist) {

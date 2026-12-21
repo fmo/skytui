@@ -145,37 +145,36 @@ func TestShouldBackToHistoryTable(t *testing.T) {
 }
 
 func TestResizeTable(t *testing.T) {
-	var sessions []session.Record
-
-	dir := t.TempDir()
-
-	now := time.Now()
-
-	rows := now.Format(now.Format(time.RFC3339Nano)) + ",22m10s,project-1"
-	rows += now.Add(-5*time.Minute).Format(time.RFC3339Nano) + ",10m,project-1"
-
-	if err := os.WriteFile(filepath.Join(dir, "sessions.csv"), []byte(rows), 0o600); err != nil {
-		t.Errorf("cant write to file: %v", err)
+	records := []session.Record{
+		{ProjectID: "first", Duration: 25 * time.Minute},
+		{ProjectID: "second", Duration: 10 * time.Minute},
 	}
+	page := NewHistoryPage(records, 80)
+	page, _ = page.Update(tea.KeyPressMsg{Code: tea.KeyDown})
 
-	m := model{
-		width:    30,
-		sessions: sessions,
-		screen:   dashboardScreen,
-	}
+	for _, tt := range []struct {
+		terminalWidth int
+		tableWidth    int
+	}{
+		{40, 37},
+		{50, 42},
+		{80, 53},
+		{40, 37},
+	} {
+		page, _ = page.Update(tea.WindowSizeMsg{Width: tt.terminalWidth})
+		fresh := NewHistoryPage(records, tt.terminalWidth)
+		fresh, _ = fresh.Update(tea.KeyPressMsg{Code: tea.KeyDown})
 
-	updated, _ := m.Update(tea.KeyPressMsg{Code: 'h'})
-	got := updated.(model)
-
-	if lipgloss.Width(got.historyPage.table.View()) != 37 {
-		t.Errorf("expected with: %d, gotten: %d", 37, lipgloss.Width(got.historyPage.table.View()))
-	}
-
-	updated, _ = got.Update(tea.WindowSizeMsg{Width: 50})
-	got = updated.(model)
-
-	if lipgloss.Width(got.historyPage.table.View()) != 42 {
-		t.Errorf("got: %d, expected: %d", lipgloss.Width(got.historyPage.table.View()), 42)
+		if width := lipgloss.Width(page.table.View()); width != tt.tableWidth {
+			t.Errorf("terminal width %d: got table width %d, want %d", tt.terminalWidth, width, tt.tableWidth)
+		}
+		if page.table.View() != fresh.table.View() {
+			t.Errorf("terminal width %d: resized table differs from a freshly opened table", tt.terminalWidth)
+		}
+		row := page.table.SelectedRow()
+		if row[projectIDIndex] != "first" || row[durationIndex] != "25m" {
+			t.Errorf("terminal width %d: expected first project and 25m, got %v", tt.terminalWidth, row)
+		}
 	}
 }
 
@@ -211,8 +210,17 @@ func TestResizeRows(t *testing.T) {
 	updated, _ = got.Update(tea.WindowSizeMsg{Width: 50})
 	got = updated.(model)
 
-	if rc := len(got.historyPage.table.Rows()[0]); rc != 4 {
-		t.Errorf("row number is: %d", rc)
+	tableRows := got.historyPage.table.Rows()
+	if len(tableRows) != len(sessions) {
+		t.Fatalf("got %d rows after resize, want %d", len(tableRows), len(sessions))
+	}
+	for index, row := range tableRows {
+		if len(row) != 4 {
+			t.Fatalf("row %d has %d columns, want 4", index, len(row))
+		}
+		if row[recordIDIndex] != sessions[len(sessions)-1-index].RecordID.String() {
+			t.Errorf("row %d is out of order after resize", index)
+		}
 	}
 }
 
