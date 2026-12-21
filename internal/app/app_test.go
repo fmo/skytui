@@ -20,6 +20,29 @@ func completedSession(kind timer.Kind, duration time.Duration) *timer.Session {
 	return s
 }
 
+func TestConfirmationClearsWhileEditing(t *testing.T) {
+	for _, screen := range []screen{durationEditorScreen, projectScreen} {
+		m := model{
+			screen:         screen,
+			successMessage: "Saved",
+			durationEditor: newDurationEditor(time.Minute),
+			projectPicker:  newProjectPicker(nil, ""),
+		}
+		m.projectPicker.screen = creating
+		m.projectPicker.input.SetValue("SkyTUI")
+
+		updated, _ := m.Update(clearMsgType{})
+		got := updated.(model)
+		if got.successMessage != "" {
+			t.Errorf("screen %d kept the expired confirmation", screen)
+		}
+		if got.screen != screen || got.projectPicker.screen != creating ||
+			got.projectPicker.input.Value() != "SkyTUI" || got.durationEditor.input.Value() != "1m0s" {
+			t.Errorf("clearing the confirmation interrupted editing on screen %d", screen)
+		}
+	}
+}
+
 func TestRunningTickUpdatesSession(t *testing.T) {
 	now := time.Now()
 	m := model{

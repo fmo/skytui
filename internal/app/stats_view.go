@@ -9,24 +9,9 @@ import (
 	"charm.land/bubbles/v2/table"
 	"charm.land/lipgloss/v2"
 	"github.com/fmo/skytui/internal/app/layout"
-	"github.com/fmo/skytui/internal/session"
 	"github.com/fmo/skytui/internal/stats"
 	"github.com/fmo/skytui/internal/timer"
 )
-
-type statsPage struct {
-	filterLabel string
-	weeks       []stats.Week
-	months      []stats.Month
-}
-
-func newStatsPage(filterLabel string, records []session.Record, now time.Time) statsPage {
-	return statsPage{
-		filterLabel: filterLabel,
-		weeks:       stats.Weekly(records, now),
-		months:      stats.Monthly(records, now),
-	}
-}
 
 func (s statsPage) ViewWeekly(terminalWidth int) string {
 	width := layout.PanelWidth(terminalWidth)
