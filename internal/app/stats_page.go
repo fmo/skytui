@@ -10,42 +10,22 @@ import (
 	"charm.land/lipgloss/v2"
 	"github.com/fmo/skytui/internal/app/layout"
 	"github.com/fmo/skytui/internal/session"
+	"github.com/fmo/skytui/internal/stats"
 	"github.com/fmo/skytui/internal/timer"
 )
 
 type statsPage struct {
 	filterLabel string
-	weeks       []weeklyStat
-	months      []monthlyStat
+	weeks       []stats.Week
+	months      []stats.Month
 }
 
 func newStatsPage(filterLabel string, records []session.Record, now time.Time) statsPage {
 	return statsPage{
 		filterLabel: filterLabel,
-		weeks:       weeklyFocusStats(records, now),
-		months:      monthlyFocusStats(records, now),
+		weeks:       stats.Weekly(records, now),
+		months:      stats.Monthly(records, now),
 	}
-}
-
-type bucketTotals struct {
-	sessions  int
-	focusTime time.Duration
-}
-
-func aggregateByPeriod(records []session.Record, indexByPeriod map[[2]int]int, periodKey func(record session.Record) [2]int) []bucketTotals {
-	totals := make([]bucketTotals, len(indexByPeriod))
-
-	for _, record := range records {
-		periodKey := periodKey(record)
-		index, ok := indexByPeriod[periodKey]
-		if !ok {
-			continue
-		}
-		totals[index].sessions++
-		totals[index].focusTime += record.Duration
-	}
-
-	return totals
 }
 
 func (s statsPage) ViewWeekly(terminalWidth int) string {
@@ -109,7 +89,7 @@ func statsFilterLabel(name string, availableWidth int) string {
 	return layout.Truncate(prefix+name, availableWidth)
 }
 
-func monthlyStatsTable(months []monthlyStat, availableWidth int) table.Model {
+func monthlyStatsTable(months []stats.Month, availableWidth int) table.Model {
 	defaultStyle := table.DefaultStyles()
 	defaultStyle.Selected = lipgloss.NewStyle()
 
@@ -127,19 +107,19 @@ func monthlyStatsTable(months []monthlyStat, availableWidth int) table.Model {
 	return model
 }
 
-func monthlyStatsRows(months []monthlyStat) []table.Row {
+func monthlyStatsRows(months []stats.Month) []table.Row {
 	rows := make([]table.Row, 0, len(months))
 
 	for _, month := range months {
-		date := time.Date(month.year, time.Month(month.month), 1, 0, 0, 0, 0, time.UTC)
-		yearAndMonth := fmt.Sprintf("%04d-%s", month.year, date.Format("Jan"))
-		rows = append(rows, table.Row{yearAndMonth, strconv.Itoa(month.sessions), formatDuration(month.focusTime)})
+		date := time.Date(month.Year, time.Month(month.Month), 1, 0, 0, 0, 0, time.UTC)
+		yearAndMonth := fmt.Sprintf("%04d-%s", month.Year, date.Format("Jan"))
+		rows = append(rows, table.Row{yearAndMonth, strconv.Itoa(month.Sessions), formatDuration(month.FocusTime)})
 	}
 
 	return rows
 }
 
-func weeklyStatsTable(weeks []weeklyStat, availableWidth int) table.Model {
+func weeklyStatsTable(weeks []stats.Week, availableWidth int) table.Model {
 	defaultStyle := table.DefaultStyles()
 	defaultStyle.Selected = lipgloss.NewStyle()
 
@@ -156,11 +136,11 @@ func weeklyStatsTable(weeks []weeklyStat, availableWidth int) table.Model {
 	return m
 }
 
-func weeklyStatsRows(weeks []weeklyStat) []table.Row {
+func weeklyStatsRows(weeks []stats.Week) []table.Row {
 	rows := make([]table.Row, 0, len(weeks))
 	for _, week := range weeks {
-		weekYear := fmt.Sprintf("%04d-W%02d", week.year, week.week)
-		rows = append(rows, table.Row{weekYear, strconv.Itoa(week.sessions), formatDuration(week.focusTime)})
+		weekYear := fmt.Sprintf("%04d-W%02d", week.Year, week.Week)
+		rows = append(rows, table.Row{weekYear, strconv.Itoa(week.Sessions), formatDuration(week.FocusTime)})
 	}
 
 	return rows

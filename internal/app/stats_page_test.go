@@ -13,99 +13,9 @@ import (
 	"charm.land/lipgloss/v2"
 	"github.com/fmo/skytui/internal/project"
 	"github.com/fmo/skytui/internal/session"
+	"github.com/fmo/skytui/internal/stats"
 	"github.com/fmo/skytui/internal/timer"
 )
-
-func TestWeeklyFocusStatsGroupsISOWeeks(t *testing.T) {
-	now := time.Date(2026, time.January, 1, 12, 0, 0, 0, time.UTC)
-	records := []session.Record{
-		{CompletedAt: time.Date(2025, time.December, 29, 9, 0, 0, 0, time.UTC), Duration: 25 * time.Minute},
-		{CompletedAt: time.Date(2026, time.January, 1, 9, 0, 0, 0, time.UTC), Duration: 50 * time.Minute},
-		{CompletedAt: time.Date(2025, time.December, 25, 9, 0, 0, 0, time.UTC), Duration: 30 * time.Minute},
-		{CompletedAt: time.Date(2025, time.October, 1, 9, 0, 0, 0, time.UTC), Duration: time.Hour},
-	}
-
-	weeks := weeklyFocusStats(records, now)
-	if len(weeks) != weeklyStatsLimit {
-		t.Fatalf("got %d weeks, want %d", len(weeks), weeklyStatsLimit)
-	}
-	if weeks[0].year != 2026 || weeks[0].week != 1 {
-		t.Fatalf("got latest week %d-W%02d, want 2026-W01", weeks[0].year, weeks[0].week)
-	}
-	if weeks[0].sessions != 2 || weeks[0].focusTime != 75*time.Minute {
-		t.Fatalf("got latest week %#v, want 2 sessions totaling 75m", weeks[0])
-	}
-	if weeks[1].year != 2025 || weeks[1].week != 52 {
-		t.Fatalf("got previous week %d-W%02d, want 2025-W52", weeks[1].year, weeks[1].week)
-	}
-	if weeks[1].sessions != 1 || weeks[1].focusTime != 30*time.Minute {
-		t.Fatalf("got previous week %#v, want 1 session totaling 30m", weeks[1])
-	}
-	for _, week := range weeks[2:] {
-		if week.sessions != 0 || week.focusTime != 0 {
-			t.Fatalf("empty week has sessions or focus time: %#v", week)
-		}
-	}
-}
-
-func TestMonthlyFocusStatsGroupsMonths(t *testing.T) {
-	now := time.Date(2026, time.January, 15, 12, 0, 0, 0, time.UTC)
-	records := []session.Record{
-		{CompletedAt: time.Date(2026, time.January, 2, 9, 0, 0, 0, time.UTC), Duration: 25 * time.Minute, ProjectID: "active"},
-		{CompletedAt: time.Date(2026, time.January, 14, 9, 0, 0, 0, time.UTC), Duration: 50 * time.Minute, ProjectID: "active"},
-		{CompletedAt: time.Date(2025, time.December, 20, 9, 0, 0, 0, time.UTC), Duration: 30 * time.Minute, ProjectID: "active"},
-		{CompletedAt: time.Date(2025, time.January, 31, 9, 0, 0, 0, time.UTC), Duration: time.Hour, ProjectID: "active"},
-		{CompletedAt: time.Date(2026, time.February, 1, 9, 0, 0, 0, time.UTC), Duration: time.Hour, ProjectID: "active"},
-	}
-
-	months := monthlyFocusStats(records, now)
-	if len(months) != monthlyStatsLimit {
-		t.Fatalf("got %d months, want %d", len(months), monthlyStatsLimit)
-	}
-
-	current := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, now.Location())
-	for index, month := range months {
-		expected := current.AddDate(0, -index, 0)
-		if month.year != expected.Year() || month.month != int(expected.Month()) {
-			t.Fatalf("month %d is %04d-%02d, want %04d-%02d", index, month.year, month.month, expected.Year(), expected.Month())
-		}
-	}
-
-	if months[0].sessions != 2 || months[0].focusTime != 75*time.Minute {
-		t.Fatalf("got current month %#v, want 2 sessions totaling 75m", months[0])
-	}
-	if months[1].sessions != 1 || months[1].focusTime != 30*time.Minute {
-		t.Fatalf("got previous month %#v, want 1 session totaling 30m", months[1])
-	}
-	for _, month := range months[2:] {
-		if month.sessions != 0 || month.focusTime != 0 {
-			t.Fatalf("empty month has sessions or focus time: %#v", month)
-		}
-	}
-}
-
-func TestMonthlyFocusStatsUsesCurrentLocation(t *testing.T) {
-	location := time.FixedZone("UTC+3", 3*60*60)
-	now := time.Date(2026, time.October, 1, 2, 0, 0, 0, location)
-	records := []session.Record{
-		{
-			CompletedAt: time.Date(2026, time.September, 30, 22, 30, 0, 0, time.UTC),
-			Duration:    25 * time.Minute,
-			ProjectID:   "active",
-		},
-	}
-
-	months := monthlyFocusStats(records, now)
-	if months[0].year != 2026 || months[0].month != int(time.October) {
-		t.Fatalf("got latest month %04d-%02d, want 2026-10", months[0].year, months[0].month)
-	}
-	if months[0].sessions != 1 || months[0].focusTime != 25*time.Minute {
-		t.Fatalf("got latest month %#v, want 1 session totaling 25m", months[0])
-	}
-	if months[1].sessions != 0 || months[1].focusTime != 0 {
-		t.Fatalf("UTC month received local October session: %#v", months[1])
-	}
-}
 
 func TestStatsPageViewsFitTerminal(t *testing.T) {
 	now := time.Date(2026, time.January, 1, 12, 0, 0, 0, time.UTC)
@@ -177,10 +87,10 @@ func TestStatsScreenUsesSharedFilterAndNavigates(t *testing.T) {
 	if got.screen != statsScreenWeekly {
 		t.Fatal("stats control should open the statistics screen")
 	}
-	if got.statsPage.weeks[0].sessions != 1 || got.statsPage.weeks[0].focusTime != 25*time.Minute {
+	if got.statsPage.weeks[0].Sessions != 1 || got.statsPage.weeks[0].FocusTime != 25*time.Minute {
 		t.Fatalf("statistics do not contain only the selected filter: %#v", got.statsPage.weeks[0])
 	}
-	if got.statsPage.months[0].sessions != 1 || got.statsPage.months[0].focusTime != 25*time.Minute {
+	if got.statsPage.months[0].Sessions != 1 || got.statsPage.months[0].FocusTime != 25*time.Minute {
 		t.Fatalf("monthly statistics do not contain only the selected filter: %#v", got.statsPage.months[0])
 	}
 	if !strings.Contains(got.statsPage.ViewWeekly(50), "Filter: Other") {
@@ -265,8 +175,8 @@ func TestTimerContinuesWhileStatsScreenIsOpen(t *testing.T) {
 }
 
 func TestMonthlyStatsTableCompactColumns(t *testing.T) {
-	modelTable := monthlyStatsTable([]monthlyStat{
-		{year: 2026, month: 1, sessions: 23, focusTime: 23 * time.Hour},
+	modelTable := monthlyStatsTable([]stats.Month{
+		{Year: 2026, Month: 1, Sessions: 23, FocusTime: 23 * time.Hour},
 	}, 26)
 
 	if modelTable.Width() != 26 {
@@ -296,9 +206,9 @@ func TestMonthlyStatsTableCompactColumns(t *testing.T) {
 }
 
 func TestMonthlyStatsTable(t *testing.T) {
-	tableModel := monthlyStatsTable([]monthlyStat{
-		{year: 2026, month: 1, sessions: 10, focusTime: 10 * time.Hour},
-		{year: 2025, month: 12, sessions: 5, focusTime: 20 * time.Hour},
+	tableModel := monthlyStatsTable([]stats.Month{
+		{Year: 2026, Month: 1, Sessions: 10, FocusTime: 10 * time.Hour},
+		{Year: 2025, Month: 12, Sessions: 5, FocusTime: 20 * time.Hour},
 	}, 50)
 
 	expectedRows := []table.Row{
@@ -359,9 +269,9 @@ func TestMonthlyStatsTable(t *testing.T) {
 }
 
 func TestMonthlyStatsRows(t *testing.T) {
-	rows := monthlyStatsRows([]monthlyStat{
-		{year: 2026, month: 1, sessions: 10, focusTime: time.Hour * 30},
-		{year: 2025, month: 12, sessions: 13, focusTime: time.Hour * 12},
+	rows := monthlyStatsRows([]stats.Month{
+		{Year: 2026, Month: 1, Sessions: 10, FocusTime: time.Hour * 30},
+		{Year: 2025, Month: 12, Sessions: 13, FocusTime: time.Hour * 12},
 	})
 
 	expected := []table.Row{
@@ -386,9 +296,9 @@ func TestMonthlyStatsRows(t *testing.T) {
 }
 
 func TestWeeklyStatsRows(t *testing.T) {
-	gottenRows := weeklyStatsRows([]weeklyStat{
-		{year: 2026, week: 1, sessions: 12, focusTime: 2 * time.Hour},
-		{year: 2025, week: 12, sessions: 3, focusTime: 4 * time.Hour},
+	gottenRows := weeklyStatsRows([]stats.Week{
+		{Year: 2026, Week: 1, Sessions: 12, FocusTime: 2 * time.Hour},
+		{Year: 2025, Week: 12, Sessions: 3, FocusTime: 4 * time.Hour},
 	})
 
 	expectedRows := []table.Row{
@@ -413,9 +323,9 @@ func TestWeeklyStatsRows(t *testing.T) {
 }
 
 func TestWeeklyStatsTable(t *testing.T) {
-	model := weeklyStatsTable([]weeklyStat{
-		{year: 2026, week: 1, sessions: 10, focusTime: 10 * time.Hour},
-		{year: 2025, week: 15, sessions: 5, focusTime: 5 * time.Hour},
+	model := weeklyStatsTable([]stats.Week{
+		{Year: 2026, Week: 1, Sessions: 10, FocusTime: 10 * time.Hour},
+		{Year: 2025, Week: 15, Sessions: 5, FocusTime: 5 * time.Hour},
 	}, 50)
 
 	expected := []table.Row{
@@ -476,8 +386,8 @@ func TestWeeklyStatsTable(t *testing.T) {
 }
 
 func TestWeeklyStatsTableUsesCompactColumns(t *testing.T) {
-	tableModel := weeklyStatsTable([]weeklyStat{
-		{year: 2026, week: 1, sessions: 12, focusTime: time.Hour * 3},
+	tableModel := weeklyStatsTable([]stats.Week{
+		{Year: 2026, Week: 1, Sessions: 12, FocusTime: time.Hour * 3},
 	}, 26)
 
 	if tableModel.Width() != 26 {

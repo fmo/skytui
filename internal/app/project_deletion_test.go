@@ -251,12 +251,12 @@ func TestProjectDeletionRefreshesFilteredSessionViews(t *testing.T) {
 			var weekCount, monthCount int
 			var weekTime, monthTime time.Duration
 			for _, week := range got.statsPage.weeks {
-				weekCount += week.sessions
-				weekTime += week.focusTime
+				weekCount += week.Sessions
+				weekTime += week.FocusTime
 			}
 			for _, month := range got.statsPage.months {
-				monthCount += month.sessions
-				monthTime += month.focusTime
+				monthCount += month.Sessions
+				monthTime += month.FocusTime
 			}
 			if weekCount != len(tt.wantIDs) || monthCount != len(tt.wantIDs) || weekTime != tt.wantTotal || monthTime != tt.wantTotal {
 				t.Fatal("weekly and monthly statistics should reflect the refreshed filter")

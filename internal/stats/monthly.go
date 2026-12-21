@@ -1,4 +1,4 @@
-package app
+package stats
 
 import (
 	"time"
@@ -8,20 +8,20 @@ import (
 
 const monthlyStatsLimit = 12
 
-type monthlyStat struct {
-	year      int
-	month     int
-	sessions  int
-	focusTime time.Duration
+type Month struct {
+	Year      int
+	Month     int
+	Sessions  int
+	FocusTime time.Duration
 }
 
-func newMonthlyBuckets(now time.Time) ([]monthlyStat, map[[2]int]int) {
-	monthlyStats := make([]monthlyStat, monthlyStatsLimit)
+func newMonthlyBuckets(now time.Time) ([]Month, map[[2]int]int) {
+	monthlyStats := make([]Month, monthlyStatsLimit)
 	indexByMonth := make(map[[2]int]int, monthlyStatsLimit)
 	current := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, now.Location())
 
 	for index := range monthlyStats {
-		monthlyStats[index] = monthlyStat{year: current.Year(), month: int(current.Month())}
+		monthlyStats[index] = Month{Year: current.Year(), Month: int(current.Month())}
 		indexByMonth[[2]int{current.Year(), int(current.Month())}] = index
 		current = current.AddDate(0, -1, 0)
 	}
@@ -29,7 +29,7 @@ func newMonthlyBuckets(now time.Time) ([]monthlyStat, map[[2]int]int) {
 	return monthlyStats, indexByMonth
 }
 
-func monthlyFocusStats(records []session.Record, now time.Time) []monthlyStat {
+func Monthly(records []session.Record, now time.Time) []Month {
 	monthlyStats, indexByMonth := newMonthlyBuckets(now)
 
 	totals := aggregateByPeriod(records, indexByMonth, func(record session.Record) [2]int {
@@ -43,8 +43,8 @@ func monthlyFocusStats(records []session.Record, now time.Time) []monthlyStat {
 	})
 
 	for index, total := range totals {
-		monthlyStats[index].sessions = total.sessions
-		monthlyStats[index].focusTime = total.focusTime
+		monthlyStats[index].Sessions = total.sessions
+		monthlyStats[index].FocusTime = total.focusTime
 	}
 
 	return monthlyStats

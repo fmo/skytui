@@ -1,4 +1,4 @@
-package app
+package stats
 
 import (
 	"time"
@@ -8,28 +8,28 @@ import (
 
 const weeklyStatsLimit = 8
 
-type weeklyStat struct {
-	year      int
-	week      int
-	sessions  int
-	focusTime time.Duration
+type Week struct {
+	Year      int
+	Week      int
+	Sessions  int
+	FocusTime time.Duration
 }
 
-func newWeeklyBuckets(now time.Time) ([]weeklyStat, map[[2]int]int) {
-	weeklyStats := make([]weeklyStat, weeklyStatsLimit)
+func newWeeklyBuckets(now time.Time) ([]Week, map[[2]int]int) {
+	weeklyStats := make([]Week, weeklyStatsLimit)
 	weekStart := startOfISOWeek(now)
 	indexByWeek := make(map[[2]int]int, weeklyStatsLimit)
 
 	for index := range weeklyStats {
 		year, week := weekStart.AddDate(0, 0, -7*index).ISOWeek()
-		weeklyStats[index] = weeklyStat{year: year, week: week}
+		weeklyStats[index] = Week{Year: year, Week: week}
 		indexByWeek[[2]int{year, week}] = index
 	}
 
 	return weeklyStats, indexByWeek
 }
 
-func weeklyFocusStats(records []session.Record, now time.Time) []weeklyStat {
+func Weekly(records []session.Record, now time.Time) []Week {
 	weeklyStats, indexByWeek := newWeeklyBuckets(now)
 
 	totals := aggregateByPeriod(records, indexByWeek, func(record session.Record) [2]int {
@@ -39,8 +39,8 @@ func weeklyFocusStats(records []session.Record, now time.Time) []weeklyStat {
 	})
 
 	for index, total := range totals {
-		weeklyStats[index].sessions = total.sessions
-		weeklyStats[index].focusTime = total.focusTime
+		weeklyStats[index].Sessions = total.sessions
+		weeklyStats[index].FocusTime = total.focusTime
 	}
 
 	return weeklyStats
