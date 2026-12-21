@@ -2,7 +2,6 @@ package app
 
 import (
 	"fmt"
-	"slices"
 	"strings"
 	"time"
 
@@ -33,9 +32,7 @@ func sessionLabel(kind timer.Kind) string {
 }
 
 func sessionList(sessions []session.Record, projects []project.Project, availableWidth int) string {
-	recent := slices.Clone(sessions)
-	slices.Reverse(recent)
-	recent = recent[:min(len(recent), sessionsLimit)]
+	recent := session.Recent(sessions, sessionsLimit)
 	rows := make([]string, 0, len(recent))
 
 	durationWidth := 0
