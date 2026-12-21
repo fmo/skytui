@@ -17,7 +17,7 @@ func (m *model) updateDashboard(msg tea.Msg) tea.Cmd {
 	switch key.String() {
 	case "h":
 		m.screen = historyScreen
-		m.historyPage = NewHistoryPage(m.sessions, m.width)
+		m.historyPage.refresh(m.sessions, m.width)
 	case "d":
 		if m.session.Status() != timer.Completed {
 			return nil

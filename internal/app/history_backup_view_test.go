@@ -30,15 +30,11 @@ func TestHistoryDisplaysManualBackupFeedback(t *testing.T) {
 	for _, tt := range tests {
 		for _, width := range []int{30, 80} {
 			t.Run(fmt.Sprintf("%s/width=%d", tt.name, width), func(t *testing.T) {
-				m := model{
-					screen:       historyScreen,
-					width:        width,
-					historyPage:  NewHistoryPage(nil, width),
-					backupStatus: tt.status,
-					backupPath:   tt.path,
-					backupError:  tt.err,
-				}
-				content := m.View().Content
+				page := NewHistoryPage(nil, width)
+				page.backupStatus = tt.status
+				page.backupPath = tt.path
+				page.backupError = tt.err
+				content := page.View(width)
 				for _, control := range []string{"[Esc] Back", "[d] Delete", "[b] Backup"} {
 					if !strings.Contains(content, control) {
 						t.Errorf("History is missing control %q", control)
@@ -77,7 +73,8 @@ func TestManualBackupFeedbackPreservesHistoryTable(t *testing.T) {
 			page.table.SetCursor(18)
 			cursor := page.table.Cursor()
 			tableView := page.table.View()
-			m := model{screen: historyScreen, width: width, historyPage: page, backupStatus: backupPending}
+			page.backupStatus = backupPending
+			m := model{screen: historyScreen, width: width, historyPage: page}
 			path := filepath.Join("backups", strings.Repeat("nested-directory/", 8), "sessions-manual.csv")
 
 			updated, _ := m.Update(historyBackupResult{path: path})
@@ -89,7 +86,7 @@ func TestManualBackupFeedbackPreservesHistoryTable(t *testing.T) {
 			if got.historyPage.table.Cursor() != cursor || got.historyPage.table.View() != tableView {
 				t.Error("backup feedback changed the table selection or visible rows")
 			}
-			if got.backupPath != path {
+			if got.historyPage.backupPath != path {
 				t.Error("rendering changed the stored backup path")
 			}
 			if gotWidth := lipgloss.Width(content); gotWidth > width {

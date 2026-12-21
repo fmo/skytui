@@ -33,15 +33,25 @@ type historyPage struct {
 	subpage        historySubPage
 	selectedButton buttons
 	deletionError  string
+	backupStatus   backupStatus
+	backupPath     string
+	backupError    error
 }
 
 func NewHistoryPage(records []session.Record, width int) historyPage {
-	return historyPage{
-		records:        records,
-		table:          newHistoryTable(records, width),
-		subpage:        mainHistoryPage,
-		selectedButton: escButton,
-	}
+	var page historyPage
+	page.refresh(records, width)
+	return page
+}
+
+// refresh resets the table and confirmation while preserving backup progress and results.
+func (h *historyPage) refresh(records []session.Record, width int) {
+	h.records = records
+	h.table = newHistoryTable(records, width)
+	h.subpage = mainHistoryPage
+	h.selectedButton = escButton
+	h.deleteRecord = ""
+	h.deletionError = ""
 }
 
 // updateHistory handles backups, deletion, and returning to the dashboard.
@@ -60,17 +70,7 @@ func (m *model) updateHistory(msg tea.Msg) tea.Cmd {
 	case tea.KeyPressMsg:
 		switch msg.String() {
 		case "b":
-			if m.historyPage.subpage != mainHistoryPage || m.backupStatus == backupPending {
-				return nil
-			}
-			m.backupStatus = backupPending
-			m.backupPath = ""
-			m.backupError = nil
-			return backupHistory(m.sessionStore)
-		case "d":
-			if m.backupStatus == backupPending {
-				return nil
-			}
+			return m.historyPage.startBackup(m.sessionStore)
 		case "esc":
 			if m.historyPage.subpage == mainHistoryPage {
 				m.screen = dashboardScreen
@@ -104,7 +104,7 @@ func (h historyPage) Update(msg tea.Msg) (historyPage, tea.Cmd) {
 			h.deletionError = ""
 			return h, nil
 		case "d":
-			if h.table.SelectedRow() == nil {
+			if h.backupStatus == backupPending || h.table.SelectedRow() == nil {
 				return h, nil
 			}
 

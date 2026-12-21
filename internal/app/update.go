@@ -23,7 +23,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case projectDeletionResult:
 		cmd = m.applyProjectDeletionResult(msg)
 	case historyBackupResult:
-		m.applyHistoryBackupResult(msg)
+		m.historyPage.applyHistoryBackupResult(msg)
 	case notificationResult:
 		if msg.err != nil {
 			slog.Error("cant notify", "err", msg.err)

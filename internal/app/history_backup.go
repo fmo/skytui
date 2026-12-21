@@ -1,6 +1,8 @@
 package app
 
 import (
+	"fmt"
+
 	tea "charm.land/bubbletea/v2"
 	"github.com/fmo/skytui/internal/session"
 )
@@ -20,23 +22,45 @@ type historyBackupResult struct {
 	err  error
 }
 
-func backupHistory(store *session.Store) tea.Cmd {
+func (h *historyPage) startBackup(store *session.Store) tea.Cmd {
+	if h.subpage != mainHistoryPage || h.backupStatus == backupPending {
+		return nil
+	}
+	h.backupStatus = backupPending
+	h.backupPath = ""
+	h.backupError = nil
+
 	return func() tea.Msg {
 		path, err := store.Backup()
 		return historyBackupResult{path: path, err: err}
 	}
 }
 
-func (m *model) applyHistoryBackupResult(result historyBackupResult) {
-	m.backupPath = ""
-	m.backupError = result.err
+func (h *historyPage) applyHistoryBackupResult(result historyBackupResult) {
+	h.backupPath = ""
+	h.backupError = result.err
 	switch {
 	case result.err != nil:
-		m.backupStatus = backupFailed
+		h.backupStatus = backupFailed
 	case result.path != "":
-		m.backupStatus = backupSucceeded
-		m.backupPath = result.path
+		h.backupStatus = backupSucceeded
+		h.backupPath = result.path
 	default:
-		m.backupStatus = backupEmpty
+		h.backupStatus = backupEmpty
+	}
+}
+
+func (h historyPage) manualBackupMessage() string {
+	switch h.backupStatus {
+	case backupPending:
+		return "Backing up history..."
+	case backupSucceeded:
+		return "Backup saved:\n" + h.backupPath
+	case backupFailed:
+		return fmt.Sprintf("Backup failed: %v", h.backupError)
+	case backupEmpty:
+		return "No history to back up"
+	default:
+		return ""
 	}
 }

@@ -12,7 +12,7 @@ import (
 	"github.com/fmo/skytui/internal/timer"
 )
 
-func (h historyPage) View(terminalWidth int, backupMessage string) string {
+func (h historyPage) View(terminalWidth int) string {
 	width := layout.PanelWidth(terminalWidth)
 
 	view := h.table.View()
@@ -69,7 +69,7 @@ func (h historyPage) View(terminalWidth int, backupMessage string) string {
 		view = strings.Join(rows, "\n")
 	}
 
-	if h.subpage == mainHistoryPage && backupMessage != "" {
+	if backupMessage := h.manualBackupMessage(); h.subpage == mainHistoryPage && backupMessage != "" {
 		view = lipgloss.JoinVertical(lipgloss.Left, view, "", backupMessage)
 	}
 
@@ -89,21 +89,6 @@ func (h historyPage) View(terminalWidth int, backupMessage string) string {
 	view = lipgloss.JoinVertical(lipgloss.Left, view, "", nav)
 
 	return lipgloss.PlaceHorizontal(terminalWidth, lipgloss.Center, view)
-}
-
-func (m model) manualBackupMessage() string {
-	switch m.backupStatus {
-	case backupPending:
-		return "Backing up history..."
-	case backupSucceeded:
-		return "Backup saved:\n" + m.backupPath
-	case backupFailed:
-		return fmt.Sprintf("Backup failed: %v", m.backupError)
-	case backupEmpty:
-		return "No history to back up"
-	default:
-		return ""
-	}
 }
 
 func newHistoryTable(records []session.Record, terminalWidth int) table.Model {

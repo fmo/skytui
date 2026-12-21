@@ -36,7 +36,7 @@ func TestManualBackupStartsAsCommand(t *testing.T) {
 
 	updated, cmd := m.Update(tea.KeyPressMsg{Code: 'b'})
 	got := updated.(model)
-	if got.backupStatus != backupPending {
+	if got.historyPage.backupStatus != backupPending {
 		t.Error("pressing b should mark the manual backup as pending")
 	}
 	if cmd == nil {
@@ -102,7 +102,7 @@ func TestManualBackupResultHandledAfterLeavingHistory(t *testing.T) {
 
 	updated, backupCmd := m.Update(tea.KeyPressMsg{Code: 'b'})
 	got := updated.(model)
-	if backupCmd == nil || got.backupStatus != backupPending {
+	if backupCmd == nil || got.historyPage.backupStatus != backupPending {
 		t.Fatal("backup should be pending with a command to execute")
 	}
 
@@ -111,7 +111,7 @@ func TestManualBackupResultHandledAfterLeavingHistory(t *testing.T) {
 	if got.screen != dashboardScreen {
 		t.Fatalf("Esc left screen = %v, want dashboard", got.screen)
 	}
-	if got.backupStatus != backupPending {
+	if got.historyPage.backupStatus != backupPending {
 		t.Fatal("leaving History should not clear the pending backup")
 	}
 
@@ -127,14 +127,20 @@ func TestManualBackupResultHandledAfterLeavingHistory(t *testing.T) {
 	updated, _ = got.Update(result)
 	got = updated.(model)
 
-	if got.backupStatus != backupSucceeded {
+	if got.historyPage.backupStatus != backupSucceeded {
 		t.Error("successful result should mark the backup as succeeded after leaving History")
 	}
-	if got.backupPath != result.path {
-		t.Errorf("saved backup path = %q, want %q", got.backupPath, result.path)
+	if got.historyPage.backupPath != result.path {
+		t.Errorf("saved backup path = %q, want %q", got.historyPage.backupPath, result.path)
 	}
 	if got.screen != dashboardScreen {
 		t.Errorf("backup completion changed screen to %v, want dashboard", got.screen)
+	}
+
+	updated, _ = got.Update(tea.KeyPressMsg{Code: 'h'})
+	got = updated.(model)
+	if got.historyPage.backupStatus != backupSucceeded || got.historyPage.backupPath != result.path {
+		t.Fatal("reopening History lost the completed backup")
 	}
 }
 
@@ -145,19 +151,19 @@ func TestManualBackupFailureClearsPending(t *testing.T) {
 		sessionStore: session.NewStore(filepath.Join(t.TempDir(), "sessions.csv")),
 		historyPage:  NewHistoryPage(nil, 80),
 		session:      timer.New(timer.Focus, 25*time.Minute, time.Now()),
-		backupStatus: backupPending,
 	}
+	m.historyPage.backupStatus = backupPending
 
 	updated, cmd := m.Update(historyBackupResult{err: failure})
 	got := updated.(model)
-	if got.backupStatus != backupFailed {
+	if got.historyPage.backupStatus != backupFailed {
 		t.Error("failed result should change backup status from pending to failed")
 	}
-	if !errors.Is(got.backupError, failure) {
-		t.Errorf("stored backup error = %v, want %v", got.backupError, failure)
+	if !errors.Is(got.historyPage.backupError, failure) {
+		t.Errorf("stored backup error = %v, want %v", got.historyPage.backupError, failure)
 	}
-	if got.backupPath != "" {
-		t.Errorf("backup path = %q, want empty after failure", got.backupPath)
+	if got.historyPage.backupPath != "" {
+		t.Errorf("backup path = %q, want empty after failure", got.historyPage.backupPath)
 	}
 	if got.screen != historyScreen {
 		t.Errorf("failed result changed screen to %v, want History", got.screen)
@@ -168,11 +174,11 @@ func TestManualBackupFailureClearsPending(t *testing.T) {
 
 	updated, retryCmd := got.Update(tea.KeyPressMsg{Code: 'b'})
 	got = updated.(model)
-	if retryCmd == nil || got.backupStatus != backupPending {
+	if retryCmd == nil || got.historyPage.backupStatus != backupPending {
 		t.Error("pressing b after failure should start a new pending backup")
 	}
-	if got.backupError != nil {
-		t.Errorf("retry should clear the previous backup error, got %v", got.backupError)
+	if got.historyPage.backupError != nil {
+		t.Errorf("retry should clear the previous backup error, got %v", got.historyPage.backupError)
 	}
 }
 
@@ -182,16 +188,16 @@ func TestManualBackupEmptyResultClearsPending(t *testing.T) {
 		sessionStore: session.NewStore(filepath.Join(t.TempDir(), "sessions.csv")),
 		historyPage:  NewHistoryPage(nil, 80),
 		session:      timer.New(timer.Focus, 25*time.Minute, time.Now()),
-		backupStatus: backupPending,
 	}
+	m.historyPage.backupStatus = backupPending
 
 	updated, cmd := m.Update(historyBackupResult{})
 	got := updated.(model)
-	if got.backupStatus != backupEmpty {
+	if got.historyPage.backupStatus != backupEmpty {
 		t.Error("empty result should change backup status from pending to empty")
 	}
-	if got.backupPath != "" || got.backupError != nil {
-		t.Errorf("empty result stored path %q and error %v, want neither", got.backupPath, got.backupError)
+	if got.historyPage.backupPath != "" || got.historyPage.backupError != nil {
+		t.Errorf("empty result stored path %q and error %v, want neither", got.historyPage.backupPath, got.historyPage.backupError)
 	}
 	if got.screen != historyScreen {
 		t.Errorf("empty result changed screen to %v, want History", got.screen)
@@ -202,7 +208,7 @@ func TestManualBackupEmptyResultClearsPending(t *testing.T) {
 
 	updated, retryCmd := got.Update(tea.KeyPressMsg{Code: 'b'})
 	got = updated.(model)
-	if retryCmd == nil || got.backupStatus != backupPending {
+	if retryCmd == nil || got.historyPage.backupStatus != backupPending {
 		t.Error("pressing b after an empty result should start a new pending backup")
 	}
 }
@@ -227,15 +233,16 @@ func TestManualBackupPendingBlocksConflictingActions(t *testing.T) {
 				historyPage:  NewHistoryPage(records, 80),
 				sessions:     records,
 				session:      timer.New(timer.Focus, time.Hour, now),
-				backupStatus: backupPending,
 			}
-
-			updated, cmd := m.Update(tea.KeyPressMsg{Code: tt.key})
+			updated, _ := m.Update(tea.KeyPressMsg{Code: 'b'})
+			updated, _ = updated.Update(tea.KeyPressMsg{Code: tea.KeyEsc})
+			updated, _ = updated.Update(tea.KeyPressMsg{Code: 'h'})
+			updated, cmd := updated.Update(tea.KeyPressMsg{Code: tt.key})
 			got := updated.(model)
 			if cmd != nil {
 				t.Error("conflicting input should not start another command while backup is pending")
 			}
-			if got.backupStatus != backupPending {
+			if got.historyPage.backupStatus != backupPending {
 				t.Error("conflicting input should preserve the pending backup")
 			}
 			if got.screen != historyScreen || got.historyPage.subpage != mainHistoryPage {
@@ -248,12 +255,12 @@ func TestManualBackupPendingBlocksConflictingActions(t *testing.T) {
 func TestManualBackupPendingAllowsTimerTicks(t *testing.T) {
 	now := time.Now()
 	m := model{
-		screen:       historyScreen,
-		historyPage:  NewHistoryPage(nil, 80),
-		session:      timer.New(timer.Focus, time.Hour, now.Add(-10*time.Minute)),
-		progress:     progress.New(),
-		backupStatus: backupPending,
+		screen:      historyScreen,
+		historyPage: NewHistoryPage(nil, 80),
+		session:     timer.New(timer.Focus, time.Hour, now.Add(-10*time.Minute)),
+		progress:    progress.New(),
 	}
+	m.historyPage.backupStatus = backupPending
 	remaining := m.session.Remaining()
 
 	updated, cmd := m.Update(tickType{})
@@ -264,7 +271,7 @@ func TestManualBackupPendingAllowsTimerTicks(t *testing.T) {
 	if cmd == nil {
 		t.Error("a running countdown should continue scheduling commands")
 	}
-	if got.backupStatus != backupPending || got.screen != historyScreen {
+	if got.historyPage.backupStatus != backupPending || got.screen != historyScreen {
 		t.Error("timer tick should preserve the pending backup and current screen")
 	}
 }

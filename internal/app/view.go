@@ -22,7 +22,7 @@ func (m model) View() tea.View {
 	case durationEditorScreen:
 		return tea.NewView(m.durationEditor.View(m.width))
 	case historyScreen:
-		return tea.NewView(m.historyPage.View(m.width, m.manualBackupMessage()))
+		return tea.NewView(m.historyPage.View(m.width))
 	default:
 		return m.dashboardView()
 	}
