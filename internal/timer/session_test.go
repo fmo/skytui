@@ -28,6 +28,18 @@ func TestNewSession(t *testing.T) {
 	}
 }
 
+func TestNextRequiresCompletedSession(t *testing.T) {
+	now := testTime()
+	s := New(Focus, time.Minute, now)
+	if s.Next(25*time.Minute, 5*time.Minute, now) != nil {
+		t.Fatal("running session allowed a new session")
+	}
+	s.Pause(now)
+	if s.Next(25*time.Minute, 5*time.Minute, now) != nil {
+		t.Fatal("paused session allowed a new session")
+	}
+}
+
 func TestTickUsesDeadline(t *testing.T) {
 	now := testTime()
 	s := New(Focus, time.Minute, now)

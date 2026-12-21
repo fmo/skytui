@@ -32,10 +32,6 @@ func (m *model) updateDashboard(msg tea.Msg) tea.Cmd {
 		m.screen = projectFilterScreen
 		return nil
 	case "n":
-		if m.session.Status() != timer.Completed {
-			return nil
-		}
-
 		return m.startNextSession(time.Now())
 	case "p":
 		if m.session.Status() != timer.Completed {

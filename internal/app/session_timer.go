@@ -24,21 +24,18 @@ func (m *model) startFocusSession(selected project.Project, now time.Time) tea.C
 }
 
 func (m *model) startNextSession(now time.Time) tea.Cmd {
-	kind := timer.ShortBreak
-	duration := m.shortBreakDuration
-
-	if m.session.Kind() == timer.ShortBreak {
-		kind = timer.Focus
-		duration = m.focusDuration
+	next := m.session.Next(m.focusDuration, m.shortBreakDuration, now)
+	if next == nil {
+		return nil
 	}
 
-	m.session = timer.New(kind, duration, now)
-	if kind == timer.Focus {
+	m.session = next
+	if next.Kind() == timer.Focus {
 		m.sessionProjectID = m.activeProject.ID
 	} else {
 		m.sessionProjectID = ""
 	}
-	m.progress.FullColor = layout.SessionColor(kind)
+	m.progress.FullColor = layout.SessionColor(next.Kind())
 	return tea.Batch(m.progress.SetPercent(0), tickTime())
 }
 
