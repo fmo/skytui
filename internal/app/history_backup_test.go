@@ -28,7 +28,7 @@ func TestManualBackupStartsAsCommand(t *testing.T) {
 	m := model{
 		screen:       historyScreen,
 		sessionStore: store,
-		historyPage:  NewHistoryPage(records, 80),
+		historyPage:  newHistoryPage(records, 80),
 		sessions:     records,
 		session:      timer.New(timer.Focus, 25*time.Minute, time.Now()),
 		width:        80,
@@ -94,7 +94,7 @@ func TestManualBackupResultHandledAfterLeavingHistory(t *testing.T) {
 	m := model{
 		screen:       historyScreen,
 		sessionStore: store,
-		historyPage:  NewHistoryPage(records, 80),
+		historyPage:  newHistoryPage(records, 80),
 		sessions:     records,
 		session:      timer.New(timer.Focus, 25*time.Minute, time.Now()),
 		width:        80,
@@ -149,7 +149,7 @@ func TestManualBackupFailureClearsPending(t *testing.T) {
 	m := model{
 		screen:       historyScreen,
 		sessionStore: session.NewStore(filepath.Join(t.TempDir(), "sessions.csv")),
-		historyPage:  NewHistoryPage(nil, 80),
+		historyPage:  newHistoryPage(nil, 80),
 		session:      timer.New(timer.Focus, 25*time.Minute, time.Now()),
 	}
 	m.historyPage.backupStatus = backupPending
@@ -186,7 +186,7 @@ func TestManualBackupEmptyResultClearsPending(t *testing.T) {
 	m := model{
 		screen:       historyScreen,
 		sessionStore: session.NewStore(filepath.Join(t.TempDir(), "sessions.csv")),
-		historyPage:  NewHistoryPage(nil, 80),
+		historyPage:  newHistoryPage(nil, 80),
 		session:      timer.New(timer.Focus, 25*time.Minute, time.Now()),
 	}
 	m.historyPage.backupStatus = backupPending
@@ -230,7 +230,7 @@ func TestManualBackupPendingBlocksConflictingActions(t *testing.T) {
 			m := model{
 				screen:       historyScreen,
 				sessionStore: session.NewStore(filepath.Join(t.TempDir(), "sessions.csv")),
-				historyPage:  NewHistoryPage(records, 80),
+				historyPage:  newHistoryPage(records, 80),
 				sessions:     records,
 				session:      timer.New(timer.Focus, time.Hour, now),
 			}
@@ -256,7 +256,7 @@ func TestManualBackupPendingAllowsTimerTicks(t *testing.T) {
 	now := time.Now()
 	m := model{
 		screen:      historyScreen,
-		historyPage: NewHistoryPage(nil, 80),
+		historyPage: newHistoryPage(nil, 80),
 		session:     timer.New(timer.Focus, time.Hour, now.Add(-10*time.Minute)),
 		progress:    progress.New(),
 	}

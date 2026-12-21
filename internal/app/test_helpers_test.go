@@ -1,5 +1,13 @@
 package app
 
+import "github.com/fmo/skytui/internal/session"
+
+func newHistoryPage(records []session.Record, width int) historyPage {
+	var page historyPage
+	page.refresh(records, width)
+	return page
+}
+
 type fakeNotifier struct {
 	calls   int
 	title   string

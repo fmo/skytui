@@ -149,7 +149,7 @@ func TestResizeTable(t *testing.T) {
 		{ProjectID: "first", Duration: 25 * time.Minute},
 		{ProjectID: "second", Duration: 10 * time.Minute},
 	}
-	m := model{screen: historyScreen, historyPage: NewHistoryPage(records, 80)}
+	m := model{screen: historyScreen, historyPage: newHistoryPage(records, 80)}
 	updated, _ := m.Update(tea.KeyPressMsg{Code: tea.KeyDown})
 
 	for _, tt := range []struct {
@@ -163,7 +163,7 @@ func TestResizeTable(t *testing.T) {
 	} {
 		updated, _ = updated.Update(tea.WindowSizeMsg{Width: tt.terminalWidth})
 		page := updated.(model).historyPage
-		fresh := NewHistoryPage(records, tt.terminalWidth)
+		fresh := newHistoryPage(records, tt.terminalWidth)
 		fresh.table.SetCursor(1)
 
 		if width := lipgloss.Width(page.table.View()); width != tt.tableWidth {

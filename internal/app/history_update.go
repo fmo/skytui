@@ -40,12 +40,6 @@ type historyPage struct {
 	backupError    error
 }
 
-func NewHistoryPage(records []session.Record, width int) historyPage {
-	var page historyPage
-	page.refresh(records, width)
-	return page
-}
-
 // refresh resets the table and confirmation while preserving backup progress and results.
 func (h *historyPage) refresh(records []session.Record, width int) {
 	h.records = records
