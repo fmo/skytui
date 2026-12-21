@@ -1,12 +1,12 @@
 package app
 
 import (
-	"errors"
 	"fmt"
 	"time"
 
 	"charm.land/bubbles/v2/textinput"
 	tea "charm.land/bubbletea/v2"
+	"github.com/fmo/skytui/internal/timer"
 )
 
 type durationEditor struct {
@@ -57,8 +57,8 @@ func (d durationEditor) Update(msg tea.Msg) (durationEditor, *time.Duration, tea
 				return d, nil, nil
 			}
 
-			if duration < time.Second || duration%time.Second != 0 {
-				d.err = errors.New("duration should be at least one second and use whole seconds")
+			if err := timer.ValidateDuration(duration); err != nil {
+				d.err = err
 				return d, nil, nil
 			}
 

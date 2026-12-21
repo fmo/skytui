@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"time"
 
+	"github.com/fmo/skytui/internal/timer"
 	"github.com/spf13/viper"
 )
 
@@ -67,8 +68,8 @@ func (c *Config) LoadDefaultFocusDuration() (time.Duration, error) {
 	if err != nil {
 		return 0, fmt.Errorf("parse default-duration: %w", err)
 	}
-	if duration < time.Second || duration%time.Second != 0 {
-		return 0, fmt.Errorf("default-duration should be at least 1 second and use whole seconds: %v", duration)
+	if err := timer.ValidateDuration(duration); err != nil {
+		return 0, fmt.Errorf("default-duration %v: %w", duration, err)
 	}
 
 	return duration, nil
@@ -80,8 +81,8 @@ func (c *Config) LoadShortBreakDuration() (time.Duration, error) {
 		return 0, fmt.Errorf("parse short-break-duration: %w", err)
 	}
 
-	if duration < time.Second || duration%time.Second != 0 {
-		return 0, fmt.Errorf("short break duration should be at least 1 second and use whole seconds: %v", duration)
+	if err := timer.ValidateDuration(duration); err != nil {
+		return 0, fmt.Errorf("short-break-duration %v: %w", duration, err)
 	}
 
 	return duration, nil

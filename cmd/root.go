@@ -10,6 +10,7 @@ import (
 	"github.com/fmo/skytui/internal/notifier"
 	"github.com/fmo/skytui/internal/project"
 	"github.com/fmo/skytui/internal/session"
+	"github.com/fmo/skytui/internal/timer"
 	"github.com/spf13/cobra"
 )
 
@@ -32,8 +33,8 @@ func newRootCmd(
 				return err
 			}
 
-			if focusDuration < time.Second || focusDuration%time.Second != 0 {
-				return fmt.Errorf("duration should be at least 1 second and use whole seconds: %v", focusDuration)
+			if err := timer.ValidateDuration(focusDuration); err != nil {
+				return fmt.Errorf("%w: %v", err, focusDuration)
 			}
 
 			m, err := app.New(sessionStore, projectStore, settings, focusDuration, shortBreakDuration, notificationsEnabled, notifier)

@@ -4,7 +4,31 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 )
+
+func TestConfiguredDurations(t *testing.T) {
+	settings, err := New(t.TempDir())
+	if err != nil {
+		t.Fatalf("create config: %v", err)
+	}
+
+	for key, load := range map[string]func() (time.Duration, error){
+		"default-duration":     settings.LoadDefaultFocusDuration,
+		"short-break-duration": settings.LoadShortBreakDuration,
+	} {
+		settings.viper.Set(key, "1s")
+		if got, err := load(); err != nil || got != time.Second {
+			t.Errorf("%s = 1s: got %v, %v", key, got, err)
+		}
+		for _, value := range []string{"0s", "1.5s"} {
+			settings.viper.Set(key, value)
+			if _, err := load(); err == nil {
+				t.Errorf("%s accepted %s", key, value)
+			}
+		}
+	}
+}
 
 func TestActiveProjectIDPersists(t *testing.T) {
 	dir := t.TempDir()
