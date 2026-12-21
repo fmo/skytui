@@ -2,6 +2,7 @@ package app
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"charm.land/bubbles/v2/table"
@@ -9,15 +10,6 @@ import (
 	"github.com/fmo/skytui/internal/app/layout"
 	"github.com/fmo/skytui/internal/session"
 	"github.com/fmo/skytui/internal/timer"
-)
-
-const tableWidth = 53
-
-const (
-	createdAtFullLabel string = "Created At"
-	durationFullLabel  string = "Duration"
-	projectIDFullLabel string = "Project ID"
-	recordIDFullLabel  string = "Record ID"
 )
 
 func (h historyPage) View(terminalWidth int, backupMessage string) string {
@@ -115,35 +107,7 @@ func (m model) manualBackupMessage() string {
 }
 
 func newHistoryTable(records []session.Record, terminalWidth int) table.Model {
-	columns := fullHistoryColumns()
-	createdAtFormat := "2006 02 Jan"
-	width := tableWidth
-
-	panelWidth := layout.PanelWidth(terminalWidth)
-	contentWidth := layout.ContentWidth(panelWidth)
-
-	if contentWidth < tableWidth {
-		columns = []table.Column{
-			{Title: "Cre.", Width: 8},
-			{Title: "Dur.", Width: 8},
-			{Title: "Pro.", Width: 5},
-			{Title: "RID", Width: 8},
-		}
-		createdAtFormat = "02/Jan"
-		width = 37
-	}
-
-	rows := []table.Row{}
-
-	for _, record := range records {
-		rows = append(rows, table.Row{
-			record.CompletedAt.Format(createdAtFormat),
-			formatDuration(record.Duration),
-			record.ProjectID,
-			record.RecordID.String(),
-		})
-	}
-
+	columns, rows, width := historyTableData(records, terminalWidth)
 	t := table.New(
 		table.WithColumns(columns),
 		table.WithRows(rows),
@@ -166,38 +130,47 @@ func newHistoryTable(records []session.Record, terminalWidth int) table.Model {
 	return t
 }
 
-func fullHistoryColumns() []table.Column {
-	return []table.Column{
-		{Title: createdAtFullLabel, Width: 15},
-		{Title: durationFullLabel, Width: 10},
-		{Title: projectIDFullLabel, Width: 10},
-		{Title: recordIDFullLabel, Width: 10},
+func historyTableData(records []session.Record, terminalWidth int) ([]table.Column, []table.Row, int) {
+	const (
+		fullWidth   = 53
+		mediumWidth = 42
+		narrowWidth = 37
+	)
+	contentWidth := layout.ContentWidth(layout.PanelWidth(terminalWidth))
+	if contentWidth >= fullWidth {
+		columns := []table.Column{
+			{Title: "Created At", Width: 15},
+			{Title: "Duration", Width: 10},
+			{Title: "Project ID", Width: 10},
+			{Title: "Record ID", Width: 10},
+		}
+		return columns, historyTableRows(records, "2006 02 Jan"), fullWidth
 	}
+
+	columns := []table.Column{
+		{Title: "Cre.", Width: 8},
+		{Title: "Dur.", Width: 8},
+		{Title: "Pro.", Width: 5},
+		{Title: "RID", Width: 8},
+	}
+	width := narrowWidth
+	if contentWidth >= mediumWidth {
+		columns[createdAtIndex].Width = 10
+		columns[projectIDIndex].Width = 8
+		width = mediumWidth
+	}
+	return columns, historyTableRows(records, "02/Jan"), width
 }
 
-func resizedHistoryTable(records []session.Record, terminalWidth int) ([]table.Column, []table.Row, int) {
-	columns := fullHistoryColumns()
-	dateFormat := "2006 02 Jan"
-	width := tableWidth
-	if layout.ContentWidth(layout.PanelWidth(terminalWidth)) < tableWidth {
-		columns = []table.Column{
-			{Title: "Cre.", Width: 10},
-			{Title: "Dur.", Width: 8},
-			{Title: "Pro.", Width: 8},
-			{Title: "RID", Width: 8},
-		}
-		dateFormat = "02/Jan"
-		width = 42
-	}
-
+func historyTableRows(records []session.Record, dateFormat string) []table.Row {
 	rows := make([]table.Row, 0, len(records))
-	for _, record := range records {
+	for _, record := range slices.Backward(records) {
 		rows = append(rows, table.Row{
 			record.CompletedAt.Format(dateFormat),
-			record.Duration.String(),
+			formatDuration(record.Duration),
 			record.ProjectID,
 			record.RecordID.String(),
 		})
 	}
-	return columns, rows, width
+	return rows
 }

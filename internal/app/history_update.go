@@ -2,7 +2,6 @@ package app
 
 import (
 	"log/slog"
-	"slices"
 
 	"charm.land/bubbles/v2/table"
 	tea "charm.land/bubbletea/v2"
@@ -37,17 +36,16 @@ type historyPage struct {
 }
 
 func NewHistoryPage(records []session.Record, width int) historyPage {
-	clonedRecords := slices.Clone(records)
-	slices.Reverse(clonedRecords)
-
 	return historyPage{
-		records:        clonedRecords,
-		table:          newHistoryTable(clonedRecords, width),
+		records:        records,
+		table:          newHistoryTable(records, width),
 		subpage:        mainHistoryPage,
 		selectedButton: escButton,
 	}
 }
 
+// updateHistory handles backups, deletion, and returning to the dashboard.
+// It forwards the remaining messages to historyPage.Update.
 func (m *model) updateHistory(msg tea.Msg) tea.Cmd {
 	switch msg := msg.(type) {
 	case deleteRecord:
@@ -86,10 +84,12 @@ func (m *model) updateHistory(msg tea.Msg) tea.Cmd {
 	return cmd
 }
 
+// Update handles table navigation, resizing, and the confirmation dialog.
+// Confirming deletion sends a deleteRecord message back to updateHistory.
 func (h historyPage) Update(msg tea.Msg) (historyPage, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
-		columns, rows, width := resizedHistoryTable(h.records, msg.Width)
+		columns, rows, width := historyTableData(h.records, msg.Width)
 		h.table.SetWidth(width)
 		h.table.SetRows(rows)
 		h.table.SetColumns(columns)

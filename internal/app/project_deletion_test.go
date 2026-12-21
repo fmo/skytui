@@ -237,11 +237,16 @@ func TestProjectDeletionRefreshesFilteredSessionViews(t *testing.T) {
 			if !slices.Equal(ids, tt.wantIDs) || got.allTime != tt.wantTotal {
 				t.Fatalf("sessions = %v, total = %v; want %v, %v", ids, got.allTime, tt.wantIDs, tt.wantTotal)
 			}
-			if len(got.historyPage.records) != len(got.sessions) || len(got.historyPage.table.Rows()) != len(got.sessions) {
+			if !slices.Equal(got.historyPage.records, got.sessions) {
+				t.Fatal("history should preserve the order of refreshed sessions")
+			}
+			rows := got.historyPage.table.Rows()
+			if len(rows) != len(got.sessions) {
 				t.Fatal("History table should reflect refreshed filtered sessions")
 			}
-			for index, record := range got.historyPage.records {
-				if record != got.sessions[len(got.sessions)-1-index] || got.historyPage.table.Rows()[index][projectIDIndex] != record.ProjectID {
+			for index, row := range rows {
+				record := got.sessions[len(got.sessions)-1-index]
+				if row[projectIDIndex] != record.ProjectID || row[recordIDIndex] != record.RecordID.String() {
 					t.Fatal("History rows should show refreshed project IDs in newest-first order")
 				}
 			}
