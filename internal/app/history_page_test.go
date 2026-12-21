@@ -138,7 +138,7 @@ func TestShouldBackToHistoryTable(t *testing.T) {
 	updated, _ = got.Update(tea.KeyPressMsg{Code: tea.KeyEsc})
 	got = updated.(model)
 
-	if got.screen != historyScreen || got.historyPage.subpage != mainHistoryPage {
+	if got.screen != historyScreen || got.historyPage.state != historyBrowsing {
 		t.Errorf("escape did not work properly")
 	}
 
@@ -149,8 +149,8 @@ func TestResizeTable(t *testing.T) {
 		{ProjectID: "first", Duration: 25 * time.Minute},
 		{ProjectID: "second", Duration: 10 * time.Minute},
 	}
-	page := NewHistoryPage(records, 80)
-	page, _ = page.Update(tea.KeyPressMsg{Code: tea.KeyDown})
+	m := model{screen: historyScreen, historyPage: NewHistoryPage(records, 80)}
+	updated, _ := m.Update(tea.KeyPressMsg{Code: tea.KeyDown})
 
 	for _, tt := range []struct {
 		terminalWidth int
@@ -161,9 +161,10 @@ func TestResizeTable(t *testing.T) {
 		{80, 53},
 		{40, 37},
 	} {
-		page, _ = page.Update(tea.WindowSizeMsg{Width: tt.terminalWidth})
+		updated, _ = updated.Update(tea.WindowSizeMsg{Width: tt.terminalWidth})
+		page := updated.(model).historyPage
 		fresh := NewHistoryPage(records, tt.terminalWidth)
-		fresh, _ = fresh.Update(tea.KeyPressMsg{Code: tea.KeyDown})
+		fresh.table.SetCursor(1)
 
 		if width := lipgloss.Width(page.table.View()); width != tt.tableWidth {
 			t.Errorf("terminal width %d: got table width %d, want %d", tt.terminalWidth, width, tt.tableWidth)
@@ -287,24 +288,47 @@ func TestDeleteFails(t *testing.T) {
 	updated, _ = got.Update(tea.KeyPressMsg{Code: tea.KeyLeft})
 	got = updated.(model)
 
-	if err := store.Delete(got.historyPage.deleteRecord); err != nil {
+	if err := store.Delete(got.historyPage.deleteRecordID); err != nil {
 		t.Errorf("cant delete the record: %v", err)
 	}
 
 	updated, cmd := got.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
-	enterMsg := cmd()
-
+	if cmd == nil {
+		t.Fatal("confirming deletion should start a command")
+	}
+	updated, _ = updated.Update(cmd())
 	got = updated.(model)
-	updated, _ = got.Update(enterMsg)
+	if got.screen != historyScreen || got.successMessage != "" || got.historyPage.state != historyDeleteFailed {
+		t.Fatal("failed deletion should show the failure state in History")
+	}
+	if !strings.Contains(got.View().Content, "Could not delete session") {
+		t.Fatal("failed deletion should display an error")
+	}
+	for _, key := range []rune{tea.KeyEnter, tea.KeyRight, 'd', 'b'} {
+		updated, cmd = got.Update(tea.KeyPressMsg{Code: key})
+		got = updated.(model)
+		if cmd != nil || got.historyPage.state != historyDeleteFailed {
+			t.Fatalf("key %q triggered an action on the error screen", key)
+		}
+	}
 
+	updated, _ = got.Update(tea.KeyPressMsg{Code: tea.KeyEsc})
 	got = updated.(model)
-
-	if got.screen != historyScreen || got.successMessage != "" || got.historyPage.subpage != confirmHistoryPage || !strings.Contains(got.View().Content, got.historyPage.deletionError) || got.historyPage.deletionError == "" {
-		t.Errorf("should stay in history screen without success msg")
+	if got.screen != historyScreen || got.historyPage.state != historyBrowsing {
+		t.Fatal("Esc should dismiss the error and return to the table")
+	}
+	updated, _ = got.Update(tea.KeyPressMsg{Code: 'd'})
+	got = updated.(model)
+	if got.historyPage.state != historyConfirmingDelete || got.historyPage.selectedButton != escButton {
+		t.Fatal("retry should require a fresh confirmation with Cancel selected")
+	}
+	updated, cmd = got.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
+	if cmd != nil || updated.(model).historyPage.state != historyBrowsing {
+		t.Fatal("Enter on Cancel should return to the table without deleting")
 	}
 }
 
-func TestActiveArrowsOnConfirm(t *testing.T) {
+func TestHistoryDeletionKeepsSelectionAndBlocksDuplicateInput(t *testing.T) {
 	dir := t.TempDir()
 	sesssionsFile := filepath.Join(dir, "sessions.csv")
 
@@ -341,19 +365,35 @@ func TestActiveArrowsOnConfirm(t *testing.T) {
 	got = updated.(model)
 
 	updated, deleteCmd := got.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
-	deleteMsg := deleteCmd()
-
-	updated, _ = got.Update(deleteMsg)
-
 	got = updated.(model)
+	if deleteCmd == nil || got.historyPage.state != historyDeleting {
+		t.Fatal("confirming deletion should enter the deleting state")
+	}
+	if !strings.Contains(got.View().Content, "Deleting session") {
+		t.Fatal("pending deletion should display progress")
+	}
+	if records, err := store.Load(); err != nil || len(records) != 2 {
+		t.Fatalf("history changed before the deletion command ran: %v, %v", records, err)
+	}
+	for _, key := range []rune{tea.KeyEnter, tea.KeyEsc, tea.KeyDown, 'd', 'b'} {
+		updated, cmd := got.Update(tea.KeyPressMsg{Code: key})
+		got = updated.(model)
+		if cmd != nil || got.screen != historyScreen || got.historyPage.state != historyDeleting {
+			t.Fatalf("key %q interrupted or repeated a pending deletion", key)
+		}
+	}
+	updated, _ = got.Update(deleteCmd())
+	if updated.(model).screen != dashboardScreen {
+		t.Fatal("the pending deletion should finish on the dashboard")
+	}
 
 	deletedSessions, err := store.Load()
 	if err != nil {
-		t.Errorf("cant load sessions: %v", err)
+		t.Fatalf("load remaining sessions: %v", err)
 	}
 
-	if deletedSessions[0].Duration != time.Minute*22 {
-		t.Errorf("unexpected row is deleted, got duration: %v", deletedSessions[0].Duration)
+	if len(deletedSessions) != 1 || deletedSessions[0].RecordID != sessions[0].RecordID {
+		t.Errorf("remaining sessions = %v, want only %v", deletedSessions, sessions[0])
 	}
 }
 
@@ -399,6 +439,9 @@ func TestDeletedSessionNoLongerListed(t *testing.T) {
 	updated, batchCmds := got.Update(deleteRecordMsg)
 	got = updated.(model)
 
+	if got.screen != dashboardScreen || got.successMessage == "" || batchCmds == nil {
+		t.Fatal("successful deletion should return to the dashboard and request a refresh")
+	}
 	batchMsgs := runTestCommands(batchCmds)
 
 	updated, _ = got.Update(batchMsgs[0])

@@ -23,7 +23,7 @@ type historyBackupResult struct {
 }
 
 func (h *historyPage) startBackup(store *session.Store) tea.Cmd {
-	if h.subpage != mainHistoryPage || h.backupStatus == backupPending {
+	if h.state != historyBrowsing || h.backupStatus == backupPending {
 		return nil
 	}
 	h.backupStatus = backupPending

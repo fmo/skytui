@@ -245,7 +245,7 @@ func TestManualBackupPendingBlocksConflictingActions(t *testing.T) {
 			if got.historyPage.backupStatus != backupPending {
 				t.Error("conflicting input should preserve the pending backup")
 			}
-			if got.screen != historyScreen || got.historyPage.subpage != mainHistoryPage {
+			if got.screen != historyScreen || got.historyPage.state != historyBrowsing {
 				t.Error("conflicting input should leave the main History table open")
 			}
 		})

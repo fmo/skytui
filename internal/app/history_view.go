@@ -15,9 +15,21 @@ import (
 func (h historyPage) View(terminalWidth int) string {
 	width := layout.PanelWidth(terminalWidth)
 
-	view := h.table.View()
-
-	if h.subpage == confirmHistoryPage {
+	var view string
+	navList := []string{"[Esc] Back"}
+	switch h.state {
+	case historyBrowsing:
+		view = h.table.View()
+		if backupMessage := h.manualBackupMessage(); backupMessage != "" {
+			view = lipgloss.JoinVertical(lipgloss.Left, view, "", backupMessage)
+		}
+		navList = append(navList, "[d] Delete", "[b] Backup")
+	case historyDeleting:
+		view = "Deleting session..."
+		navList = nil
+	case historyDeleteFailed:
+		view = "Could not delete session. Try again from History."
+	case historyConfirmingDelete:
 		rows := []string{}
 
 		deleteButtonStyle := lipgloss.
@@ -49,7 +61,7 @@ func (h historyPage) View(terminalWidth int) string {
 
 		var record *session.Record
 		for _, r := range h.records {
-			if r.RecordID.String() == h.deleteRecord {
+			if r.RecordID.String() == h.deleteRecordID {
 				record = &r
 			}
 		}
@@ -61,32 +73,16 @@ func (h historyPage) View(terminalWidth int) string {
 			rows = append(rows, "record cant found\n")
 		}
 
-		if h.deletionError != "" {
-			rows = rows[:0]
-			rows = append(rows, h.deletionError+"\n\n")
-		}
-
 		view = strings.Join(rows, "\n")
 	}
 
-	if backupMessage := h.manualBackupMessage(); h.subpage == mainHistoryPage && backupMessage != "" {
-		view = lipgloss.JoinVertical(lipgloss.Left, view, "", backupMessage)
-	}
-
 	view = layout.RenderPanel(view, width, timer.Focus)
-
-	navList := []string{"[Esc] Back"}
-
-	if h.subpage == mainHistoryPage {
-		navList = append(navList, "[d] Delete", "[b] Backup")
+	if len(navList) > 0 {
+		nav := lipgloss.NewStyle().
+			Foreground(layout.MutedColor()).
+			Render(layout.WrapControls(navList, width))
+		view = lipgloss.JoinVertical(lipgloss.Left, view, "", nav)
 	}
-
-	nav := lipgloss.
-		NewStyle().
-		Foreground(layout.MutedColor()).
-		Render(layout.WrapControls(navList, width))
-
-	view = lipgloss.JoinVertical(lipgloss.Left, view, "", nav)
 
 	return lipgloss.PlaceHorizontal(terminalWidth, lipgloss.Center, view)
 }
