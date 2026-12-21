@@ -17,6 +17,12 @@ const (
 	backupEmpty
 )
 
+type historyBackup struct {
+	backupStatus backupStatus
+	backupPath   string
+	backupError  error
+}
+
 type historyBackupResult struct {
 	path string
 	err  error

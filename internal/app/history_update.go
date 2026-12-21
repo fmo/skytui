@@ -35,13 +35,23 @@ type historyPage struct {
 	records        []session.Record
 	state          historyState
 	selectedButton buttons
-	backupStatus   backupStatus
-	backupPath     string
-	backupError    error
+	historyBackup
 }
 
-// refresh resets the table and confirmation while preserving backup progress and results.
-func (h *historyPage) refresh(records []session.Record, width int) {
+func newHistoryPage(records []session.Record, width int) historyPage {
+	var page historyPage
+	page.setRecords(records, width)
+	return page
+}
+
+func (m *model) openHistory() {
+	page := newHistoryPage(m.sessions, m.width)
+	page.historyBackup = m.historyPage.historyBackup
+	m.historyPage = page
+	m.screen = historyScreen
+}
+
+func (h *historyPage) setRecords(records []session.Record, width int) {
 	h.records = records
 	h.table = newHistoryTable(records, width)
 	h.showTable()
