@@ -237,9 +237,6 @@ func TestProjectDeletionRefreshesFilteredSessionViews(t *testing.T) {
 			if !slices.Equal(ids, tt.wantIDs) || got.allTime != tt.wantTotal {
 				t.Fatalf("sessions = %v, total = %v; want %v, %v", ids, got.allTime, tt.wantIDs, tt.wantTotal)
 			}
-			if !slices.Equal(got.historyPage.records, got.sessions) {
-				t.Fatal("history should preserve the order of refreshed sessions")
-			}
 			rows := got.historyPage.table.Rows()
 			if len(rows) != len(got.sessions) {
 				t.Fatal("History table should reflect refreshed filtered sessions")
@@ -297,7 +294,7 @@ func TestPartialProjectDeletionRefreshesSessionsWithoutResettingFilter(t *testin
 	if got.projectFilter != m.projectFilter || len(got.projects) != 2 {
 		t.Fatal("partial completion should preserve the filter and project list")
 	}
-	if len(got.sessions) != 0 || got.allTime != 0 || len(got.historyPage.records) != 0 || len(got.historyPage.table.Rows()) != 0 {
+	if len(got.sessions) != 0 || got.allTime != 0 || len(got.historyPage.table.Rows()) != 0 {
 		t.Fatal("the project's old sessions should disappear from refreshed views after reassignment")
 	}
 	if got.projectPicker.err == nil || got.projectPicker.deletionMessage != "" {
@@ -313,7 +310,6 @@ func TestProjectDeletionRefreshFailurePreservesViewsAndReportsError(t *testing.T
 	beforeSessions := slices.Clone(m.sessions)
 	beforeTotal := m.allTime
 	beforeWeeks := slices.Clone(m.statsPage.weeks)
-	beforeHistory := slices.Clone(m.historyPage.records)
 	updated, refresh := m.Update(deletion())
 	m = updated.(model)
 	if refresh == nil {
@@ -332,7 +328,7 @@ func TestProjectDeletionRefreshFailurePreservesViewsAndReportsError(t *testing.T
 		t.Fatal("refresh failure must be visible instead of silently clearing session views")
 	}
 	if !slices.Equal(got.sessions, beforeSessions) || got.allTime != beforeTotal ||
-		!slices.Equal(got.statsPage.weeks, beforeWeeks) || !slices.Equal(got.historyPage.records, beforeHistory) {
+		!slices.Equal(got.statsPage.weeks, beforeWeeks) {
 		t.Fatal("failed refresh should preserve the previously loaded views")
 	}
 }

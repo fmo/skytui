@@ -149,7 +149,7 @@ func TestResizeTable(t *testing.T) {
 		{ProjectID: "first", Duration: 25 * time.Minute},
 		{ProjectID: "second", Duration: 10 * time.Minute},
 	}
-	m := model{screen: historyScreen, historyPage: newHistoryPage(records, 80, historyBackup{})}
+	m := model{sessions: records, screen: historyScreen, historyPage: newHistoryPage(records, 80, historyBackup{})}
 	updated, _ := m.Update(tea.KeyPressMsg{Code: tea.KeyDown})
 
 	for _, tt := range []struct {

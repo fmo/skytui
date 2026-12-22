@@ -12,7 +12,7 @@ import (
 	"github.com/fmo/skytui/internal/timer"
 )
 
-func (h historyPage) View(terminalWidth int) string {
+func (h historyPage) View(records []session.Record, terminalWidth int) string {
 	width := layout.PanelWidth(terminalWidth)
 
 	var view string
@@ -60,7 +60,7 @@ func (h historyPage) View(terminalWidth int) string {
 		)
 
 		var record *session.Record
-		for _, r := range h.records {
+		for _, r := range records {
 			if r.RecordID.String() == h.deleteRecordID {
 				record = &r
 			}

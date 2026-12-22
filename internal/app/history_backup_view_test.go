@@ -34,7 +34,7 @@ func TestHistoryDisplaysManualBackupFeedback(t *testing.T) {
 				page.backupStatus = tt.status
 				page.backupPath = tt.path
 				page.backupError = tt.err
-				content := page.View(width)
+				content := page.View([]session.Record{}, width)
 				for _, control := range []string{"[Esc] Back", "[d] Delete", "[b] Backup"} {
 					if !strings.Contains(content, control) {
 						t.Errorf("History is missing control %q", control)

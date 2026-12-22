@@ -32,7 +32,6 @@ type historyDeletionResult struct {
 type historyPage struct {
 	deleteRecordID string
 	table          table.Model
-	records        []session.Record
 	state          historyState
 	selectedButton buttons
 	historyBackup
@@ -45,7 +44,6 @@ func newHistoryPage(records []session.Record, width int, backup historyBackup) h
 }
 
 func (h *historyPage) setRecords(records []session.Record, width int) {
-	h.records = records
 	h.table = newHistoryTable(records, width)
 	h.showTable()
 }
@@ -62,7 +60,7 @@ func (m *model) updateHistory(msg tea.Msg) tea.Cmd {
 	case historyDeletionResult:
 		return m.applyHistoryDeletionResult(msg)
 	case tea.WindowSizeMsg:
-		columns, rows, width := historyTableData(h.records, msg.Width)
+		columns, rows, width := historyTableData(m.sessions, msg.Width)
 		h.table.SetWidth(width)
 		h.table.SetRows(rows)
 		h.table.SetColumns(columns)
