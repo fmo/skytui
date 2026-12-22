@@ -38,17 +38,10 @@ type historyPage struct {
 	historyBackup
 }
 
-func newHistoryPage(records []session.Record, width int) historyPage {
-	var page historyPage
+func newHistoryPage(records []session.Record, width int, backup historyBackup) historyPage {
+	page := historyPage{historyBackup: backup}
 	page.setRecords(records, width)
 	return page
-}
-
-func (m *model) openHistory() {
-	page := newHistoryPage(m.sessions, m.width)
-	page.historyBackup = m.historyPage.historyBackup
-	m.historyPage = page
-	m.screen = historyScreen
 }
 
 func (h *historyPage) setRecords(records []session.Record, width int) {

@@ -30,7 +30,7 @@ func TestHistoryDisplaysManualBackupFeedback(t *testing.T) {
 	for _, tt := range tests {
 		for _, width := range []int{30, 80} {
 			t.Run(fmt.Sprintf("%s/width=%d", tt.name, width), func(t *testing.T) {
-				page := newHistoryPage(nil, width)
+				page := newHistoryPage(nil, width, historyBackup{})
 				page.backupStatus = tt.status
 				page.backupPath = tt.path
 				page.backupError = tt.err
@@ -69,7 +69,7 @@ func TestManualBackupFeedbackPreservesHistoryTable(t *testing.T) {
 	}
 	for _, width := range []int{30, 80} {
 		t.Run(fmt.Sprintf("width=%d", width), func(t *testing.T) {
-			page := newHistoryPage(records, width)
+			page := newHistoryPage(records, width, historyBackup{})
 			page.table.SetCursor(18)
 			cursor := page.table.Cursor()
 			tableView := page.table.View()
