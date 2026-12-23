@@ -58,6 +58,25 @@ func TestDeleteRemovesOnlySelectedProjectAndPreservesOrder(t *testing.T) {
 	}
 }
 
+func TestDeleteMissingProjectSkipsSessionReassignment(t *testing.T) {
+	store := NewStore(filepath.Join(t.TempDir(), "projects.csv"))
+	other, err := store.Create("Other project")
+	if err != nil {
+		t.Fatalf("create project: %v", err)
+	}
+
+	err = store.DeleteAfterBackup("missing", func() error {
+		t.Fatal("a missing project should not trigger session reassignment")
+		return nil
+	})
+	if !errors.Is(err, ErrNotFound) {
+		t.Fatalf("got %v, want ErrNotFound", err)
+	}
+	if got := loadTestProjects(t, store); !slices.Equal(got, []Project{other}) {
+		t.Errorf("deleting a missing project changed the project list: %v", got)
+	}
+}
+
 func TestDeleteBackupFailurePreservesProjects(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		dir := t.TempDir()

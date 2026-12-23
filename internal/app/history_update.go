@@ -8,11 +8,13 @@ import (
 	"github.com/fmo/skytui/internal/session"
 )
 
-type historySubPage int
+type historyState int
 
 const (
-	mainHistoryPage historySubPage = iota
-	confirmHistoryPage
+	historyBrowsing historyState = iota
+	historyConfirmingDelete
+	historyDeleting
+	historyDeleteFailed
 )
 
 const (
@@ -22,140 +24,130 @@ const (
 	recordIDIndex
 )
 
-type deleteRecord struct {
-	deleteRecord string
+type historyDeletionResult struct {
+	recordID string
+	err      error
 }
 
 type historyPage struct {
-	deleteRecord   string
+	deleteRecordID string
 	table          table.Model
-	records        []session.Record
-	subpage        historySubPage
+	state          historyState
 	selectedButton buttons
-	deletionError  string
+	historyBackup
 }
 
-func NewHistoryPage(records []session.Record, width int) historyPage {
-	return historyPage{
-		records:        records,
-		table:          newHistoryTable(records, width),
-		subpage:        mainHistoryPage,
-		selectedButton: escButton,
-	}
+func newHistoryPage(records []session.Record, width int, backup historyBackup) historyPage {
+	page := historyPage{historyBackup: backup}
+	page.setRecords(records, width)
+	return page
 }
 
-// updateHistory handles backups, deletion, and returning to the dashboard.
-// It forwards the remaining messages to historyPage.Update.
+func (h *historyPage) setRecords(records []session.Record, width int) {
+	h.table = newHistoryTable(records, width)
+	h.showTable()
+}
+
+func (h *historyPage) showTable() {
+	h.state = historyBrowsing
+	h.selectedButton = escButton
+	h.deleteRecordID = ""
+}
+
 func (m *model) updateHistory(msg tea.Msg) tea.Cmd {
+	h := &m.historyPage
 	switch msg := msg.(type) {
-	case deleteRecord:
-		if err := m.sessionStore.Delete(msg.deleteRecord); err != nil {
-			slog.Error("cant delete", "error", err, "delete record", msg.deleteRecord)
-			m.historyPage.deletionError = "cant delete, try later"
-			return nil
-		}
-		m.successMessage = "record has deleted"
-		m.screen = dashboardScreen
-		return tea.Batch(loadSessions(), clearSuccessMessageAfterDelay())
-	case tea.KeyPressMsg:
-		switch msg.String() {
-		case "b":
-			if m.historyPage.subpage != mainHistoryPage || m.backupStatus == backupPending {
-				return nil
-			}
-			m.backupStatus = backupPending
-			m.backupPath = ""
-			m.backupError = nil
-			return backupHistory(m.sessionStore)
-		case "d":
-			if m.backupStatus == backupPending {
-				return nil
-			}
-		case "esc":
-			if m.historyPage.subpage == mainHistoryPage {
-				m.screen = dashboardScreen
-				return nil
-			}
-		}
-	}
-
-	var cmd tea.Cmd
-	m.historyPage, cmd = m.historyPage.Update(msg)
-	return cmd
-}
-
-// Update handles table navigation, resizing, and the confirmation dialog.
-// Confirming deletion sends a deleteRecord message back to updateHistory.
-func (h historyPage) Update(msg tea.Msg) (historyPage, tea.Cmd) {
-	switch msg := msg.(type) {
+	case historyDeletionResult:
+		return m.applyHistoryDeletionResult(msg)
 	case tea.WindowSizeMsg:
-		columns, rows, width := historyTableData(h.records, msg.Width)
+		columns, rows, width := historyTableData(m.sessions, msg.Width)
 		h.table.SetWidth(width)
 		h.table.SetRows(rows)
 		h.table.SetColumns(columns)
-
-		return h, nil
 	case tea.KeyPressMsg:
+		if h.state == historyDeleting {
+			return nil
+		}
 		switch msg.String() {
-		case "esc":
-			if h.subpage == confirmHistoryPage {
-				h.subpage = mainHistoryPage
-			}
-			h.deletionError = ""
-			return h, nil
-		case "d":
-			if h.table.SelectedRow() == nil {
-				return h, nil
-			}
-
-			h.subpage = confirmHistoryPage
-			h.selectedButton = escButton
-
-			h.deleteRecord = h.table.SelectedRow()[recordIDIndex]
-
-			return h, nil
 		case "q":
-			return h, tea.Quit
-		case "right", "left":
-			if h.subpage != confirmHistoryPage {
-				return h, nil
-			}
-			if h.selectedButton == escButton {
-				h.selectedButton = deleteButton
+			return tea.Quit
+		case "esc":
+			if h.state == historyBrowsing {
+				m.screen = dashboardScreen
 			} else {
-				h.selectedButton = escButton
+				h.showTable()
 			}
-			return h, nil
-		case "enter":
-			if h.subpage != confirmHistoryPage {
-				return h, nil
-			}
-
-			if h.selectedButton == escButton {
-				h.subpage = mainHistoryPage
-				return h, nil
-			}
-
-			if h.table.SelectedRow() == nil {
-				return h, nil
-			}
-
-			return h, func() tea.Msg {
-				return deleteRecord{
-					deleteRecord: h.deleteRecord,
-				}
-			}
+			return nil
 		}
 
-		if h.subpage == confirmHistoryPage {
-			return h, nil
+		switch h.state {
+		case historyBrowsing:
+			return h.updateTable(msg, m.sessionStore)
+		case historyConfirmingDelete:
+			return h.updateDeleteConfirmation(msg, m.sessionStore)
+		case historyDeleteFailed:
+			return nil
 		}
+	}
+	return nil
+}
 
-		var cmd tea.Cmd
-		h.table, cmd = h.table.Update(msg)
-
-		return h, cmd
+func (h *historyPage) updateTable(key tea.KeyPressMsg, store *session.Store) tea.Cmd {
+	switch key.String() {
+	case "b":
+		return h.startBackup(store)
+	case "d":
+		row := h.table.SelectedRow()
+		if h.backupStatus == backupPending || row == nil {
+			return nil
+		}
+		h.deleteRecordID = row[recordIDIndex]
+		h.selectedButton = escButton
+		h.state = historyConfirmingDelete
+		return nil
 	}
 
-	return h, nil
+	var cmd tea.Cmd
+	h.table, cmd = h.table.Update(key)
+	return cmd
+}
+
+func (h *historyPage) updateDeleteConfirmation(key tea.KeyPressMsg, store *session.Store) tea.Cmd {
+	switch key.String() {
+	case "right", "left":
+		if h.selectedButton == escButton {
+			h.selectedButton = deleteButton
+		} else {
+			h.selectedButton = escButton
+		}
+	case "enter":
+		if h.selectedButton == escButton {
+			h.showTable()
+			return nil
+		}
+
+		h.state = historyDeleting
+		recordID := h.deleteRecordID
+		return func() tea.Msg {
+			return historyDeletionResult{recordID: recordID, err: store.Delete(recordID)}
+		}
+	}
+	return nil
+}
+
+func (m *model) applyHistoryDeletionResult(result historyDeletionResult) tea.Cmd {
+	h := &m.historyPage
+	if h.state != historyDeleting || result.recordID != h.deleteRecordID {
+		return nil
+	}
+	if result.err != nil {
+		slog.Error("delete history record", "error", result.err, "record ID", result.recordID)
+		h.state = historyDeleteFailed
+		return nil
+	}
+
+	h.showTable()
+	m.successMessage = "Session deleted"
+	m.screen = dashboardScreen
+	return tea.Batch(loadSessions(), clearSuccessMessageAfterDelay())
 }

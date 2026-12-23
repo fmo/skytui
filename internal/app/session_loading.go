@@ -41,6 +41,6 @@ func (m *model) reloadSessions(refreshHistory bool) {
 	m.thisMonth = session.ThisMonth(m.sessions)
 	m.allTime = session.AllTime(m.sessions)
 	if refreshHistory {
-		m.historyPage = NewHistoryPage(m.sessions, m.width)
+		m.historyPage.setRecords(m.sessions, m.width)
 	}
 }

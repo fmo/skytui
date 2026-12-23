@@ -59,9 +59,6 @@ type model struct {
 	statsPage            statsPage
 	durationEditor       durationEditor
 	historyPage          historyPage
-	backupStatus         backupStatus
-	backupPath           string
-	backupError          error
 }
 
 func New(
