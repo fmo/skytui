@@ -12,57 +12,24 @@ import (
 	"github.com/spf13/cobra"
 )
 
-func newRootCmd(
-	sessionStore *session.Store,
-	defaultFocusDuration,
-	shortBreakDuration time.Duration,
-	notificationsEnabled bool,
-	notifier notifier.Notifier,
-) *cobra.Command {
+func NewRootCommand(sessionStore *session.Store, defaultFocusDuration, shortBreakDuration time.Duration, notificationsEnabled bool, notifier notifier.Notifier) *cobra.Command {
+	var focusDuration time.Duration
+
 	rootCmd := &cobra.Command{
 		Use:     "skytui",
 		Short:   "Execute SkyTUI Dashboard",
 		Version: "v1.6.0",
-		RunE: func(cmd *cobra.Command, args []string) error {
-			focusDuration, err := cmd.Flags().GetDuration("duration")
-			if err != nil {
-				return err
-			}
-
+		RunE: func(*cobra.Command, []string) error {
 			if err := timer.ValidateDuration(focusDuration); err != nil {
 				return fmt.Errorf("%w: %v", err, focusDuration)
 			}
 
 			m := app.New(sessionStore, focusDuration, shortBreakDuration, notificationsEnabled, notifier)
-			p := tea.NewProgram(m)
-			if _, err := p.Run(); err != nil {
-				return err
-			}
-
-			return nil
+			_, err := tea.NewProgram(m).Run()
+			return err
 		},
 	}
 
-	rootCmd.Flags().Duration("duration", defaultFocusDuration, "pomodoro focus duration")
-
+	rootCmd.Flags().DurationVar(&focusDuration, "duration", defaultFocusDuration, "pomodoro focus duration")
 	return rootCmd
-}
-
-func Exec(
-	sessionStore *session.Store,
-	defaultFocusDuration,
-	shortBreakDuration time.Duration,
-	notificationsEnabled bool,
-	notifier notifier.Notifier,
-) error {
-	if err := newRootCmd(
-		sessionStore,
-		defaultFocusDuration,
-		shortBreakDuration,
-		notificationsEnabled,
-		notifier).Execute(); err != nil {
-		return err
-	}
-
-	return nil
 }

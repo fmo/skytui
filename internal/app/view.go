@@ -14,7 +14,7 @@ func (m model) View() tea.View {
 	case statsScreenMonthly:
 		return tea.NewView(m.statsPage.ViewMonthly(m.width))
 	case durationEditorScreen:
-		return tea.NewView(m.durationEditor.View(m.width))
+		return tea.NewView(m.durationEditorPage.View(m.width))
 	case historyScreen:
 		return tea.NewView(m.historyPage.View(m.sessions, m.width))
 	default:

@@ -29,39 +29,39 @@ const (
 )
 
 type model struct {
-	notifier             notifier.Notifier
-	progress             progress.Model
-	sessionStore         *session.Store
+	sessionStore *session.Store
+	notifier     notifier.Notifier
+
 	session              *timer.Session
-	notificationsEnabled bool
-	screen               screen
-	width, height        int
-	shortBreakDuration   time.Duration
 	focusDuration        time.Duration
-	successMessage       string
-	sessions             []session.Record
-	totals               session.Totals
-	statsPage            statsPage
-	durationEditor       durationEditor
-	historyPage          historyPage
+	shortBreakDuration   time.Duration
+	notificationsEnabled bool
+	progress             progress.Model
+
+	sessions []session.Record
+	totals   session.Totals
+
+	screen         screen
+	width, height  int
+	successMessage string
+
+	durationEditorPage durationEditorPage
+	historyPage        historyPage
+	statsPage          statsPage
 }
 
-func New(
-	sessionStore *session.Store,
-	focusDuration,
-	shortBreakDuration time.Duration,
-	notificationsEnabled bool,
-	notifier notifier.Notifier,
-) model {
+func New(sessionStore *session.Store, focusDuration, shortBreakDuration time.Duration, notificationsEnabled bool, notifier notifier.Notifier) model {
 	return model{
-		screen:               dashboardScreen,
+		sessionStore: sessionStore,
+		notifier:     notifier,
+
 		session:              timer.New(timer.Focus, focusDuration, time.Now()),
-		sessionStore:         sessionStore,
-		progress:             progress.New(progress.WithColors(layout.SessionColor(timer.Focus))),
 		focusDuration:        focusDuration,
 		shortBreakDuration:   shortBreakDuration,
 		notificationsEnabled: notificationsEnabled,
-		notifier:             notifier,
+		progress:             progress.New(progress.WithColors(layout.SessionColor(timer.Focus))),
+
+		screen: dashboardScreen,
 	}
 }
 

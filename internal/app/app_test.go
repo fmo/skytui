@@ -21,9 +21,9 @@ func completedSession(kind timer.Kind, duration time.Duration) *timer.Session {
 
 func TestConfirmationClearsWhileEditing(t *testing.T) {
 	m := model{
-		screen:         durationEditorScreen,
-		successMessage: "Saved",
-		durationEditor: newDurationEditor(time.Minute),
+		screen:             durationEditorScreen,
+		successMessage:     "Saved",
+		durationEditorPage: newDurationEditorPage(time.Minute),
 	}
 
 	updated, _ := m.Update(clearSuccessMsg{})
@@ -31,7 +31,7 @@ func TestConfirmationClearsWhileEditing(t *testing.T) {
 	if got.successMessage != "" {
 		t.Error("the expired confirmation is still visible")
 	}
-	if got.screen != durationEditorScreen || got.durationEditor.input.Value() != "1m0s" {
+	if got.screen != durationEditorScreen || got.durationEditorPage.input.Value() != "1m0s" {
 		t.Error("clearing the confirmation interrupted duration editing")
 	}
 }

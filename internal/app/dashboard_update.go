@@ -24,9 +24,9 @@ func (m *model) updateDashboard(msg tea.Msg) tea.Cmd {
 		}
 
 		m.screen = durationEditorScreen
-		m.durationEditor = newDurationEditor(m.focusDuration)
+		m.durationEditorPage = newDurationEditorPage(m.focusDuration)
 
-		return m.durationEditor.input.Focus()
+		return m.durationEditorPage.input.Focus()
 	case "n":
 		return m.startNextSession(time.Now())
 	case "q":

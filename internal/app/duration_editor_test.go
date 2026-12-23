@@ -22,7 +22,7 @@ func TestDurationEditorOpensWithCurrentFocusDuration(t *testing.T) {
 
 	got := updated.(model)
 
-	if got.durationEditor.input.Value() != m.focusDuration.String() {
+	if got.durationEditorPage.input.Value() != m.focusDuration.String() {
 		t.Fatalf("prefill did not work")
 	}
 
@@ -38,18 +38,18 @@ func TestSessionReloadWhileDurationEditorIsOpen(t *testing.T) {
 		t.Fatalf("save session: %v", err)
 	}
 	m := model{
-		screen:         durationEditorScreen,
-		durationEditor: newDurationEditor(10 * time.Minute),
-		sessionStore:   store,
+		screen:             durationEditorScreen,
+		durationEditorPage: newDurationEditorPage(10 * time.Minute),
+		sessionStore:       store,
 	}
-	m.durationEditor.input.SetValue("15m")
+	m.durationEditorPage.input.SetValue("15m")
 
 	updated, _ := m.Update(loadSessions()())
 	got := updated.(model)
 	if len(got.sessions) != 1 || got.totals.AllTime != duration {
 		t.Fatalf("got %d sessions totaling %v, want 1 session totaling %v", len(got.sessions), got.totals.AllTime, duration)
 	}
-	if got.screen != durationEditorScreen || got.durationEditor.input.Value() != "15m" {
+	if got.screen != durationEditorScreen || got.durationEditorPage.input.Value() != "15m" {
 		t.Fatal("reloading sessions should preserve the duration editor and its input")
 	}
 }
@@ -160,8 +160,8 @@ func TestDurationEditorAcceptsInput(t *testing.T) {
 
 	got = updated.(model)
 
-	if got.durationEditor.input.Value() != "1h0m0sx" {
-		t.Fatalf("Got: %s, Expected: 1h0m0sx", got.durationEditor.input.Value())
+	if got.durationEditorPage.input.Value() != "1h0m0sx" {
+		t.Fatalf("Got: %s, Expected: 1h0m0sx", got.durationEditorPage.input.Value())
 	}
 }
 
@@ -267,8 +267,8 @@ func TestDurationEditorRejectsInvalidDuration(t *testing.T) {
 
 	got = updated.(model)
 
-	if got.durationEditor.err == nil {
-		t.Fatalf("error expected: %v", got.durationEditor.err)
+	if got.durationEditorPage.err == nil {
+		t.Fatalf("error expected: %v", got.durationEditorPage.err)
 	}
 
 	if got.screen != durationEditorScreen {
@@ -279,7 +279,7 @@ func TestDurationEditorRejectsInvalidDuration(t *testing.T) {
 		t.Fatalf("focus duration should not change")
 	}
 
-	if !strings.Contains(got.View().Content, got.durationEditor.err.Error()) {
+	if !strings.Contains(got.View().Content, got.durationEditorPage.err.Error()) {
 		t.Fatalf("error should be in the result")
 	}
 }
@@ -306,7 +306,7 @@ func TestDurationEditorRejectsUnsupportedDurations(t *testing.T) {
 			updated, _ := m.Update(tea.KeyPressMsg{Code: 'd'})
 			got := updated.(model)
 
-			got.durationEditor.input.Reset()
+			got.durationEditorPage.input.Reset()
 
 			updated, _ = got.Update(tea.KeyPressMsg{Text: tt.duration})
 
@@ -316,7 +316,7 @@ func TestDurationEditorRejectsUnsupportedDurations(t *testing.T) {
 
 			got = updated.(model)
 
-			if got.durationEditor.err == nil || !strings.Contains(got.View().Content, got.durationEditor.err.Error()) {
+			if got.durationEditorPage.err == nil || !strings.Contains(got.View().Content, got.durationEditorPage.err.Error()) {
 				t.Fatalf("error expected")
 			}
 		})

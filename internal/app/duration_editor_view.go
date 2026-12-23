@@ -8,7 +8,7 @@ import (
 	"github.com/fmo/skytui/internal/timer"
 )
 
-func (d durationEditor) View(terminalWidth int) string {
+func (d durationEditorPage) View(terminalWidth int) string {
 	panelWidth := layout.PanelWidth(terminalWidth)
 
 	rows := []string{
