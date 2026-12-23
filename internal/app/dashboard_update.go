@@ -34,7 +34,7 @@ func (m *model) updateDashboard(msg tea.Msg) tea.Cmd {
 		return tea.Quit
 	case "s":
 		m.statsPage = newStatsPage(m.sessions, time.Now())
-		m.screen = statsScreenWeekly
+		m.screen = statsWeeklyScreen
 		return nil
 	case "r":
 		m.session.Reset(time.Now())

@@ -9,9 +9,9 @@ var errorColor = lipgloss.Color("#D96C75")
 
 func (m model) View() tea.View {
 	switch m.screen {
-	case statsScreenWeekly:
+	case statsWeeklyScreen:
 		return tea.NewView(m.statsPage.ViewWeekly(m.width))
-	case statsScreenMonthly:
+	case statsMonthlyScreen:
 		return tea.NewView(m.statsPage.ViewMonthly(m.width))
 	case durationEditorScreen:
 		return tea.NewView(m.durationEditorPage.View(m.width))

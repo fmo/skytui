@@ -15,8 +15,8 @@ type screen int
 
 const (
 	dashboardScreen screen = iota
-	statsScreenWeekly
-	statsScreenMonthly
+	statsWeeklyScreen
+	statsMonthlyScreen
 	durationEditorScreen
 	historyScreen
 )

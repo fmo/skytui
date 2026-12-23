@@ -30,9 +30,9 @@ func (m *model) updateStats(msg tea.Msg) tea.Cmd {
 	case "esc":
 		m.screen = dashboardScreen
 	case "m":
-		m.screen = statsScreenMonthly
+		m.screen = statsMonthlyScreen
 	case "w":
-		m.screen = statsScreenWeekly
+		m.screen = statsWeeklyScreen
 	case "q":
 		slog.Info("closing the application")
 		return tea.Quit

@@ -42,7 +42,7 @@ func (m *model) updateScreen(msg tea.Msg) tea.Cmd {
 	switch m.screen {
 	case dashboardScreen:
 		return m.updateDashboard(msg)
-	case statsScreenWeekly, statsScreenMonthly:
+	case statsWeeklyScreen, statsMonthlyScreen:
 		return m.updateStats(msg)
 	case durationEditorScreen:
 		return m.updateDurationEditor(msg)

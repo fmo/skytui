@@ -79,7 +79,7 @@ func TestStatsScreenShowsSessionsAndNavigates(t *testing.T) {
 
 	updated, _ := m.Update(tea.KeyPressMsg{Text: "s", Code: 's'})
 	got := updated.(model)
-	if got.screen != statsScreenWeekly {
+	if got.screen != statsWeeklyScreen {
 		t.Fatal("stats control should open the statistics screen")
 	}
 	if got.statsPage.weeks[0].Sessions != 1 || got.statsPage.weeks[0].FocusTime != 25*time.Minute {
@@ -91,7 +91,7 @@ func TestStatsScreenShowsSessionsAndNavigates(t *testing.T) {
 
 	updated, _ = got.Update(tea.KeyPressMsg{Text: "m", Code: 'm'})
 	got = updated.(model)
-	if got.screen != statsScreenMonthly {
+	if got.screen != statsMonthlyScreen {
 		t.Fatal("monthly control should show monthly statistics")
 	}
 	if !strings.Contains(got.View().Content, "Monthly Focus Statistics") {
@@ -110,7 +110,7 @@ func TestStatsScreenShowsSessionsAndNavigates(t *testing.T) {
 	got = updated.(model)
 	updated, _ = got.Update(tea.KeyPressMsg{Text: "w", Code: 'w'})
 	got = updated.(model)
-	if got.screen != statsScreenWeekly {
+	if got.screen != statsWeeklyScreen {
 		t.Fatal("weekly control should show weekly statistics")
 	}
 	if !strings.Contains(got.View().Content, "Weekly Focus Statistics") {
@@ -126,7 +126,7 @@ func TestStatsScreenShowsSessionsAndNavigates(t *testing.T) {
 	updated, _ = got.Update(tea.KeyPressMsg{Text: "s", Code: 's'})
 	got = updated.(model)
 	updated, cmd := got.Update(tea.KeyPressMsg{Text: "q", Code: 'q'})
-	if updated.(model).screen != statsScreenWeekly {
+	if updated.(model).screen != statsWeeklyScreen {
 		t.Fatal("quit should not change screens")
 	}
 	if cmd == nil {
@@ -138,7 +138,7 @@ func TestStatsScreenShowsSessionsAndNavigates(t *testing.T) {
 }
 
 func TestTimerContinuesWhileStatsScreenIsOpen(t *testing.T) {
-	for _, screen := range []screen{statsScreenWeekly, statsScreenMonthly} {
+	for _, screen := range []screen{statsWeeklyScreen, statsMonthlyScreen} {
 		t.Run(fmt.Sprintf("screen_%d", screen), func(t *testing.T) {
 			now := time.Now()
 			m := model{
