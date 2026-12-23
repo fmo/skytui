@@ -37,13 +37,11 @@ func TestFormatDuration(t *testing.T) {
 
 func TestTopContentFormatsDurations(t *testing.T) {
 	content := topContent(
-		"SkyTUI",
 		25*time.Minute,
 		time.Minute+5*time.Second,
 		progress.New(progress.WithDefaultBlend()),
 		timer.Focus,
 	) + "\n" + statsContent(
-		"All Projects",
 		4*time.Hour+10*time.Minute,
 		time.Minute+5*time.Second,
 		0,
@@ -51,7 +49,6 @@ func TestTopContentFormatsDurations(t *testing.T) {
 	)
 
 	want := []string{
-		"Project       : SkyTUI",
 		"Focus Session",
 		"23m 55s / 25m",
 		"Remaining     : 1m 05s",

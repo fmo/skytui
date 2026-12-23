@@ -42,7 +42,7 @@ func TestHistoryTableResize(t *testing.T) {
 		}
 		for i, row := range rows {
 			want := records[len(records)-1-i].RecordID.String()
-			if len(row) != 4 || row[recordIDIndex] != want {
+			if len(row) != 3 || row[recordIDIndex] != want {
 				t.Errorf("terminal width %d: row %d should show session %s, got %v", tt.terminalWidth, i, want, row)
 			}
 		}

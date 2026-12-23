@@ -10,14 +10,13 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 	"github.com/fmo/skytui/internal/app/layout"
-	"github.com/fmo/skytui/internal/project"
 	"github.com/fmo/skytui/internal/session"
 	"github.com/fmo/skytui/internal/timer"
 )
 
 func TestSessionLabelsUseSummaryStyle(t *testing.T) {
-	focus := topContent("SkyTUI", 25*time.Minute, 20*time.Minute, progress.New(), timer.Focus)
-	shortBreak := topContent("", 5*time.Minute, 4*time.Minute, progress.New(), timer.ShortBreak)
+	focus := topContent(25*time.Minute, 20*time.Minute, progress.New(), timer.Focus)
+	shortBreak := topContent(5*time.Minute, 4*time.Minute, progress.New(), timer.ShortBreak)
 
 	focusLabel := fmt.Sprintf("%-*s", summaryLabelWidth, "Focus Session")
 	breakLabel := fmt.Sprintf("%-*s", summaryLabelWidth, "Short Break")
@@ -38,10 +37,7 @@ func TestSessionAccentsUseDistinctColors(t *testing.T) {
 }
 
 func TestSessionProgressUsesItsAccentColor(t *testing.T) {
-	m, err := New(&session.Store{}, nil, nil, 25*time.Minute, 5*time.Minute, true, &fakeNotifier{})
-	if err != nil {
-		t.Fatalf("initialize app: %v", err)
-	}
+	m := New(&session.Store{}, 25*time.Minute, 5*time.Minute, true, &fakeNotifier{})
 	fr, fg, fb, fa := m.progress.FullColor.RGBA()
 	wantR, wantG, wantB, wantA := layout.SessionColor(timer.Focus).RGBA()
 	if fr != wantR || fg != wantG || fb != wantB || fa != wantA {
@@ -63,9 +59,9 @@ func TestFooterControls(t *testing.T) {
 		status timer.Status
 		want   string
 	}{
-		{name: "running", status: timer.Running, want: "[q] Quit   [Space] Pause   [r] Reset   [f] Filter   [s] Stats"},
-		{name: "paused", status: timer.Paused, want: "[q] Quit   [Space] Resume   [r] Reset   [f] Filter   [s] Stats"},
-		{name: "completed", status: timer.Completed, want: "[q] Quit   [n] Next   [f] Filter   [s] Stats   [p] Project   [d] Duration"},
+		{name: "running", status: timer.Running, want: "[q] Quit   [Space] Pause   [r] Reset   [s] Stats   [h] History"},
+		{name: "paused", status: timer.Paused, want: "[q] Quit   [Space] Resume   [r] Reset   [s] Stats   [h] History"},
+		{name: "completed", status: timer.Completed, want: "[q] Quit   [n] Next   [s] Stats   [d] Duration   [h] History"},
 	}
 
 	for _, tt := range tests {
@@ -92,10 +88,6 @@ func TestCompletedFooterWrapsWithinNarrowWidth(t *testing.T) {
 		}
 	}
 
-	if !strings.Contains(content, "[p] Project") {
-		t.Fatalf("project is not there")
-	}
-
 	if !strings.Contains(content, "[d] Duration") {
 		t.Fatalf("duration is not there")
 	}
@@ -115,20 +107,18 @@ func TestDashboardRendering(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			now := time.Date(2026, time.August, 19, 12, 0, 0, 0, time.Local)
 			m := model{
-				session:       timer.New(timer.Focus, 25*time.Minute, now),
-				activeProject: project.Project{Name: "SkyTUI"},
-				projects:      []project.Project{{ID: "project-1", Name: "SkyTUI"}},
-				progress:      progress.New(progress.WithDefaultBlend()),
-				todaysTotal:   90 * time.Minute,
-				thisWeek:      4*time.Hour + 10*time.Minute,
-				thisMonth:     12 * time.Hour,
-				allTime:       24*time.Hour + 30*time.Minute,
+				session:     timer.New(timer.Focus, 25*time.Minute, now),
+				progress:    progress.New(progress.WithDefaultBlend()),
+				todaysTotal: 90 * time.Minute,
+				thisWeek:    4*time.Hour + 10*time.Minute,
+				thisMonth:   12 * time.Hour,
+				allTime:     24*time.Hour + 30*time.Minute,
 				sessions: []session.Record{
-					{CompletedAt: now.AddDate(0, 0, -4), Duration: time.Minute, ProjectID: "project-1"},
-					{CompletedAt: now.AddDate(0, 0, -3), Duration: 2 * time.Minute, ProjectID: "project-1"},
-					{CompletedAt: now.AddDate(0, 0, -2), Duration: 3 * time.Minute, ProjectID: "project-1"},
-					{CompletedAt: now.AddDate(0, 0, -1), Duration: 4 * time.Minute, ProjectID: "project-1"},
-					{CompletedAt: now, Duration: 5 * time.Minute, ProjectID: "project-1"},
+					{CompletedAt: now.AddDate(0, 0, -4), Duration: time.Minute},
+					{CompletedAt: now.AddDate(0, 0, -3), Duration: 2 * time.Minute},
+					{CompletedAt: now.AddDate(0, 0, -2), Duration: 3 * time.Minute},
+					{CompletedAt: now.AddDate(0, 0, -1), Duration: 4 * time.Minute},
+					{CompletedAt: now, Duration: 5 * time.Minute},
 				},
 			}
 
@@ -138,19 +128,15 @@ func TestDashboardRendering(t *testing.T) {
 			want := []string{
 				"SkyTUI Pomodoro",
 				"┌─",
-				"Project       : SkyTUI",
 				"Focus Session",
 				"0s / 25m",
 				"Remaining     : 25m",
-				"All Projects",
 				"Today's       : 1h 30m",
 				"Total         : 24h 30m",
 				"Wed Aug 19  5m",
-				"SkyTUI",
 				"[q] Quit",
 				"[Space] Pause",
 				"[r] Reset",
-				"[f] Filter",
 				"[s] Stats",
 			}
 			for _, value := range want {

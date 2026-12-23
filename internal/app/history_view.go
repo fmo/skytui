@@ -66,7 +66,7 @@ func (h historyPage) View(records []session.Record, terminalWidth int) string {
 			}
 		}
 		if record != nil {
-			recordDetails := fmt.Sprintf("created at: %v\nduration: %v\nproject: %v", record.CompletedAt.String(), record.Duration.String(), record.ProjectID)
+			recordDetails := fmt.Sprintf("created at: %v\nduration: %v", record.CompletedAt.String(), record.Duration.String())
 			rows = append(rows, "do you want to delete the record \n\n"+recordDetails)
 			rows = append(rows, buttonSet)
 		} else {
@@ -122,8 +122,7 @@ func historyTableData(records []session.Record, terminalWidth int) ([]table.Colu
 		columns := []table.Column{
 			{Title: "Created At", Width: 15},
 			{Title: "Duration", Width: 10},
-			{Title: "Project ID", Width: 10},
-			{Title: "Record ID", Width: 10},
+			{Title: "Record ID", Width: 22},
 		}
 		return columns, historyTableRows(records, "2006 02 Jan"), fullWidth
 	}
@@ -131,13 +130,12 @@ func historyTableData(records []session.Record, terminalWidth int) ([]table.Colu
 	columns := []table.Column{
 		{Title: "Cre.", Width: 8},
 		{Title: "Dur.", Width: 8},
-		{Title: "Pro.", Width: 5},
-		{Title: "RID", Width: 8},
+		{Title: "Record ID", Width: 15},
 	}
 	width := narrowWidth
 	if contentWidth >= mediumWidth {
 		columns[createdAtIndex].Width = 10
-		columns[projectIDIndex].Width = 8
+		columns[recordIDIndex].Width = 18
 		width = mediumWidth
 	}
 	return columns, historyTableRows(records, "02/Jan"), width
@@ -149,7 +147,6 @@ func historyTableRows(records []session.Record, dateFormat string) []table.Row {
 		rows = append(rows, table.Row{
 			record.CompletedAt.Format(dateFormat),
 			formatDuration(record.Duration),
-			record.ProjectID,
 			record.RecordID.String(),
 		})
 	}

@@ -6,22 +6,10 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/fmo/skytui/internal/app/layout"
-	"github.com/fmo/skytui/internal/project"
 	"github.com/fmo/skytui/internal/timer"
 )
 
 type tickMsg struct{}
-
-func (m *model) startFocusSession(selected project.Project, now time.Time) tea.Cmd {
-	m.activeProject = selected
-	m.sessionProjectID = selected.ID
-	m.session = timer.New(timer.Focus, m.focusDuration, now)
-	m.progress.FullColor = layout.SessionColor(timer.Focus)
-	m.screen = dashboardScreen
-	slog.Info("countdown starts", "session duration", m.session.Duration().String(), "project", selected.Name)
-
-	return tea.Batch(m.progress.SetPercent(0), tickTime(), loadSessions())
-}
 
 func (m *model) startNextSession(now time.Time) tea.Cmd {
 	next := m.session.Next(m.focusDuration, m.shortBreakDuration, now)
@@ -30,11 +18,6 @@ func (m *model) startNextSession(now time.Time) tea.Cmd {
 	}
 
 	m.session = next
-	if next.Kind() == timer.Focus {
-		m.sessionProjectID = m.activeProject.ID
-	} else {
-		m.sessionProjectID = ""
-	}
 	m.progress.FullColor = layout.SessionColor(next.Kind())
 	return tea.Batch(m.progress.SetPercent(0), tickTime())
 }
@@ -60,7 +43,7 @@ func (m *model) updateTimer() tea.Cmd {
 		slog.Info("countdown ends")
 		cmd := m.progress.SetPercent(1)
 		if m.session.Kind() == timer.Focus {
-			if err := m.sessionStore.Append(time.Now(), m.session.Duration(), m.sessionProjectID); err != nil {
+			if err := m.sessionStore.Append(time.Now(), m.session.Duration(), "Unassigned"); err != nil {
 				slog.Error("cant append the session", "err", err)
 			}
 		}

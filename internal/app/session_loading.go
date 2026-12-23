@@ -22,9 +22,8 @@ func (m *model) reloadSessions() {
 		slog.Error("cant load sessions", "err", err)
 	}
 
-	m.sessions = session.FilterRecords(records, m.projectFilter)
-	filterLabel := projectFilterLabel(m.projectFilter, m.projects)
-	m.statsPage = newStatsPage(filterLabel, m.sessions, time.Now())
+	m.sessions = records
+	m.statsPage = newStatsPage(m.sessions, time.Now())
 	m.todaysTotal = session.TodaysTotal(m.sessions)
 	m.thisWeek = session.ThisWeek(m.sessions)
 	m.thisMonth = session.ThisMonth(m.sessions)

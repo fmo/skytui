@@ -20,7 +20,6 @@ const (
 const (
 	createdAtIndex int = iota
 	durationIndex
-	projectIDIndex
 	recordIDIndex
 )
 

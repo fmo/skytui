@@ -27,24 +27,13 @@ func (m *model) updateDashboard(msg tea.Msg) tea.Cmd {
 		m.durationEditor = newDurationEditor(m.focusDuration)
 
 		return m.durationEditor.input.Focus()
-	case "f":
-		m.projectFilterPicker = newProjectFilterPicker(m.projects, m.projectFilter, m.screen)
-		m.screen = projectFilterScreen
-		return nil
 	case "n":
 		return m.startNextSession(time.Now())
-	case "p":
-		if m.session.Status() != timer.Completed {
-			return nil
-		}
-
-		m.screen = projectScreen
 	case "q":
 		slog.Info("closing the application")
 		return tea.Quit
 	case "s":
-		filterLabel := projectFilterLabel(m.projectFilter, m.projects)
-		m.statsPage = newStatsPage(filterLabel, m.sessions, time.Now())
+		m.statsPage = newStatsPage(m.sessions, time.Now())
 		m.screen = statsScreenWeekly
 		return nil
 	case "r":

@@ -42,10 +42,6 @@ func (m *model) updateScreen(msg tea.Msg) tea.Cmd {
 	switch m.screen {
 	case dashboardScreen:
 		return m.updateDashboard(msg)
-	case projectScreen:
-		return m.updateProjectScreen(msg)
-	case projectFilterScreen:
-		return m.updateProjectFilter(msg)
 	case statsScreenWeekly, statsScreenMonthly:
 		return m.updateStats(msg)
 	case durationEditorScreen:

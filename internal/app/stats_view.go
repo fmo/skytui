@@ -19,16 +19,14 @@ func (s statsPage) ViewWeekly(terminalWidth int) string {
 	rows := []string{
 		lipgloss.NewStyle().Bold(true).Render(layout.Truncate("Weekly Focus Statistics", contentWidth)),
 		"",
-		statsFilterLabel(s.filterLabel, contentWidth),
-		"",
 	}
 
 	model := weeklyStatsTable(s.weeks, contentWidth)
 
 	rows = append(rows, model.View())
-	footerNavigation := "[Esc] Back   [f] Filter   [m] Monthly   [q] Quit"
+	footerNavigation := "[Esc] Back   [m] Monthly   [q] Quit"
 	if lipgloss.Width(footerNavigation) > contentWidth {
-		footerNavigation = "[Esc] [f] Filter [m] [q]"
+		footerNavigation = "[Esc] [m] Monthly [q]"
 	}
 
 	rows = append(rows, "", lipgloss.NewStyle().Foreground(layout.MutedColor()).Render(layout.Truncate(footerNavigation, contentWidth)))
@@ -48,13 +46,11 @@ func (s statsPage) ViewMonthly(terminalWidth int) string {
 	rows := []string{
 		lipgloss.NewStyle().Bold(true).Render(layout.Truncate("Monthly Focus Statistics", contentWidth)),
 		"",
-		statsFilterLabel(s.filterLabel, contentWidth),
-		"",
 	}
 	rows = append(rows, monthlyStatsTable(s.months, contentWidth).View())
-	footerNavigation := "[Esc] Back   [f] Filter   [w] Weekly   [q] Quit"
+	footerNavigation := "[Esc] Back   [w] Weekly   [q] Quit"
 	if lipgloss.Width(footerNavigation) > contentWidth {
-		footerNavigation = "[Esc] [f] Filter [w] [q]"
+		footerNavigation = "[Esc] [w] Weekly [q]"
 	}
 	rows = append(rows, "", lipgloss.NewStyle().Foreground(layout.MutedColor()).Render(layout.Truncate(footerNavigation, contentWidth)))
 
@@ -64,14 +60,6 @@ func (s statsPage) ViewMonthly(terminalWidth int) string {
 	}
 
 	return view
-}
-
-func statsFilterLabel(name string, availableWidth int) string {
-	if name == "" {
-		name = "Unknown filter"
-	}
-	const prefix = "Filter: "
-	return layout.Truncate(prefix+name, availableWidth)
 }
 
 func monthlyStatsTable(months []stats.Month, availableWidth int) table.Model {

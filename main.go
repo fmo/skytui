@@ -10,7 +10,6 @@ import (
 	"github.com/fmo/skytui/internal/apppaths"
 	"github.com/fmo/skytui/internal/config"
 	"github.com/fmo/skytui/internal/notifier"
-	"github.com/fmo/skytui/internal/project"
 	"github.com/fmo/skytui/internal/session"
 )
 
@@ -41,7 +40,7 @@ func main() {
 
 	slog.SetDefault(logger)
 
-	for _, filePath := range []string{paths.ConfigFile, paths.ProjectsFile, paths.SessionsFile} {
+	for _, filePath := range []string{paths.ConfigFile, paths.SessionsFile} {
 		if err := os.MkdirAll(filepath.Dir(filePath), 0o700); err != nil {
 			logger.Error("cant create application directory", "path", filepath.Dir(filePath), "err", err)
 			os.Exit(1)
@@ -67,11 +66,8 @@ func main() {
 	}
 	notificationsEnabled := cfg.LoadNotificationsEnabled()
 
-	projectStore := project.NewStore(paths.ProjectsFile)
-
-	// history store
 	sessionStore := session.NewStore(paths.SessionsFile)
-	if err := cmd.Exec(sessionStore, projectStore, cfg, defaultFocusDuration, shortBreakDuration, notificationsEnabled, notifier.New()); err != nil {
+	if err := cmd.Exec(sessionStore, defaultFocusDuration, shortBreakDuration, notificationsEnabled, notifier.New()); err != nil {
 		logFile.Close()
 		log.Fatalf("cant run the command: %v", err)
 	}

@@ -107,14 +107,8 @@ func TestCompletionNotificationFailureIsLogged(t *testing.T) {
 
 func notificationTestModel(t *testing.T, kind timer.Kind, enabled bool, notifier *fakeNotifier) model {
 	t.Helper()
-	projectID := ""
-	if kind == timer.Focus {
-		projectID = "project-1"
-	}
-
 	return model{
 		session:              timer.New(kind, time.Second, time.Now().Add(-2*time.Second)),
-		sessionProjectID:     projectID,
 		progress:             progress.New(progress.WithDefaultBlend()),
 		sessionStore:         session.NewStore(filepath.Join(t.TempDir(), "sessions.csv")),
 		notifier:             notifier,

@@ -6,9 +6,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/fmo/skytui/internal/app"
-	"github.com/fmo/skytui/internal/config"
 	"github.com/fmo/skytui/internal/notifier"
-	"github.com/fmo/skytui/internal/project"
 	"github.com/fmo/skytui/internal/session"
 	"github.com/fmo/skytui/internal/timer"
 	"github.com/spf13/cobra"
@@ -16,8 +14,6 @@ import (
 
 func newRootCmd(
 	sessionStore *session.Store,
-	projectStore *project.Store,
-	settings *config.Config,
 	defaultFocusDuration,
 	shortBreakDuration time.Duration,
 	notificationsEnabled bool,
@@ -37,10 +33,7 @@ func newRootCmd(
 				return fmt.Errorf("%w: %v", err, focusDuration)
 			}
 
-			m, err := app.New(sessionStore, projectStore, settings, focusDuration, shortBreakDuration, notificationsEnabled, notifier)
-			if err != nil {
-				return fmt.Errorf("load projects: %w", err)
-			}
+			m := app.New(sessionStore, focusDuration, shortBreakDuration, notificationsEnabled, notifier)
 			p := tea.NewProgram(m)
 			if _, err := p.Run(); err != nil {
 				return err
@@ -57,8 +50,6 @@ func newRootCmd(
 
 func Exec(
 	sessionStore *session.Store,
-	projectStore *project.Store,
-	settings *config.Config,
 	defaultFocusDuration,
 	shortBreakDuration time.Duration,
 	notificationsEnabled bool,
@@ -66,8 +57,6 @@ func Exec(
 ) error {
 	if err := newRootCmd(
 		sessionStore,
-		projectStore,
-		settings,
 		defaultFocusDuration,
 		shortBreakDuration,
 		notificationsEnabled,

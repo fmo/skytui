@@ -11,7 +11,6 @@ import (
 	"charm.land/bubbles/v2/table"
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
-	"github.com/fmo/skytui/internal/project"
 	"github.com/fmo/skytui/internal/session"
 	"github.com/fmo/skytui/internal/stats"
 	"github.com/fmo/skytui/internal/timer"
@@ -20,8 +19,7 @@ import (
 func TestStatsPageViewsFitTerminal(t *testing.T) {
 	now := time.Date(2026, time.January, 1, 12, 0, 0, 0, time.UTC)
 	page := newStatsPage(
-		"SkyTUI",
-		[]session.Record{{CompletedAt: now, Duration: 25 * time.Minute, ProjectID: "active"}},
+		[]session.Record{{CompletedAt: now, Duration: 25 * time.Minute}},
 		now,
 	)
 
@@ -34,12 +32,12 @@ func TestStatsPageViewsFitTerminal(t *testing.T) {
 		{
 			name:     "weekly",
 			render:   page.ViewWeekly,
-			expected: []string{"Weekly Focus Statistics", "Filter: SkyTUI", "2026-W01", "25m", "[m]", "[f] Filter", "[q]", "[Esc]"},
+			expected: []string{"Weekly Focus Statistics", "2026-W01", "25m", "[m]", "[q]", "[Esc]"},
 		},
 		{
 			name:       "monthly",
 			render:     page.ViewMonthly,
-			expected:   []string{"Monthly Focus Statistics", "Filter: SkyTUI", "2026-Jan", "25m", "[w]", "[f] Filter", "[q]", "[Esc]"},
+			expected:   []string{"Monthly Focus Statistics", "2026-Jan", "25m", "[w]", "[q]", "[Esc]"},
 			unexpected: []string{"25m0s"},
 		},
 	}
@@ -68,17 +66,14 @@ func TestStatsPageViewsFitTerminal(t *testing.T) {
 	}
 }
 
-func TestStatsScreenUsesSharedFilterAndNavigates(t *testing.T) {
+func TestStatsScreenShowsSessionsAndNavigates(t *testing.T) {
 	now := time.Now()
 	m := model{
-		screen:        dashboardScreen,
-		session:       timer.New(timer.Focus, time.Minute, now),
-		activeProject: project.Project{ID: "active", Name: "SkyTUI"},
-		projects:      []project.Project{{ID: "other", Name: "Other"}},
-		projectFilter: session.Filter{Mode: session.OneProject, ProjectID: "other"},
-		progress:      progress.New(progress.WithDefaultBlend()),
+		screen:   dashboardScreen,
+		session:  timer.New(timer.Focus, time.Minute, now),
+		progress: progress.New(progress.WithDefaultBlend()),
 		sessions: []session.Record{
-			{CompletedAt: now, Duration: 25 * time.Minute, ProjectID: "other"},
+			{CompletedAt: now, Duration: 25 * time.Minute},
 		},
 	}
 
@@ -88,16 +83,10 @@ func TestStatsScreenUsesSharedFilterAndNavigates(t *testing.T) {
 		t.Fatal("stats control should open the statistics screen")
 	}
 	if got.statsPage.weeks[0].Sessions != 1 || got.statsPage.weeks[0].FocusTime != 25*time.Minute {
-		t.Fatalf("statistics do not contain only the selected filter: %#v", got.statsPage.weeks[0])
+		t.Fatalf("unexpected weekly statistics: %#v", got.statsPage.weeks[0])
 	}
 	if got.statsPage.months[0].Sessions != 1 || got.statsPage.months[0].FocusTime != 25*time.Minute {
-		t.Fatalf("monthly statistics do not contain only the selected filter: %#v", got.statsPage.months[0])
-	}
-	if !strings.Contains(got.statsPage.ViewWeekly(50), "Filter: Other") {
-		t.Fatalf("statistics should contain Filter label")
-	}
-	if got.activeProject.ID != "active" {
-		t.Fatalf("filtered project label should not change the active project")
+		t.Fatalf("unexpected monthly statistics: %#v", got.statsPage.months[0])
 	}
 
 	updated, _ = got.Update(tea.KeyPressMsg{Text: "m", Code: 'm'})

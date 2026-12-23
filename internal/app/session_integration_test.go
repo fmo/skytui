@@ -3,80 +3,55 @@ package app
 import (
 	"path/filepath"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/fmo/skytui/internal/config"
-	"github.com/fmo/skytui/internal/project"
 	"github.com/fmo/skytui/internal/session"
 	"github.com/fmo/skytui/internal/timer"
 )
 
-func TestProjectFocusFilterAndSessionCycleWorkflow(t *testing.T) {
-	dir := t.TempDir()
-	projectStore := project.NewStore(filepath.Join(dir, "projects.csv"))
-	selected, err := projectStore.Create("SkyTUI")
-	if err != nil {
-		t.Fatalf("create selected project: %v", err)
-	}
-	other, err := projectStore.Create("Outreach")
-	if err != nil {
-		t.Fatalf("create other project: %v", err)
-	}
-	settings, err := config.New(dir)
-	if err != nil {
-		t.Fatalf("create config: %v", err)
-	}
-	historyStore := session.NewStore(filepath.Join(dir, "sessions.csv"))
-
-	m, err := New(historyStore, projectStore, settings, time.Second, time.Second, true, &fakeNotifier{})
-	if err != nil {
-		t.Fatalf("initialize app: %v", err)
-	}
-	updated, _ := m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
-	got := updated.(model)
-	if got.activeProject != selected || got.sessionProjectID != selected.ID {
-		t.Fatal("project selection did not assign the focus session")
+func TestSessionCycle(t *testing.T) {
+	store := session.NewStore(filepath.Join(t.TempDir(), "sessions.csv"))
+	if err := store.Append(time.Now(), 25*time.Minute, "project-1"); err != nil {
+		t.Fatalf("save previous session: %v", err)
 	}
 
-	got.session = timer.New(timer.Focus, time.Second, time.Now().Add(-2*time.Second))
-	updated, _ = got.Update(tickMsg{})
-	got = updated.(model)
-	updated, _ = got.Update(loadSessionsMsg{})
-	got = updated.(model)
-	if len(got.sessions) != 1 || got.sessions[0].ProjectID != selected.ID {
-		t.Fatal("completed focus session was not stored for the selected project")
-	}
+	synctest.Test(t, func(t *testing.T) {
+		m := New(store, 2*time.Second, time.Second, false, nil)
+		if m.screen != dashboardScreen || m.session.Kind() != timer.Focus || m.session.Status() != timer.Running {
+			t.Fatal("the dashboard should open with a running focus session")
+		}
 
-	got.projectFilter = session.Filter{Mode: session.OneProject, ProjectID: other.ID}
-	updated, _ = got.Update(loadSessionsMsg{})
-	got = updated.(model)
-	if len(got.sessions) != 0 || got.allTime != 0 {
-		t.Fatal("project filter did not exclude the selected project's session")
-	}
-	if got.activeProject != selected || got.sessionProjectID != selected.ID {
-		t.Fatal("project filter changed the active project")
-	}
+		// Run the initial history load and first tick on the test clock.
+		for _, msg := range runTestCommands(m.Init()) {
+			updated, _ := m.Update(msg)
+			m = updated.(model)
+		}
+		if m.allTime != 25*time.Minute || m.session.Remaining() != time.Second {
+			t.Fatal("startup should load previous sessions and start the countdown")
+		}
 
-	updated, _ = got.Update(tea.KeyPressMsg{Text: "n", Code: 'n'})
-	got = updated.(model)
-	if got.session.Kind() != timer.ShortBreak || got.sessionProjectID != "" {
-		t.Fatal("completed focus session did not advance to an unassigned short break")
-	}
+		time.Sleep(time.Second)
+		updated, _ := m.Update(tickMsg{})
+		updated, _ = updated.Update(tea.KeyPressMsg{Code: 'n'})
+		if updated.(model).session.Kind() != timer.ShortBreak {
+			t.Fatal("a completed focus session should advance to a break")
+		}
 
-	got.session = timer.New(timer.ShortBreak, time.Second, time.Now().Add(-2*time.Second))
-	updated, _ = got.Update(tickMsg{})
-	got = updated.(model)
-	updated, _ = got.Update(tea.KeyPressMsg{Text: "n", Code: 'n'})
-	got = updated.(model)
-	if got.session.Kind() != timer.Focus || got.sessionProjectID != selected.ID {
-		t.Fatal("completed short break did not advance to a focus session for the active project")
-	}
-	records, err := historyStore.Load()
+		time.Sleep(time.Second)
+		updated, _ = updated.Update(tickMsg{})
+		updated, _ = updated.Update(tea.KeyPressMsg{Code: 'n'})
+		if updated.(model).session.Kind() != timer.Focus {
+			t.Fatal("a completed break should advance to focus")
+		}
+	})
+
+	records, err := store.Load()
 	if err != nil {
-		t.Fatalf("load session history: %v", err)
+		t.Fatalf("load sessions: %v", err)
 	}
-	if len(records) != 1 {
-		t.Fatalf("got %d stored sessions, want only the completed focus session", len(records))
+	if len(records) != 2 || records[0].ProjectID != "project-1" || records[1].ProjectID != "Unassigned" {
+		t.Fatalf("expected the original session and one new unassigned focus session, got %v", records)
 	}
 }
