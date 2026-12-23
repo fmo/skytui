@@ -1,7 +1,6 @@
 package app
 
 import (
-	"fmt"
 	"strings"
 
 	"charm.land/lipgloss/v2"
@@ -12,12 +11,11 @@ import (
 
 func (p projectPicker) View(terminalWidth int, canCancel bool, projects []project.Project) string {
 	width := layout.PanelWidth(terminalWidth)
-	content := p.selectionView(canCancel, layout.ContentWidth(width), projects)
-	switch p.screen {
-	case deleteConfirm:
-		content = p.deleteConfirm()
-	case creating:
+	var content string
+	if p.screen == creating {
 		content = p.creationView()
+	} else {
+		content = p.selectionView(canCancel, layout.ContentWidth(width), projects)
 	}
 
 	view := layout.RenderPanel(content, width, timer.Focus)
@@ -26,30 +24,6 @@ func (p projectPicker) View(terminalWidth int, canCancel bool, projects []projec
 	}
 
 	return view
-}
-
-func (p projectPicker) deleteConfirm() string {
-	if p.sessionCountPending {
-		return fmt.Sprintf("%s will be deleted\nLoading session count...\n\n[Esc] Cancel", p.deleteProject.Name)
-	}
-	details := fmt.Sprintf("%s will be deleted\n%d sessions will be Unassigned", p.deleteProject.Name, p.sessionNumber)
-	if p.deletionPending {
-		return details + "\n\nDeleting project..."
-	}
-	selectedStyle := lipgloss.NewStyle().Bold(true).Foreground(layout.SessionColor(timer.Focus))
-	cancelLabel := "  Cancel"
-	deleteLabel := "  Delete"
-	if p.selectedButton == escButton {
-		cancelLabel = selectedStyle.Render("> Cancel")
-	} else if p.selectedButton == deleteButton {
-		deleteLabel = selectedStyle.Render("> Delete")
-	}
-
-	content := fmt.Sprintf("%s\n\n%s   %s", details, cancelLabel, deleteLabel)
-	if p.err != nil {
-		content += "\n\n" + lipgloss.NewStyle().Foreground(errorColor).Render(p.err.Error())
-	}
-	return content
 }
 
 func (p projectPicker) selectionView(canCancel bool, contentWidth int, projects []project.Project) string {
@@ -69,14 +43,11 @@ func (p projectPicker) selectionView(canCancel bool, contentWidth int, projects 
 	}
 
 	rows = append(rows, "")
-	if p.deletionMessage != "" {
-		rows = append(rows, p.deletionMessage, "")
-	}
 	if p.err != nil {
 		rows = append(rows, lipgloss.NewStyle().Foreground(errorColor).Render(p.err.Error()), "")
 	}
 
-	controls := []string{"[n] New", "[Enter] Select", "[d] Delete", "[q] Quit"}
+	controls := []string{"[n] New", "[Enter] Select", "[q] Quit"}
 	if canCancel {
 		controls = append(controls, "[Esc] Cancel")
 	}

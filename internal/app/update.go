@@ -13,15 +13,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	var cmd tea.Cmd
 	switch msg := msg.(type) {
 	case loadSessionsMsg:
-		m.reloadSessions(msg.refreshHistory)
-	case projectSessionCountRequested:
-		if m.projectPicker.awaitingSessionCount(msg.projectID) {
-			cmd = loadProjectSessionCount(m.sessionStore, msg)
-		}
-	case projectSessionCountResult:
-		m.applyProjectSessionCount(msg)
-	case projectDeletionResult:
-		cmd = m.applyProjectDeletionResult(msg)
+		m.reloadSessions()
 	case historyBackupResult:
 		m.historyPage.applyHistoryBackupResult(msg)
 	case notificationResult:

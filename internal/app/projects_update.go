@@ -14,22 +14,15 @@ import (
 type projectPickerScreen int
 
 const (
-	projectPickerHome = iota
-	deleteConfirm
+	projectPickerHome projectPickerScreen = iota
 	creating
 )
 
 type projectPicker struct {
-	input               textinput.Model
-	cursor              int
-	err                 error
-	screen              projectPickerScreen
-	deleteProject       *project.Project
-	sessionNumber       int
-	selectedButton      buttons
-	deletionPending     bool
-	deletionMessage     string
-	sessionCountPending bool
+	input  textinput.Model
+	cursor int
+	err    error
+	screen projectPickerScreen
 }
 
 func newProjectPicker(projects []project.Project, selectedID string) projectPicker {
@@ -55,18 +48,11 @@ func newProjectPicker(projects []project.Project, selectedID string) projectPick
 
 func (m *model) updateProjectScreen(msg tea.Msg) tea.Cmd {
 	picker := &m.projectPicker
-	if picker.deletionPending {
-		return nil
-	}
-
 	if key, ok := msg.(tea.KeyPressMsg); ok {
 		switch key.String() {
 		case "enter":
-			switch {
-			case picker.screen == creating:
+			if picker.screen == creating {
 				return m.createProject()
-			case picker.screen == deleteConfirm && picker.selectedButton == deleteButton:
-				return m.confirmProjectDeletion()
 			}
 		case "esc":
 			if picker.screen == projectPickerHome && m.session != nil && m.session.Status() == timer.Completed {
@@ -119,9 +105,6 @@ func (m *model) selectProject(selected project.Project) tea.Cmd {
 }
 
 func (p projectPicker) Update(msg tea.Msg, projects []project.Project) (projectPicker, *project.Project, tea.Cmd) {
-	if p.deletionPending {
-		return p, nil, nil
-	}
 	if p.screen == creating {
 		p, cmd := p.updateCreation(msg)
 		return p, nil, cmd
@@ -132,43 +115,9 @@ func (p projectPicker) Update(msg tea.Msg, projects []project.Project) (projectP
 		return p, nil, nil
 	}
 
-	if p.screen == deleteConfirm {
-		switch key.String() {
-		case "left":
-			p.selectedButton = escButton
-		case "right":
-			p.selectedButton = deleteButton
-		case "esc", "enter":
-			if key.String() == "enter" && p.selectedButton != escButton {
-				return p, nil, nil
-			}
-			p.screen = projectPickerHome
-			p.deleteProject = nil
-			p.sessionNumber = 0
-			p.sessionCountPending = false
-			p.selectedButton = escButton
-		}
-		return p, nil, nil
-	}
-
 	switch key.String() {
 	case "q":
 		return p, nil, tea.Quit
-	case "d":
-		if len(projects) == 0 {
-			return p, nil, nil
-		}
-
-		selected := projects[p.cursor]
-		p.screen = deleteConfirm
-		p.deleteProject = &selected
-		p.selectedButton = escButton
-		p.err = nil
-		p.deletionMessage = ""
-		p.sessionNumber = 0
-		p.sessionCountPending = true
-		request := projectSessionCountRequested{projectID: p.deleteProject.ID}
-		return p, nil, func() tea.Msg { return request }
 	case "up", "k":
 		p.cursor = max(0, p.cursor-1)
 	case "down", "j":
