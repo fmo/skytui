@@ -134,6 +134,8 @@ func TestDashboardRendering(t *testing.T) {
 				"0s / 25m",
 				"Remaining     : 25m",
 				"Today's       : 1h 30m",
+				"This week     : 4h 10m",
+				"This month    : 12h",
 				"Total         : 24h 30m",
 				"Wed Aug 19  5m",
 				"[q] Quit",
