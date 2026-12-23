@@ -45,21 +45,18 @@ func summaryRow(label, value string) string {
 	return fmt.Sprintf("%-*s : %s", summaryLabelWidth, label, value)
 }
 
-func sessionRow(kind timer.Kind, value string) string {
-	label := fmt.Sprintf("%-*s", summaryLabelWidth, sessionLabel(kind))
-	return fmt.Sprintf("%s : %s", label, value)
-}
-
-func topContent(
+func timerContent(
 	duration time.Duration,
 	remaining time.Duration,
 	progress progress.Model,
-	sessionType timer.Kind,
+	kind timer.Kind,
 ) string {
 	elapsed := duration - remaining
+	elapsedAndTotal := fmt.Sprintf("%s / %s", layout.FormatDuration(elapsed), layout.FormatDuration(duration))
+
 	return lipgloss.JoinVertical(
 		lipgloss.Left,
-		sessionRow(sessionType, fmt.Sprintf("%s / %s", layout.FormatDuration(elapsed), layout.FormatDuration(duration))),
+		summaryRow(sessionLabel(kind), elapsedAndTotal),
 		"",
 		progress.View(),
 		"",
@@ -67,7 +64,7 @@ func topContent(
 	)
 }
 
-func statsContent(totals session.Totals) string {
+func totalsContent(totals session.Totals) string {
 	return lipgloss.JoinVertical(
 		lipgloss.Left,
 		summaryRow("Today's", layout.FormatDuration(totals.Today)),
@@ -77,7 +74,7 @@ func statsContent(totals session.Totals) string {
 	)
 }
 
-func bottomContent(status timer.Status, availableWidth int) string {
+func dashboardFooter(status timer.Status, availableWidth int) string {
 	controls := []string{"[q] Quit", "[Space] Pause", "[r] Reset", "[s] Stats", "[h] History"}
 	if status == timer.Paused {
 		controls[1] = "[Space] Resume"
@@ -108,7 +105,7 @@ func (m model) dashboardView() tea.View {
 	}
 
 	contentRows = append(contentRows,
-		topContent(
+		timerContent(
 			m.session.Duration(),
 			m.session.Remaining(),
 			m.progress,
@@ -122,16 +119,17 @@ func (m model) dashboardView() tea.View {
 		"",
 		divider,
 		"",
-		statsContent(m.totals),
+		totalsContent(m.totals),
 		"",
 		sessionList(m.sessions),
 	)
 
-	footer := bottomContent(m.session.Status(), width)
-	dashboardRows := []string{layout.RenderPanel(content, width, m.session.Kind())}
-	dashboardRows = append(dashboardRows, "")
-	dashboardRows = append(dashboardRows, footer)
-	dashboard := lipgloss.JoinVertical(lipgloss.Left, dashboardRows...)
+	dashboard := lipgloss.JoinVertical(
+		lipgloss.Left,
+		layout.RenderPanel(content, width, m.session.Kind()),
+		"",
+		dashboardFooter(m.session.Status(), width),
+	)
 
 	if m.width > 0 {
 		dashboard = lipgloss.PlaceHorizontal(m.width, lipgloss.Center, dashboard)
