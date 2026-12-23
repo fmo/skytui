@@ -86,7 +86,7 @@ func monthlyStatsRows(months []stats.Month) []table.Row {
 	for _, month := range months {
 		date := time.Date(month.Year, time.Month(month.Month), 1, 0, 0, 0, 0, time.UTC)
 		yearAndMonth := fmt.Sprintf("%04d-%s", month.Year, date.Format("Jan"))
-		rows = append(rows, table.Row{yearAndMonth, strconv.Itoa(month.Sessions), formatDuration(month.FocusTime)})
+		rows = append(rows, table.Row{yearAndMonth, strconv.Itoa(month.Sessions), layout.FormatDuration(month.FocusTime)})
 	}
 
 	return rows
@@ -113,7 +113,7 @@ func weeklyStatsRows(weeks []stats.Week) []table.Row {
 	rows := make([]table.Row, 0, len(weeks))
 	for _, week := range weeks {
 		weekYear := fmt.Sprintf("%04d-W%02d", week.Year, week.Week)
-		rows = append(rows, table.Row{weekYear, strconv.Itoa(week.Sessions), formatDuration(week.FocusTime)})
+		rows = append(rows, table.Row{weekYear, strconv.Itoa(week.Sessions), layout.FormatDuration(week.FocusTime)})
 	}
 
 	return rows

@@ -146,7 +146,7 @@ func historyTableRows(records []session.Record, dateFormat string) []table.Row {
 	for _, record := range slices.Backward(records) {
 		rows = append(rows, table.Row{
 			record.CompletedAt.Format(dateFormat),
-			formatDuration(record.Duration),
+			layout.FormatDuration(record.Duration),
 			record.RecordID.String(),
 		})
 	}

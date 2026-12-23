@@ -6,6 +6,7 @@ import (
 
 	"charm.land/bubbles/v2/textinput"
 	tea "charm.land/bubbletea/v2"
+	"github.com/fmo/skytui/internal/app/layout"
 	"github.com/fmo/skytui/internal/timer"
 )
 
@@ -42,7 +43,7 @@ func (m *model) updateDurationEditor(msg tea.Msg) tea.Cmd {
 
 	m.focusDuration = *duration
 	m.screen = dashboardScreen
-	m.successMessage = fmt.Sprintf("Focus duration changed to %s", formatDuration(m.focusDuration))
+	m.successMessage = fmt.Sprintf("Focus duration changed to %s", layout.FormatDuration(m.focusDuration))
 	return clearSuccessMessageAfterDelay()
 }
 

@@ -35,7 +35,7 @@ func sessionList(sessions []session.Record) string {
 	rows := make([]string, 0, len(recent))
 
 	for _, record := range recent {
-		rows = append(rows, record.CompletedAt.Format("Mon Jan 02")+"  "+formatDuration(record.Duration))
+		rows = append(rows, record.CompletedAt.Format("Mon Jan 02")+"  "+layout.FormatDuration(record.Duration))
 	}
 
 	return strings.Join(rows, "\n")
@@ -59,21 +59,21 @@ func topContent(
 	elapsed := duration - remaining
 	return lipgloss.JoinVertical(
 		lipgloss.Left,
-		sessionRow(sessionType, fmt.Sprintf("%s / %s", formatDuration(elapsed), formatDuration(duration))),
+		sessionRow(sessionType, fmt.Sprintf("%s / %s", layout.FormatDuration(elapsed), layout.FormatDuration(duration))),
 		"",
 		progress.View(),
 		"",
-		summaryRow("Remaining", formatDuration(remaining)),
+		summaryRow("Remaining", layout.FormatDuration(remaining)),
 	)
 }
 
 func statsContent(totals session.Totals) string {
 	return lipgloss.JoinVertical(
 		lipgloss.Left,
-		summaryRow("Today's", formatDuration(totals.Today)),
-		summaryRow("This week", formatDuration(totals.ThisWeek)),
-		summaryRow("This month", formatDuration(totals.ThisMonth)),
-		summaryRow("Total", formatDuration(totals.AllTime)),
+		summaryRow("Today's", layout.FormatDuration(totals.Today)),
+		summaryRow("This week", layout.FormatDuration(totals.ThisWeek)),
+		summaryRow("This month", layout.FormatDuration(totals.ThisMonth)),
+		summaryRow("Total", layout.FormatDuration(totals.AllTime)),
 	)
 }
 
