@@ -24,8 +24,5 @@ func (m *model) reloadSessions() {
 
 	m.sessions = records
 	m.statsPage = newStatsPage(m.sessions, time.Now())
-	m.todaysTotal = session.TodaysTotal(m.sessions)
-	m.thisWeek = session.ThisWeek(m.sessions)
-	m.thisMonth = session.ThisMonth(m.sessions)
-	m.allTime = session.AllTime(m.sessions)
+	m.totals = session.CalculateTotals(m.sessions)
 }

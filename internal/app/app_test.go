@@ -296,8 +296,8 @@ func TestCompletedBreakIsNotStoredOrTotaled(t *testing.T) {
 	if len(got.sessions) != 0 {
 		t.Fatalf("got %d stored sessions, want 0", len(got.sessions))
 	}
-	if got.todaysTotal != 0 || got.thisWeek != 0 || got.thisMonth != 0 || got.allTime != 0 {
-		t.Fatalf("break changed focus totals: today=%v week=%v month=%v all=%v", got.todaysTotal, got.thisWeek, got.thisMonth, got.allTime)
+	if got.totals != (session.Totals{}) {
+		t.Fatalf("break changed focus totals: %+v", got.totals)
 	}
 }
 

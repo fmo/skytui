@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"charm.land/bubbles/v2/progress"
+	"github.com/fmo/skytui/internal/session"
 	"github.com/fmo/skytui/internal/timer"
 )
 
@@ -41,12 +42,11 @@ func TestTopContentFormatsDurations(t *testing.T) {
 		time.Minute+5*time.Second,
 		progress.New(progress.WithDefaultBlend()),
 		timer.Focus,
-	) + "\n" + statsContent(
-		4*time.Hour+10*time.Minute,
-		time.Minute+5*time.Second,
-		0,
-		time.Hour+2*time.Minute+3*time.Second,
-	)
+	) + "\n" + statsContent(session.Totals{
+		Today:    4*time.Hour + 10*time.Minute,
+		ThisWeek: time.Minute + 5*time.Second,
+		AllTime:  time.Hour + 2*time.Minute + 3*time.Second,
+	})
 
 	want := []string{
 		"Focus Session",

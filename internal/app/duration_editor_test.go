@@ -46,8 +46,8 @@ func TestSessionReloadWhileDurationEditorIsOpen(t *testing.T) {
 
 	updated, _ := m.Update(loadSessions()())
 	got := updated.(model)
-	if len(got.sessions) != 1 || got.allTime != duration {
-		t.Fatalf("got %d sessions totaling %v, want 1 session totaling %v", len(got.sessions), got.allTime, duration)
+	if len(got.sessions) != 1 || got.totals.AllTime != duration {
+		t.Fatalf("got %d sessions totaling %v, want 1 session totaling %v", len(got.sessions), got.totals.AllTime, duration)
 	}
 	if got.screen != durationEditorScreen || got.durationEditor.input.Value() != "15m" {
 		t.Fatal("reloading sessions should preserve the duration editor and its input")

@@ -67,19 +67,13 @@ func topContent(
 	)
 }
 
-func statsContent(
-	todaysTotal time.Duration,
-	thisWeek time.Duration,
-	thisMonth time.Duration,
-	allTime time.Duration,
-) string {
+func statsContent(totals session.Totals) string {
 	return lipgloss.JoinVertical(
 		lipgloss.Left,
-		summaryRow("Today's", formatDuration(todaysTotal)),
-		summaryRow("This week", formatDuration(thisWeek)),
-
-		summaryRow("This month", formatDuration(thisMonth)),
-		summaryRow("Total", formatDuration(allTime)),
+		summaryRow("Today's", formatDuration(totals.Today)),
+		summaryRow("This week", formatDuration(totals.ThisWeek)),
+		summaryRow("This month", formatDuration(totals.ThisMonth)),
+		summaryRow("Total", formatDuration(totals.AllTime)),
 	)
 }
 
@@ -128,7 +122,7 @@ func (m model) dashboardView() tea.View {
 		"",
 		divider,
 		"",
-		statsContent(m.todaysTotal, m.thisWeek, m.thisMonth, m.allTime),
+		statsContent(m.totals),
 		"",
 		sessionList(m.sessions),
 	)

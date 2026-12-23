@@ -40,10 +40,7 @@ type model struct {
 	focusDuration        time.Duration
 	successMessage       string
 	sessions             []session.Record
-	todaysTotal          time.Duration
-	thisWeek             time.Duration
-	thisMonth            time.Duration
-	allTime              time.Duration
+	totals               session.Totals
 	statsPage            statsPage
 	durationEditor       durationEditor
 	historyPage          historyPage

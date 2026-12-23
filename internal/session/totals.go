@@ -2,6 +2,23 @@ package session
 
 import "time"
 
+// Totals groups completed focus time by calendar period.
+type Totals struct {
+	Today     time.Duration
+	ThisWeek  time.Duration
+	ThisMonth time.Duration
+	AllTime   time.Duration
+}
+
+func CalculateTotals(records []Record) Totals {
+	return Totals{
+		Today:     TodaysTotal(records),
+		ThisWeek:  ThisWeek(records),
+		ThisMonth: ThisMonth(records),
+		AllTime:   AllTime(records),
+	}
+}
+
 func TodaysTotal(records []Record) time.Duration {
 	const todaysFormat = "2006-01-02"
 

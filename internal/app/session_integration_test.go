@@ -28,7 +28,7 @@ func TestSessionCycle(t *testing.T) {
 			updated, _ := m.Update(msg)
 			m = updated.(model)
 		}
-		if m.allTime != 25*time.Minute || m.session.Remaining() != time.Second {
+		if m.totals.AllTime != 25*time.Minute || m.session.Remaining() != time.Second {
 			t.Fatal("startup should load previous sessions and start the countdown")
 		}
 

@@ -107,12 +107,14 @@ func TestDashboardRendering(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			now := time.Date(2026, time.August, 19, 12, 0, 0, 0, time.Local)
 			m := model{
-				session:     timer.New(timer.Focus, 25*time.Minute, now),
-				progress:    progress.New(progress.WithDefaultBlend()),
-				todaysTotal: 90 * time.Minute,
-				thisWeek:    4*time.Hour + 10*time.Minute,
-				thisMonth:   12 * time.Hour,
-				allTime:     24*time.Hour + 30*time.Minute,
+				session:  timer.New(timer.Focus, 25*time.Minute, now),
+				progress: progress.New(progress.WithDefaultBlend()),
+				totals: session.Totals{
+					Today:     90 * time.Minute,
+					ThisWeek:  4*time.Hour + 10*time.Minute,
+					ThisMonth: 12 * time.Hour,
+					AllTime:   24*time.Hour + 30*time.Minute,
+				},
 				sessions: []session.Record{
 					{CompletedAt: now.AddDate(0, 0, -4), Duration: time.Minute},
 					{CompletedAt: now.AddDate(0, 0, -3), Duration: 2 * time.Minute},
