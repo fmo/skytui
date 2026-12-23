@@ -24,7 +24,7 @@ const (
 	recordIDIndex
 )
 
-type historyDeletionResult struct {
+type historyDeletionResultMsg struct {
 	recordID string
 	err      error
 }
@@ -57,7 +57,7 @@ func (h *historyPage) showTable() {
 func (m *model) updateHistory(msg tea.Msg) tea.Cmd {
 	h := &m.historyPage
 	switch msg := msg.(type) {
-	case historyDeletionResult:
+	case historyDeletionResultMsg:
 		return m.applyHistoryDeletionResult(msg)
 	case tea.WindowSizeMsg:
 		columns, rows, width := historyTableData(m.sessions, msg.Width)
@@ -129,13 +129,13 @@ func (h *historyPage) updateDeleteConfirmation(key tea.KeyPressMsg, store *sessi
 		h.state = historyDeleting
 		recordID := h.deleteRecordID
 		return func() tea.Msg {
-			return historyDeletionResult{recordID: recordID, err: store.Delete(recordID)}
+			return historyDeletionResultMsg{recordID: recordID, err: store.Delete(recordID)}
 		}
 	}
 	return nil
 }
 
-func (m *model) applyHistoryDeletionResult(result historyDeletionResult) tea.Cmd {
+func (m *model) applyHistoryDeletionResult(result historyDeletionResultMsg) tea.Cmd {
 	h := &m.historyPage
 	if h.state != historyDeleting || result.recordID != h.deleteRecordID {
 		return nil

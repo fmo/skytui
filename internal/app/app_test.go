@@ -31,7 +31,7 @@ func TestConfirmationClearsWhileEditing(t *testing.T) {
 		m.projectPicker.screen = creating
 		m.projectPicker.input.SetValue("SkyTUI")
 
-		updated, _ := m.Update(clearMsgType{})
+		updated, _ := m.Update(clearSuccessMsg{})
 		got := updated.(model)
 		if got.successMessage != "" {
 			t.Errorf("screen %d kept the expired confirmation", screen)
@@ -51,7 +51,7 @@ func TestRunningTickUpdatesSession(t *testing.T) {
 		sessionStore: session.NewStore(filepath.Join(t.TempDir(), "sessions.csv")),
 	}
 
-	updated, cmd := m.Update(tickType{})
+	updated, cmd := m.Update(tickMsg{})
 	got := updated.(model)
 
 	if got.session.Remaining() != 45*time.Second {
@@ -94,7 +94,7 @@ func TestPausedTickDoesNotAdvance(t *testing.T) {
 	s.Pause(now)
 	m := model{session: s}
 
-	updated, cmd := m.Update(tickType{})
+	updated, cmd := m.Update(tickMsg{})
 	got := updated.(model)
 
 	if got.session.Status() != timer.Paused {
@@ -117,7 +117,7 @@ func TestTickReachesDeadline(t *testing.T) {
 		notifier:     &fakeNotifier{},
 	}
 
-	updated, cmd := m.Update(tickType{})
+	updated, cmd := m.Update(tickMsg{})
 	got := updated.(model)
 
 	if got.session.Status() != timer.Completed {
@@ -172,9 +172,9 @@ func TestCompletedStoresOnce(t *testing.T) {
 		notifier:         &fakeNotifier{},
 	}
 
-	updated, _ := m.Update(tickType{})
+	updated, _ := m.Update(tickMsg{})
 	got := updated.(model)
-	got.Update(tickType{})
+	got.Update(tickMsg{})
 
 	records, err := historyStore.Load()
 	if err != nil {
@@ -320,7 +320,7 @@ func TestCompletedBreakIsNotStoredOrTotaled(t *testing.T) {
 		notifier:     &fakeNotifier{},
 	}
 
-	updated, _ := m.Update(tickType{})
+	updated, _ := m.Update(tickMsg{})
 	got := updated.(model)
 	updated, _ = got.Update(loadSessionsMsg{})
 	got = updated.(model)

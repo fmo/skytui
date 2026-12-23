@@ -40,7 +40,7 @@ func TestProjectFocusFilterAndSessionCycleWorkflow(t *testing.T) {
 	}
 
 	got.session = timer.New(timer.Focus, time.Second, time.Now().Add(-2*time.Second))
-	updated, _ = got.Update(tickType{})
+	updated, _ = got.Update(tickMsg{})
 	got = updated.(model)
 	updated, _ = got.Update(loadSessionsMsg{})
 	got = updated.(model)
@@ -65,7 +65,7 @@ func TestProjectFocusFilterAndSessionCycleWorkflow(t *testing.T) {
 	}
 
 	got.session = timer.New(timer.ShortBreak, time.Second, time.Now().Add(-2*time.Second))
-	updated, _ = got.Update(tickType{})
+	updated, _ = got.Update(tickMsg{})
 	got = updated.(model)
 	updated, _ = got.Update(tea.KeyPressMsg{Text: "n", Code: 'n'})
 	got = updated.(model)

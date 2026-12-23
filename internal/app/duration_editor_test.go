@@ -232,7 +232,7 @@ func TestDurationChangeConfirmationClears(t *testing.T) {
 
 	msg := cmd()
 
-	clear, ok := msg.(clearMsgType)
+	clear, ok := msg.(clearSuccessMsg)
 	if !ok {
 		t.Fatalf("clear message type should return")
 	}

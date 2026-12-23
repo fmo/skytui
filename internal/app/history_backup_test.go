@@ -59,7 +59,7 @@ func TestManualBackupFailure(t *testing.T) {
 		historyPage:  newHistoryPage(nil, 80, pending),
 	}
 
-	updated, _ := m.Update(historyBackupResult{err: errors.New("disk full")})
+	updated, _ := m.Update(historyBackupResultMsg{err: errors.New("disk full")})
 	if !strings.Contains(updated.View().Content, "Backup failed: disk full") {
 		t.Fatal("History should explain why the backup failed")
 	}

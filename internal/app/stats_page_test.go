@@ -159,7 +159,7 @@ func TestTimerContinuesWhileStatsScreenIsOpen(t *testing.T) {
 				sessionStore: session.NewStore(filepath.Join(t.TempDir(), "sessions.csv")),
 			}
 
-			updated, cmd := m.Update(tickType{})
+			updated, cmd := m.Update(tickMsg{})
 			got := updated.(model)
 			if got.screen != screen {
 				t.Fatal("timer tick should not close the statistics screen")

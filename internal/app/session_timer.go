@@ -10,7 +10,7 @@ import (
 	"github.com/fmo/skytui/internal/timer"
 )
 
-type tickType struct{}
+type tickMsg struct{}
 
 func (m *model) startFocusSession(selected project.Project, now time.Time) tea.Cmd {
 	m.activeProject = selected
@@ -41,7 +41,7 @@ func (m *model) startNextSession(now time.Time) tea.Cmd {
 
 func tickTime() tea.Cmd {
 	return tea.Tick(time.Second, func(t time.Time) tea.Msg {
-		return tickType{}
+		return tickMsg{}
 	})
 }
 

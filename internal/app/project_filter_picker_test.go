@@ -221,7 +221,7 @@ func TestTimerContinuesWhileProjectFilterIsOpen(t *testing.T) {
 		progress:      progress.New(progress.WithDefaultBlend()),
 	}
 
-	updated, cmd := m.Update(tickType{})
+	updated, cmd := m.Update(tickMsg{})
 	got := updated.(model)
 
 	if got.screen != projectFilterScreen {

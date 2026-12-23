@@ -41,7 +41,7 @@ func TestCompletionNotification(t *testing.T) {
 			notifier := &fakeNotifier{}
 			m := notificationTestModel(t, tt.kind, true, notifier)
 
-			updated, cmd := m.Update(tickType{})
+			updated, cmd := m.Update(tickMsg{})
 			got := updated.(model)
 			if notifier.calls != 0 {
 				t.Fatal("notification should run as a command, not during Update")
@@ -55,7 +55,7 @@ func TestCompletionNotification(t *testing.T) {
 				t.Fatalf("got notification %q / %q, want %q / %q", notifier.title, notifier.message, tt.wantTitle, tt.wantMessage)
 			}
 
-			_, cmd = got.Update(tickType{})
+			_, cmd = got.Update(tickMsg{})
 			runTestCommands(cmd)
 			if notifier.calls != 1 {
 				t.Fatalf("got %d notification calls after another tick, want 1", notifier.calls)
@@ -68,7 +68,7 @@ func TestCompletionNotificationCanBeDisabled(t *testing.T) {
 	notifier := &fakeNotifier{}
 	m := notificationTestModel(t, timer.Focus, false, notifier)
 
-	_, cmd := m.Update(tickType{})
+	_, cmd := m.Update(tickMsg{})
 	runTestCommands(cmd)
 
 	if notifier.calls != 0 {
@@ -84,11 +84,11 @@ func TestCompletionNotificationFailureIsLogged(t *testing.T) {
 
 	notifier := &fakeNotifier{err: errors.New("notification unavailable")}
 	m := notificationTestModel(t, timer.Focus, true, notifier)
-	updated, cmd := m.Update(tickType{})
+	updated, cmd := m.Update(tickMsg{})
 	got := updated.(model)
 
 	for _, msg := range runTestCommands(cmd) {
-		if _, ok := msg.(notificationResult); ok {
+		if _, ok := msg.(notificationResultMsg); ok {
 			updated, nextCmd := got.Update(msg)
 			got = updated.(model)
 			if nextCmd != nil {
