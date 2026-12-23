@@ -45,12 +45,7 @@ func summaryRow(label, value string) string {
 	return fmt.Sprintf("%-*s : %s", summaryLabelWidth, label, value)
 }
 
-func timerContent(
-	duration time.Duration,
-	remaining time.Duration,
-	progress progress.Model,
-	kind timer.Kind,
-) string {
+func timerContent(duration time.Duration, remaining time.Duration, progress progress.Model, kind timer.Kind) string {
 	elapsed := duration - remaining
 	elapsedAndTotal := fmt.Sprintf("%s / %s", layout.FormatDuration(elapsed), layout.FormatDuration(duration))
 

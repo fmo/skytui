@@ -39,7 +39,8 @@ type model struct {
 	progress             progress.Model
 
 	sessions []session.Record
-	totals   session.Totals
+	// Recalculate totals when sessions reload to avoid scanning history on every dashboard render.
+	totals session.Totals
 
 	screen         screen
 	width, height  int
