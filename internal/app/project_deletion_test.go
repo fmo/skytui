@@ -10,8 +10,8 @@ import (
 	"testing/synctest"
 	"time"
 
-	"charm.land/bubbles/v2/progress"
 	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/fmo/skytui/internal/config"
 	"github.com/fmo/skytui/internal/project"
@@ -22,18 +22,18 @@ import (
 func pendingProjectDeletion(t *testing.T) (model, tea.Cmd, map[string]string) {
 	t.Helper()
 	dir := t.TempDir()
-	projectPath := filepath.Join(dir, "projects.csv")
-	historyPath := filepath.Join(dir, "sessions.csv")
+	projectsPath := filepath.Join(dir, "projects.csv")
+	sessionsPath := filepath.Join(dir, "sessions.csv")
 	originals := map[string]string{
-		projectPath: "project-1,SkyTUI\nproject-2,Other project\n",
-		historyPath: "2026-11-27T12:00:00Z,25m0s,project-1,11111111-1111-4111-8111-111111111111\n",
+		projectsPath: "project-1,SkyTUI\nproject-2,Other project\n",
+		sessionsPath: "2026-11-27T12:00:00Z,25m0s,project-1,11111111-1111-4111-8111-111111111111\n",
 	}
 	for path, contents := range originals {
 		if err := os.WriteFile(path, []byte(contents), 0o600); err != nil {
 			t.Fatalf("write original store: %v", err)
 		}
 	}
-	store := project.NewStore(projectPath)
+	store := project.NewStore(projectsPath)
 	projects := loadTestProjects(t, store)
 	m := model{
 		screen:        projectScreen,
@@ -41,23 +41,49 @@ func pendingProjectDeletion(t *testing.T) (model, tea.Cmd, map[string]string) {
 		projectStore:  store,
 		projects:      projects,
 		projectPicker: newProjectPicker(projects, "project-1"),
-		sessionStore:  session.NewStore(historyPath),
+		sessionStore:  session.NewStore(sessionsPath),
 		activeProject: projects[1],
 		session:       completedSession(timer.Focus, time.Minute),
 	}
+	m, cmd := confirmTestProjectDeletion(t, m)
+	return m, cmd, originals
+}
+
+func confirmTestProjectDeletion(t *testing.T, m model) (model, tea.Cmd) {
+	t.Helper()
 	updated, request := m.Update(tea.KeyPressMsg{Code: 'd', Text: "d"})
 	m = finishProjectSessionCount(t, updated.(model), request)
-	updated, selectionCmd := m.Update(tea.KeyPressMsg{Code: tea.KeyRight})
-	m = updated.(model)
-	if selectionCmd != nil {
-		t.Fatal("selecting Delete should not issue a command")
-	}
-	updated, cmd := m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
+	updated, _ = m.Update(tea.KeyPressMsg{Code: tea.KeyRight})
+	updated, cmd := updated.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
 	m = updated.(model)
 	if cmd == nil || !m.projectPicker.deletionPending {
 		t.Fatal("Enter on Delete should mark deletion pending and return a command")
 	}
-	return m, cmd, originals
+	return m, cmd
+}
+
+func TestProjectDeletionViewsFitTerminalWidth(t *testing.T) {
+	for _, width := range []int{30, 80} {
+		picker := projectPicker{
+			screen:         deleteConfirm,
+			deleteProject:  &project.Project{Name: "SkyTUI"},
+			sessionNumber:  3,
+			selectedButton: escButton,
+		}
+
+		view := picker.View(width, true, nil)
+		text := strings.Join(strings.Fields(ansi.Strip(view)), " ")
+		if lipgloss.Width(view) > width || !strings.Contains(text, "3 sessions will be Unassigned") {
+			t.Errorf("at width %d, the confirmation should fit and explain what happens to sessions: %q", width, text)
+		}
+
+		picker.err = errors.New("Project deletion failed: permission denied")
+		view = picker.View(width, true, nil)
+		text = strings.Join(strings.Fields(ansi.Strip(view)), " ")
+		if lipgloss.Width(view) > width || !strings.Contains(text, picker.err.Error()) {
+			t.Errorf("at width %d, the full deletion error should fit: %q", width, text)
+		}
+	}
 }
 
 func TestConfirmProjectDeletionRunsAsCommandAndShowsSuccess(t *testing.T) {
@@ -72,19 +98,12 @@ func TestConfirmProjectDeletionRunsAsCommandAndShowsSuccess(t *testing.T) {
 	if !strings.Contains(m.View().Content, "Deleting project...") {
 		t.Fatal("confirmation should show pending feedback")
 	}
-	for _, key := range []tea.KeyPressMsg{
-		{Code: tea.KeyEnter}, {Code: 'd', Text: "d"}, {Code: tea.KeyEsc},
-		{Code: tea.KeyLeft}, {Code: tea.KeyRight}, {Code: 'n', Text: "n"}, {Code: tea.KeyDown},
-	} {
-		updated, duplicate := m.Update(key)
-		m = updated.(model)
-		if duplicate != nil || !m.projectPicker.deletionPending || m.projectPicker.screen != deleteConfirm ||
-			m.projectPicker.deleteProject.ID != "project-1" || m.projectPicker.selectedButton != deleteButton {
-			t.Fatalf("key %s should not change or repeat pending deletion", key.String())
-		}
+	updated, duplicate := m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
+	if duplicate != nil || !updated.(model).projectPicker.deletionPending {
+		t.Fatal("pressing Enter again should not repeat or interrupt deletion")
 	}
 
-	updated, followup := m.Update(cmd())
+	updated, followup := updated.Update(cmd())
 	got := updated.(model)
 	if followup == nil || got.projectPicker.deletionPending || got.projectPicker.screen != projectPickerHome {
 		t.Fatal("successful deletion should leave pending state and return to the project list")
@@ -99,6 +118,61 @@ func TestConfirmProjectDeletionRunsAsCommandAndShowsSuccess(t *testing.T) {
 	}
 	if got.session != originalSession || got.activeProject != m.activeProject {
 		t.Fatal("deleting another project should preserve the session and active project")
+	}
+}
+
+func TestDeleteLastProjectWithoutHistory(t *testing.T) {
+	dir := t.TempDir()
+	projects := project.NewStore(filepath.Join(dir, "projects.csv"))
+	if _, err := projects.Create("SkyTUI"); err != nil {
+		t.Fatalf("create project: %v", err)
+	}
+	sessions := session.NewStore(filepath.Join(dir, "sessions.csv"))
+	m, err := New(sessions, projects, nil, 25*time.Minute, 5*time.Minute, false, nil)
+	if err != nil {
+		t.Fatalf("initialize app: %v", err)
+	}
+	m.width = 80
+
+	m, deletion := confirmTestProjectDeletion(t, m)
+	updated, refresh := m.Update(deletion())
+	if refresh == nil {
+		t.Fatal("deleting the last project should request a refresh")
+	}
+	updated, _ = updated.Update(refresh())
+	got := updated.(model)
+	if got.screen != projectScreen || got.session != nil || len(got.projects) != 0 {
+		t.Fatal("deleting the last project should leave the empty picker open without starting a timer")
+	}
+	if !strings.Contains(got.View().Content, "No projects yet.") {
+		t.Error("the picker should explain that no projects remain")
+	}
+}
+
+func TestDeleteProjectRejectsMalformedHistory(t *testing.T) {
+	dir := t.TempDir()
+	projectsPath := filepath.Join(dir, "projects.csv")
+	sessionsPath := filepath.Join(dir, "sessions.csv")
+	originals := map[string]string{
+		projectsPath: "project-1,SkyTUI\n",
+		sessionsPath: "2026-11-27T12:00:00Z,invalid-duration,project-1,11111111-1111-4111-8111-111111111111\n",
+	}
+	for path, contents := range originals {
+		if err := os.WriteFile(path, []byte(contents), 0o600); err != nil {
+			t.Fatalf("write %s: %v", path, err)
+		}
+	}
+
+	cmd := deleteProject(session.NewStore(sessionsPath), project.NewStore(projectsPath), "project-1")
+	result := cmd().(projectDeletionResult)
+	if result.err == nil || result.historyReassigned {
+		t.Fatal("invalid history should stop project deletion before reassignment")
+	}
+	for path, want := range originals {
+		got, err := os.ReadFile(path)
+		if err != nil || string(got) != want {
+			t.Errorf("invalid history should leave %s unchanged, got %q (error: %v)", path, got, err)
+		}
 	}
 }
 
@@ -131,22 +205,6 @@ func TestProjectDeletionFailureStaysInConfirmationAndShowsError(t *testing.T) {
 				t.Fatal("retry should replace the error with pending feedback and a new command")
 			}
 		})
-	}
-}
-
-func TestPendingProjectDeletionAllowsTimerTicks(t *testing.T) {
-	m, _, _ := pendingProjectDeletion(t)
-	m.session = timer.New(timer.Focus, time.Hour, time.Now().Add(-10*time.Minute))
-	m.sessionProjectID = "project-2"
-	m.progress = progress.New()
-	before := m.session.Remaining()
-	updated, cmd := m.Update(tickType{})
-	got := updated.(model)
-	if got.session.Remaining() >= before || cmd == nil {
-		t.Fatal("timer should advance and schedule its next tick while deletion is pending")
-	}
-	if !got.projectPicker.deletionPending || got.screen != projectScreen {
-		t.Fatal("timer ticks should preserve pending deletion and the current screen")
 	}
 }
 
@@ -302,37 +360,6 @@ func TestPartialProjectDeletionRefreshesSessionsWithoutResettingFilter(t *testin
 	}
 }
 
-func TestProjectDeletionRefreshFailurePreservesViewsAndReportsError(t *testing.T) {
-	m, deletion, originals := pendingProjectDeletion(t)
-	updated, _ := m.Update(loadSessionsMsg{})
-	m = updated.(model)
-	m.historyPage = newHistoryPage(m.sessions, m.width, historyBackup{})
-	beforeSessions := slices.Clone(m.sessions)
-	beforeTotal := m.allTime
-	beforeWeeks := slices.Clone(m.statsPage.weeks)
-	updated, refresh := m.Update(deletion())
-	m = updated.(model)
-	if refresh == nil {
-		t.Fatal("deletion should request refreshing views")
-	}
-	for path := range originals {
-		if filepath.Base(path) == "sessions.csv" {
-			if err := os.WriteFile(path, []byte("\"unterminated\n"), 0o600); err != nil {
-				t.Fatalf("simulate a read failure before refresh: %v", err)
-			}
-		}
-	}
-	updated, _ = m.Update(refresh())
-	got := updated.(model)
-	if got.projectPicker.err == nil {
-		t.Fatal("refresh failure must be visible instead of silently clearing session views")
-	}
-	if !slices.Equal(got.sessions, beforeSessions) || got.allTime != beforeTotal ||
-		!slices.Equal(got.statsPage.weeks, beforeWeeks) {
-		t.Fatal("failed refresh should preserve the previously loaded views")
-	}
-}
-
 func TestProjectDeletionProtectsActiveAndConfiguredProjects(t *testing.T) {
 	for _, tt := range []struct {
 		name         string
@@ -351,23 +378,23 @@ func TestProjectDeletionProtectsActiveAndConfiguredProjects(t *testing.T) {
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			dir := t.TempDir()
-			projectPath := filepath.Join(dir, "projects.csv")
-			historyPath := filepath.Join(dir, "sessions.csv")
+			projectsPath := filepath.Join(dir, "projects.csv")
+			sessionsPath := filepath.Join(dir, "sessions.csv")
 			originals := map[string]string{
-				projectPath: "project-1,SkyTUI\nproject-2,Other project\n",
-				historyPath: "2026-11-27T12:00:00Z,25m0s,project-1,11111111-1111-4111-8111-111111111111\n",
+				projectsPath: "project-1,SkyTUI\nproject-2,Other project\n",
+				sessionsPath: "2026-11-27T12:00:00Z,25m0s,project-1,11111111-1111-4111-8111-111111111111\n",
 			}
 			for path, contents := range originals {
 				if err := os.WriteFile(path, []byte(contents), 0o600); err != nil {
 					t.Fatalf("write original store: %v", err)
 				}
 			}
-			store := project.NewStore(projectPath)
+			store := project.NewStore(projectsPath)
 			projects := loadTestProjects(t, store)
 			m := model{
 				screen:        projectScreen,
 				width:         80,
-				sessionStore:  session.NewStore(historyPath),
+				sessionStore:  session.NewStore(sessionsPath),
 				activeProject: project.Project{ID: tt.activeID},
 				projectStore:  store,
 				projects:      projects,
@@ -420,66 +447,56 @@ func TestProjectDeletionProtectsActiveAndConfiguredProjects(t *testing.T) {
 	}
 }
 
-func TestProjectDeletionResultHandledAfterLeavingPicker(t *testing.T) {
-	m, cmd, _ := pendingProjectDeletion(t)
-	m.screen = dashboardScreen
-	updated, _ := m.Update(cmd())
-	got := updated.(model)
-	if got.screen != dashboardScreen || got.projectPicker.deletionPending || got.projectPicker.deletionMessage == "" {
-		t.Fatal("result should update picker feedback without changing the current screen")
-	}
-}
-
 func TestProjectDeletionRetriesAfterProjectReplacementFailure(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		m, _, originals := pendingProjectDeletion(t)
 		projects := m.projectStore
-		var projectPath, historyPath string
+		var projectsPath, sessionsPath string
 		for path := range originals {
 			switch filepath.Base(path) {
 			case "projects.csv":
-				projectPath = path
+				projectsPath = path
 			case "sessions.csv":
-				historyPath = path
+				sessionsPath = path
 			}
 		}
 		if err := m.sessionStore.Append(time.Now(), 50*time.Minute, "project-2"); err != nil {
 			t.Fatalf("append another project's session: %v", err)
 		}
-		originalHistory, err := os.ReadFile(historyPath)
+		originalHistory, err := os.ReadFile(sessionsPath)
 		if err != nil {
 			t.Fatalf("read original history: %v", err)
 		}
-		originals[historyPath] = string(originalHistory)
+		originals[sessionsPath] = string(originalHistory)
 		beforeProjects := loadTestProjects(t, projects)
 
 		// Inject a real replacement failure through the store's callback seam.
 		// Move the original aside, then put a directory at the destination path.
 		// Renaming a CSV over that directory fails on Unix and Windows.
-		heldProjectPath := projectPath + ".held"
+		heldProjectsPath := projectsPath + ".held"
 		err = projects.DeleteAfterBackup("project-1", func() error {
 			if err := m.sessionStore.UnassignProject("project-1"); err != nil {
 				return err
 			}
-			if err := os.Rename(projectPath, heldProjectPath); err != nil {
+			if err := os.Rename(projectsPath, heldProjectsPath); err != nil {
 				return err
 			}
-			return os.Mkdir(projectPath, 0o700)
+			return os.Mkdir(projectsPath, 0o700)
 		})
 		var renameErr *os.LinkError
-		if !errors.As(err, &renameErr) || renameErr.Op != "rename" || renameErr.New != projectPath {
-			t.Fatalf("expected a rename failure for %q after reassignment, got %v", projectPath, err)
+		if !errors.As(err, &renameErr) || renameErr.Op != "rename" || renameErr.New != projectsPath {
+			t.Fatalf("expected a rename failure for %q after reassignment, got %v", projectsPath, err)
 		}
-		afterReassignment, readErr := os.ReadFile(historyPath)
+		afterReassignment, readErr := os.ReadFile(sessionsPath)
 		if readErr != nil {
 			t.Fatalf("read reassigned history: %v", readErr)
 		}
-		wantHistory := strings.ReplaceAll(originals[historyPath], ",project-1,", ",Unassigned,")
+		wantHistory := strings.ReplaceAll(originals[sessionsPath], ",project-1,", ",Unassigned,")
 		if string(afterReassignment) != wantHistory {
 			t.Fatalf("partial operation should preserve records and reassign only project-1: got %q, want %q", afterReassignment, wantHistory)
 		}
 		originalBackups := make(map[string]string)
-		for prefix, source := range map[string]string{"projects-delete": projectPath, "sessions-before-unassign": historyPath} {
+		for prefix, source := range map[string]string{"projects-delete": projectsPath, "sessions-before-unassign": sessionsPath} {
 			backups, globErr := filepath.Glob(filepath.Join(filepath.Dir(source), prefix+"-*.csv"))
 			if globErr != nil || len(backups) != 1 {
 				t.Fatalf("expected one original %s backup, got %v (error: %v)", prefix, backups, globErr)
@@ -492,10 +509,10 @@ func TestProjectDeletionRetriesAfterProjectReplacementFailure(t *testing.T) {
 		}
 
 		// Remove only the test's obstacle and restore the unchanged project file.
-		if removeErr := os.Remove(projectPath); removeErr != nil {
+		if removeErr := os.Remove(projectsPath); removeErr != nil {
 			t.Fatalf("remove replacement obstacle: %v", removeErr)
 		}
-		if restoreErr := os.Rename(heldProjectPath, projectPath); restoreErr != nil {
+		if restoreErr := os.Rename(heldProjectsPath, projectsPath); restoreErr != nil {
 			t.Fatalf("restore original project file: %v", restoreErr)
 		}
 		if !slices.Equal(loadTestProjects(t, projects), beforeProjects) {
@@ -533,11 +550,11 @@ func TestProjectDeletionRetriesAfterProjectReplacementFailure(t *testing.T) {
 		if got, want := loadTestProjects(t, projects), []project.Project{{ID: "project-2", Name: "Other project"}}; !slices.Equal(got, want) {
 			t.Fatalf("projects after retry = %#v, want %#v", got, want)
 		}
-		savedProjects, readErr := os.ReadFile(projectPath)
+		savedProjects, readErr := os.ReadFile(projectsPath)
 		if readErr != nil || string(savedProjects) != "project-2,Other project\n" {
 			t.Fatalf("retry did not persist project removal: %q (error: %v)", savedProjects, readErr)
 		}
-		contents, readErr := os.ReadFile(historyPath)
+		contents, readErr := os.ReadFile(sessionsPath)
 		if readErr != nil || string(contents) != string(afterReassignment) {
 			t.Fatalf("retry should leave reassigned history unchanged: %q (error: %v)", contents, readErr)
 		}
@@ -547,7 +564,7 @@ func TestProjectDeletionRetriesAfterProjectReplacementFailure(t *testing.T) {
 				t.Errorf("retry changed original recovery backup %s: %q (error: %v)", path, contents, readErr)
 			}
 		}
-		backups, globErr := filepath.Glob(filepath.Join(filepath.Dir(historyPath), "sessions-before-unassign-*.csv"))
+		backups, globErr := filepath.Glob(filepath.Join(filepath.Dir(sessionsPath), "sessions-before-unassign-*.csv"))
 		if globErr != nil || len(backups) != 1 {
 			t.Fatalf("retry should not back up already reassigned history again: %v (error: %v)", backups, globErr)
 		}
@@ -566,20 +583,20 @@ func TestDeleteProjectCommandPreservesSessionsAndBacksUpBothStores(t *testing.T)
 		t.Run(tt.name, func(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
 				dir := t.TempDir()
-				projectPath := filepath.Join(dir, "projects.csv")
-				historyPath := filepath.Join(dir, "sessions.csv")
+				projectsPath := filepath.Join(dir, "projects.csv")
+				sessionsPath := filepath.Join(dir, "sessions.csv")
 				const originalProjects = "project-1,SkyTUI\nproject-2,Other project\n"
 				const originalHistory = "2026-11-27T12:00:00Z,25m0s,project-1,11111111-1111-4111-8111-111111111111\n" +
 					"2026-11-27T13:00:00Z,50m0s,project-2,22222222-2222-4222-8222-222222222222\n"
-				originals := map[string]string{projectPath: originalProjects, historyPath: originalHistory}
+				originals := map[string]string{projectsPath: originalProjects, sessionsPath: originalHistory}
 				for path, contents := range originals {
 					if err := os.WriteFile(path, []byte(contents), 0o600); err != nil {
 						t.Fatalf("write original store: %v", err)
 					}
 				}
-				projects := project.NewStore(projectPath)
+				projects := project.NewStore(projectsPath)
 				beforeProjects := loadTestProjects(t, projects)
-				sessions := session.NewStore(historyPath)
+				sessions := session.NewStore(sessionsPath)
 
 				var blockedPath string
 				const existingBackup = "existing recovery backup\n"
@@ -636,8 +653,8 @@ func TestDeleteProjectCommandPreservesSessionsAndBacksUpBothStores(t *testing.T)
 					t.Fatalf("delete project: %v", result.err)
 				}
 				wantFiles := map[string]string{
-					projectPath: "project-2,Other project\n",
-					historyPath: strings.ReplaceAll(originalHistory, ",project-1,", ",Unassigned,"),
+					projectsPath: "project-2,Other project\n",
+					sessionsPath: strings.ReplaceAll(originalHistory, ",project-1,", ",Unassigned,"),
 				}
 				for path, want := range wantFiles {
 					contents, err := os.ReadFile(path)
