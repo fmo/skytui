@@ -45,6 +45,22 @@ func TestDashboardSpacePausesAndResumesTimer(t *testing.T) {
 	}
 }
 
+func TestDashboardNStartsNextSession(t *testing.T) {
+	const focusDuration = 25 * time.Minute
+	m := New(nil, focusDuration, 5*time.Minute, false, nil)
+	m.session.Tick(time.Now().Add(focusDuration))
+
+	updated, cmd := m.Update(tea.KeyPressMsg{Code: 'n', Text: "n"})
+	next := updated.(model).session
+
+	if next == nil || next.Kind() != timer.ShortBreak || next.Status() != timer.Running {
+		t.Errorf("pressing n should start a running short break, got %+v", next)
+	}
+	if cmd == nil {
+		t.Error("pressing n should return a command to continue ticking")
+	}
+}
+
 func TestDashboardFitsTerminalAfterResize(t *testing.T) {
 	m := New(nil, 25*time.Minute, 5*time.Minute, false, nil)
 	sizes := []tea.WindowSizeMsg{
