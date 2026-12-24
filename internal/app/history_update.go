@@ -28,6 +28,13 @@ type historyDeletionResultMsg struct {
 	err      error
 }
 
+type buttons int
+
+const (
+	deleteButton buttons = iota
+	escButton
+)
+
 type historyPage struct {
 	deleteRecordID string
 	table          table.Model
