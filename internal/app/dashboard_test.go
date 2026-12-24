@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	"charm.land/bubbles/v2/progress"
 	tea "charm.land/bubbletea/v2"
 	"github.com/fmo/skytui/internal/session"
 	"github.com/fmo/skytui/internal/timer"
@@ -40,5 +41,16 @@ func TestDashboardSpacePausesAndResumesTimer(t *testing.T) {
 	resumed := updated.(model)
 	if status := resumed.session.Status(); status != timer.Running {
 		t.Errorf("after second Space, session status = %v, want %v", status, timer.Running)
+	}
+}
+
+func TestTimerContentShowsElapsedAndRemainingTime(t *testing.T) {
+	content := timerContent(25*time.Minute, 18*time.Minute, progress.New(), timer.Focus)
+	text := strings.Join(strings.Fields(content), " ")
+
+	for _, want := range []string{"Focus Session : 7m / 25m", "Remaining : 18m"} {
+		if !strings.Contains(text, want) {
+			t.Errorf("timer does not show %q", want)
+		}
 	}
 }
