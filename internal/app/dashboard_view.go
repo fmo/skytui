@@ -90,27 +90,26 @@ func dashboardFooter(status timer.Status, availableWidth int) string {
 }
 
 func (m model) dashboardView() tea.View {
-	width := layout.PanelWidth(m.width)
-	contentWidth := layout.ContentWidth(width)
+	panelWidth := layout.PanelWidth(m.width)
+	contentWidth := layout.ContentWidth(panelWidth)
 
-	var contentRows []string
+	timerSection := timerContent(
+		m.session.Duration(),
+		m.session.Remaining(),
+		m.progress,
+		m.session.Kind(),
+	)
 
 	if m.successMessage != "" {
-		contentRows = append(contentRows, lipgloss.NewStyle().Foreground(successColor).Render(layout.Truncate(m.successMessage, contentWidth)), "")
+		message := layout.Truncate(m.successMessage, contentWidth)
+		banner := lipgloss.NewStyle().Foreground(successColor).Render(message)
+		timerSection = banner + "\n\n" + timerSection
 	}
-
-	contentRows = append(contentRows,
-		timerContent(
-			m.session.Duration(),
-			m.session.Remaining(),
-			m.progress,
-			m.session.Kind(),
-		))
 
 	divider := lipgloss.NewStyle().Foreground(layout.MutedColor()).Render(strings.Repeat("─", contentWidth))
 	content := lipgloss.JoinVertical(
 		lipgloss.Left,
-		strings.Join(contentRows, "\n"),
+		timerSection,
 		"",
 		divider,
 		"",
@@ -121,9 +120,9 @@ func (m model) dashboardView() tea.View {
 
 	dashboard := lipgloss.JoinVertical(
 		lipgloss.Left,
-		layout.RenderPanel(content, width, m.session.Kind()),
+		layout.RenderPanel(content, panelWidth, m.session.Kind()),
 		"",
-		dashboardFooter(m.session.Status(), width),
+		dashboardFooter(m.session.Status(), panelWidth),
 	)
 
 	if m.width > 0 {

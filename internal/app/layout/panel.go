@@ -37,6 +37,12 @@ func panelPadding(width int) int {
 }
 
 // ContentWidth returns the panel width available after horizontal padding.
+// For a centered panel in an 80-column terminal:
+//
+//	4 margin + [2 padding + 68 content + 2 padding] + 4 margin
+//	           <-------- 72-column panel --------->
+//
+// The view centers the panel. RenderPanel adds the padding inside it.
 func ContentWidth(width int) int {
 	return max(1, width-(2*panelPadding(width)))
 }
