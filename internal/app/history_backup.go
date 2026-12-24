@@ -23,7 +23,7 @@ type historyBackup struct {
 	backupError  error
 }
 
-type historyBackupResult struct {
+type historyBackupResultMsg struct {
 	path string
 	err  error
 }
@@ -38,11 +38,11 @@ func (h *historyPage) startBackup(store *session.Store) tea.Cmd {
 
 	return func() tea.Msg {
 		path, err := store.Backup()
-		return historyBackupResult{path: path, err: err}
+		return historyBackupResultMsg{path: path, err: err}
 	}
 }
 
-func (h *historyPage) applyHistoryBackupResult(result historyBackupResult) {
+func (h *historyPage) applyHistoryBackupResult(result historyBackupResultMsg) {
 	h.backupPath = ""
 	h.backupError = result.err
 	switch {

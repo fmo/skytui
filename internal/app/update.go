@@ -13,24 +13,16 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	var cmd tea.Cmd
 	switch msg := msg.(type) {
 	case loadSessionsMsg:
-		m.reloadSessions(msg.refreshHistory)
-	case projectSessionCountRequested:
-		if m.projectPicker.awaitingSessionCount(msg.projectID) {
-			cmd = loadProjectSessionCount(m.sessionStore, msg)
-		}
-	case projectSessionCountResult:
-		m.applyProjectSessionCount(msg)
-	case projectDeletionResult:
-		cmd = m.applyProjectDeletionResult(msg)
-	case historyBackupResult:
+		m.reloadSessions()
+	case historyBackupResultMsg:
 		m.historyPage.applyHistoryBackupResult(msg)
-	case notificationResult:
+	case notificationResultMsg:
 		if msg.err != nil {
 			slog.Error("cant notify", "err", msg.err)
 		}
-	case clearMsgType:
+	case clearSuccessMsg:
 		m.successMessage = ""
-	case tickType:
+	case tickMsg:
 		cmd = m.updateTimer()
 	case progress.FrameMsg:
 		m.progress, cmd = m.progress.Update(msg)
@@ -50,11 +42,7 @@ func (m *model) updateScreen(msg tea.Msg) tea.Cmd {
 	switch m.screen {
 	case dashboardScreen:
 		return m.updateDashboard(msg)
-	case projectScreen:
-		return m.updateProjectScreen(msg)
-	case projectFilterScreen:
-		return m.updateProjectFilter(msg)
-	case statsScreenWeekly, statsScreenMonthly:
+	case statsWeeklyScreen, statsMonthlyScreen:
 		return m.updateStats(msg)
 	case durationEditorScreen:
 		return m.updateDurationEditor(msg)
@@ -64,10 +52,10 @@ func (m *model) updateScreen(msg tea.Msg) tea.Cmd {
 	return nil
 }
 
-type clearMsgType struct{}
+type clearSuccessMsg struct{}
 
 func clearSuccessMessageAfterDelay() tea.Cmd {
 	return tea.Tick(2*time.Second, func(time.Time) tea.Msg {
-		return clearMsgType{}
+		return clearSuccessMsg{}
 	})
 }

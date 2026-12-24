@@ -6,7 +6,7 @@ import (
 	"github.com/fmo/skytui/internal/timer"
 )
 
-type notificationResult struct {
+type notificationResultMsg struct {
 	err error
 }
 
@@ -19,6 +19,6 @@ func notifySessionCompletion(sessionNotifier notifier.Notifier, kind timer.Kind)
 	}
 
 	return func() tea.Msg {
-		return notificationResult{err: sessionNotifier.Notify(title, message)}
+		return notificationResultMsg{err: sessionNotifier.Notify(title, message)}
 	}
 }

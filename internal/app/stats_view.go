@@ -19,16 +19,14 @@ func (s statsPage) ViewWeekly(terminalWidth int) string {
 	rows := []string{
 		lipgloss.NewStyle().Bold(true).Render(layout.Truncate("Weekly Focus Statistics", contentWidth)),
 		"",
-		statsFilterLabel(s.filterLabel, contentWidth),
-		"",
 	}
 
 	model := weeklyStatsTable(s.weeks, contentWidth)
 
 	rows = append(rows, model.View())
-	footerNavigation := "[Esc] Back   [f] Filter   [m] Monthly   [q] Quit"
+	footerNavigation := "[Esc] Back   [m] Monthly   [q] Quit"
 	if lipgloss.Width(footerNavigation) > contentWidth {
-		footerNavigation = "[Esc] [f] Filter [m] [q]"
+		footerNavigation = "[Esc] [m] Monthly [q]"
 	}
 
 	rows = append(rows, "", lipgloss.NewStyle().Foreground(layout.MutedColor()).Render(layout.Truncate(footerNavigation, contentWidth)))
@@ -48,13 +46,11 @@ func (s statsPage) ViewMonthly(terminalWidth int) string {
 	rows := []string{
 		lipgloss.NewStyle().Bold(true).Render(layout.Truncate("Monthly Focus Statistics", contentWidth)),
 		"",
-		statsFilterLabel(s.filterLabel, contentWidth),
-		"",
 	}
 	rows = append(rows, monthlyStatsTable(s.months, contentWidth).View())
-	footerNavigation := "[Esc] Back   [f] Filter   [w] Weekly   [q] Quit"
+	footerNavigation := "[Esc] Back   [w] Weekly   [q] Quit"
 	if lipgloss.Width(footerNavigation) > contentWidth {
-		footerNavigation = "[Esc] [f] Filter [w] [q]"
+		footerNavigation = "[Esc] [w] Weekly [q]"
 	}
 	rows = append(rows, "", lipgloss.NewStyle().Foreground(layout.MutedColor()).Render(layout.Truncate(footerNavigation, contentWidth)))
 
@@ -64,14 +60,6 @@ func (s statsPage) ViewMonthly(terminalWidth int) string {
 	}
 
 	return view
-}
-
-func statsFilterLabel(name string, availableWidth int) string {
-	if name == "" {
-		name = "Unknown filter"
-	}
-	const prefix = "Filter: "
-	return layout.Truncate(prefix+name, availableWidth)
 }
 
 func monthlyStatsTable(months []stats.Month, availableWidth int) table.Model {
@@ -98,7 +86,7 @@ func monthlyStatsRows(months []stats.Month) []table.Row {
 	for _, month := range months {
 		date := time.Date(month.Year, time.Month(month.Month), 1, 0, 0, 0, 0, time.UTC)
 		yearAndMonth := fmt.Sprintf("%04d-%s", month.Year, date.Format("Jan"))
-		rows = append(rows, table.Row{yearAndMonth, strconv.Itoa(month.Sessions), formatDuration(month.FocusTime)})
+		rows = append(rows, table.Row{yearAndMonth, strconv.Itoa(month.Sessions), layout.FormatDuration(month.FocusTime)})
 	}
 
 	return rows
@@ -125,7 +113,7 @@ func weeklyStatsRows(weeks []stats.Week) []table.Row {
 	rows := make([]table.Row, 0, len(weeks))
 	for _, week := range weeks {
 		weekYear := fmt.Sprintf("%04d-W%02d", week.Year, week.Week)
-		rows = append(rows, table.Row{weekYear, strconv.Itoa(week.Sessions), formatDuration(week.FocusTime)})
+		rows = append(rows, table.Row{weekYear, strconv.Itoa(week.Sessions), layout.FormatDuration(week.FocusTime)})
 	}
 
 	return rows

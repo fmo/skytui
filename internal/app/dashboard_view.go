@@ -9,7 +9,6 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 	"github.com/fmo/skytui/internal/app/layout"
-	"github.com/fmo/skytui/internal/project"
 	"github.com/fmo/skytui/internal/session"
 	"github.com/fmo/skytui/internal/timer"
 )
@@ -31,33 +30,12 @@ func sessionLabel(kind timer.Kind) string {
 	return "Focus Session"
 }
 
-func sessionList(sessions []session.Record, projects []project.Project, availableWidth int) string {
+func sessionList(sessions []session.Record) string {
 	recent := session.Recent(sessions, sessionsLimit)
 	rows := make([]string, 0, len(recent))
 
-	durationWidth := 0
 	for _, record := range recent {
-		durationWidth = max(durationWidth, lipgloss.Width(formatDuration(record.Duration)))
-	}
-	const dateWidth = 10
-	projectWidth := max(1, availableWidth-dateWidth-durationWidth-4)
-
-	nameFor := project.ProjectNameLookup(projects)
-
-	for _, record := range recent {
-		projectName, ok := nameFor(record.ProjectID)
-		if !ok {
-			projectName = "Unknown project"
-		}
-
-		rows = append(rows, fmt.Sprintf(
-			"%-*s  %-*s  %s",
-			dateWidth,
-			record.CompletedAt.Format("Mon Jan 02"),
-			durationWidth,
-			formatDuration(record.Duration),
-			layout.Truncate(projectName, projectWidth),
-		))
+		rows = append(rows, record.CompletedAt.Format("Mon Jan 02")+"  "+layout.FormatDuration(record.Duration))
 	}
 
 	return strings.Join(rows, "\n")
@@ -67,60 +45,37 @@ func summaryRow(label, value string) string {
 	return fmt.Sprintf("%-*s : %s", summaryLabelWidth, label, value)
 }
 
-func sessionRow(kind timer.Kind, value string) string {
-	label := fmt.Sprintf("%-*s", summaryLabelWidth, sessionLabel(kind))
-	return fmt.Sprintf("%s : %s", label, value)
-}
-
-func topContent(
-	projectName string,
-	duration time.Duration,
-	remaining time.Duration,
-	progress progress.Model,
-	sessionType timer.Kind,
-) string {
+func timerContent(duration time.Duration, remaining time.Duration, progress progress.Model, kind timer.Kind) string {
 	elapsed := duration - remaining
-	rows := make([]string, 0, 11)
-	if sessionType == timer.Focus && projectName != "" {
-		rows = append(rows, summaryRow("Project", projectName))
-	}
-	rows = append(rows,
-		sessionRow(sessionType, fmt.Sprintf("%s / %s", formatDuration(elapsed), formatDuration(duration))),
+	elapsedAndTotal := fmt.Sprintf("%s / %s", layout.FormatDuration(elapsed), layout.FormatDuration(duration))
+
+	return lipgloss.JoinVertical(
+		lipgloss.Left,
+		summaryRow(sessionLabel(kind), elapsedAndTotal),
 		"",
 		progress.View(),
 		"",
-		summaryRow("Remaining", formatDuration(remaining)),
+		summaryRow("Remaining", layout.FormatDuration(remaining)),
 	)
-
-	return lipgloss.JoinVertical(lipgloss.Left, rows...)
 }
 
-func statsContent(
-	filterLabel string,
-	todaysTotal time.Duration,
-	thisWeek time.Duration,
-	thisMonth time.Duration,
-	allTime time.Duration,
-) string {
+func totalsContent(totals session.Totals) string {
 	return lipgloss.JoinVertical(
 		lipgloss.Left,
-		lipgloss.NewStyle().Bold(true).Render(filterLabel),
-		"",
-		summaryRow("Today's", formatDuration(todaysTotal)),
-		summaryRow("This week", formatDuration(thisWeek)),
-
-		summaryRow("This month", formatDuration(thisMonth)),
-		summaryRow("Total", formatDuration(allTime)),
+		summaryRow("Today's", layout.FormatDuration(totals.Today)),
+		summaryRow("This week", layout.FormatDuration(totals.ThisWeek)),
+		summaryRow("This month", layout.FormatDuration(totals.ThisMonth)),
+		summaryRow("Total", layout.FormatDuration(totals.AllTime)),
 	)
 }
 
-func bottomContent(status timer.Status, availableWidth int) string {
-	controls := []string{"[q] Quit", "[Space] Pause", "[r] Reset", "[f] Filter", "[s] Stats", "[h] History"}
+func dashboardFooter(status timer.Status, availableWidth int) string {
+	controls := []string{"[q] Quit", "[Space] Pause", "[r] Reset", "[s] Stats", "[h] History"}
 	if status == timer.Paused {
 		controls[1] = "[Space] Resume"
 	}
 	if status == timer.Completed {
-		controls = []string{"[q] Quit", "[n] Next", "[f] Filter", "[s] Stats", "[p] Project", "[d] Duration", "[h] History"}
+		controls = []string{"[q] Quit", "[n] Next", "[s] Stats", "[d] Duration", "[h] History"}
 	}
 
 	separator := "   "
@@ -137,10 +92,6 @@ func bottomContent(status timer.Status, availableWidth int) string {
 func (m model) dashboardView() tea.View {
 	width := layout.PanelWidth(m.width)
 	contentWidth := layout.ContentWidth(width)
-	filterLabel := layout.Truncate(
-		projectFilterLabel(m.projectFilter, m.projects),
-		contentWidth,
-	)
 
 	var contentRows []string
 
@@ -149,8 +100,7 @@ func (m model) dashboardView() tea.View {
 	}
 
 	contentRows = append(contentRows,
-		topContent(
-			m.activeProject.Name,
+		timerContent(
 			m.session.Duration(),
 			m.session.Remaining(),
 			m.progress,
@@ -164,16 +114,17 @@ func (m model) dashboardView() tea.View {
 		"",
 		divider,
 		"",
-		statsContent(filterLabel, m.todaysTotal, m.thisWeek, m.thisMonth, m.allTime),
+		totalsContent(m.totals),
 		"",
-		sessionList(m.sessions, m.projects, contentWidth),
+		sessionList(m.sessions),
 	)
 
-	footer := bottomContent(m.session.Status(), width)
-	dashboardRows := []string{layout.RenderPanel(content, width, m.session.Kind())}
-	dashboardRows = append(dashboardRows, "")
-	dashboardRows = append(dashboardRows, footer)
-	dashboard := lipgloss.JoinVertical(lipgloss.Left, dashboardRows...)
+	dashboard := lipgloss.JoinVertical(
+		lipgloss.Left,
+		layout.RenderPanel(content, width, m.session.Kind()),
+		"",
+		dashboardFooter(m.session.Status(), width),
+	)
 
 	if m.width > 0 {
 		dashboard = lipgloss.PlaceHorizontal(m.width, lipgloss.Center, dashboard)

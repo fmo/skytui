@@ -6,15 +6,16 @@ import (
 
 	"charm.land/bubbles/v2/textinput"
 	tea "charm.land/bubbletea/v2"
+	"github.com/fmo/skytui/internal/app/layout"
 	"github.com/fmo/skytui/internal/timer"
 )
 
-type durationEditor struct {
+type durationEditorPage struct {
 	input textinput.Model
 	err   error
 }
 
-func newDurationEditor(focusDuration time.Duration) durationEditor {
+func newDurationEditorPage(focusDuration time.Duration) durationEditorPage {
 	input := textinput.New()
 	input.Prompt = "Duration: "
 	input.Placeholder = "10m"
@@ -22,7 +23,7 @@ func newDurationEditor(focusDuration time.Duration) durationEditor {
 	input.CharLimit = 10
 	input.SetWidth(10)
 
-	return durationEditor{
+	return durationEditorPage{
 		input: input,
 		err:   nil,
 	}
@@ -34,19 +35,19 @@ func (m *model) updateDurationEditor(msg tea.Msg) tea.Cmd {
 		return nil
 	}
 
-	editor, duration, cmd := m.durationEditor.Update(msg)
-	m.durationEditor = editor
+	editor, duration, cmd := m.durationEditorPage.Update(msg)
+	m.durationEditorPage = editor
 	if duration == nil {
 		return cmd
 	}
 
 	m.focusDuration = *duration
 	m.screen = dashboardScreen
-	m.successMessage = fmt.Sprintf("Focus duration changed to %s", formatDuration(m.focusDuration))
+	m.successMessage = fmt.Sprintf("Focus duration changed to %s", layout.FormatDuration(m.focusDuration))
 	return clearSuccessMessageAfterDelay()
 }
 
-func (d durationEditor) Update(msg tea.Msg) (durationEditor, *time.Duration, tea.Cmd) {
+func (d durationEditorPage) Update(msg tea.Msg) (durationEditorPage, *time.Duration, tea.Cmd) {
 	key, ok := msg.(tea.KeyPressMsg)
 	if ok {
 		switch key.String() {

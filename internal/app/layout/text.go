@@ -1,10 +1,49 @@
 package layout
 
 import (
+	"fmt"
 	"strings"
+	"time"
 
 	"charm.land/lipgloss/v2"
 )
+
+// FormatDuration formats a duration in whole seconds for display.
+func FormatDuration(duration time.Duration) string {
+	if duration <= 0 {
+		return "0s"
+	}
+
+	totalSeconds := int64(duration / time.Second)
+	if totalSeconds == 0 {
+		return "0s"
+	}
+
+	hours := totalSeconds / 3600
+	minutes := totalSeconds % 3600 / 60
+	seconds := totalSeconds % 60
+
+	parts := make([]string, 0, 3)
+	if hours > 0 {
+		parts = append(parts, fmt.Sprintf("%dh", hours))
+	}
+	if minutes > 0 {
+		if hours > 0 {
+			parts = append(parts, fmt.Sprintf("%02dm", minutes))
+		} else {
+			parts = append(parts, fmt.Sprintf("%dm", minutes))
+		}
+	}
+	if seconds > 0 {
+		if hours > 0 || minutes > 0 {
+			parts = append(parts, fmt.Sprintf("%02ds", seconds))
+		} else {
+			parts = append(parts, fmt.Sprintf("%ds", seconds))
+		}
+	}
+
+	return strings.Join(parts, " ")
+}
 
 // Truncate shortens text to fit the given terminal width.
 func Truncate(value string, width int) string {

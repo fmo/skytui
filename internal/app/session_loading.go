@@ -1,7 +1,6 @@
 package app
 
 import (
-	"fmt"
 	"log/slog"
 	"time"
 
@@ -9,9 +8,7 @@ import (
 	"github.com/fmo/skytui/internal/session"
 )
 
-type loadSessionsMsg struct {
-	refreshHistory bool
-}
+type loadSessionsMsg struct{}
 
 func loadSessions() tea.Cmd {
 	return func() tea.Msg {
@@ -19,28 +16,13 @@ func loadSessions() tea.Cmd {
 	}
 }
 
-func (m *model) reloadSessions(refreshHistory bool) {
+func (m *model) reloadSessions() {
 	records, err := m.sessionStore.Load()
 	if err != nil {
 		slog.Error("cant load sessions", "err", err)
-		if refreshHistory {
-			if m.projectPicker.err != nil {
-				m.projectPicker.err = fmt.Errorf("%w; reload sessions: %w", m.projectPicker.err, err)
-			} else {
-				m.projectPicker.err = fmt.Errorf("Reload sessions after project deletion: %w", err)
-			}
-			return
-		}
 	}
 
-	m.sessions = session.FilterRecords(records, m.projectFilter)
-	filterLabel := projectFilterLabel(m.projectFilter, m.projects)
-	m.statsPage = newStatsPage(filterLabel, m.sessions, time.Now())
-	m.todaysTotal = session.TodaysTotal(m.sessions)
-	m.thisWeek = session.ThisWeek(m.sessions)
-	m.thisMonth = session.ThisMonth(m.sessions)
-	m.allTime = session.AllTime(m.sessions)
-	if refreshHistory {
-		m.historyPage.setRecords(m.sessions, m.width)
-	}
+	m.sessions = records
+	m.statsPage = newStatsPage(m.sessions, time.Now())
+	m.totals = session.CalculateTotals(m.sessions)
 }

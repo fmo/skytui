@@ -10,7 +10,6 @@ import (
 	"github.com/fmo/skytui/internal/apppaths"
 	"github.com/fmo/skytui/internal/config"
 	"github.com/fmo/skytui/internal/notifier"
-	"github.com/fmo/skytui/internal/project"
 	"github.com/fmo/skytui/internal/session"
 )
 
@@ -20,35 +19,33 @@ func main() {
 		log.Fatalf("cant resolve application paths: %v", err)
 	}
 
-	// logger setup
 	if err := os.MkdirAll(filepath.Dir(paths.LogFile), 0o700); err != nil {
 		log.Fatalf("cant create logs directory: %v", err)
 	}
 
 	logFile, err := os.OpenFile(paths.LogFile, os.O_CREATE|os.O_RDWR|os.O_APPEND, 0o600)
 	if err != nil {
-		log.Fatal("cant open log file")
+		log.Fatalf("cant open log file: %v", err)
 	}
 	defer logFile.Close()
 
-	logHandler := slog.NewTextHandler(logFile, &slog.HandlerOptions{
+	logger := slog.New(slog.NewTextHandler(logFile, &slog.HandlerOptions{
 		AddSource: true,
 		Level:     slog.LevelDebug,
-	})
-	logger := slog.New(logHandler)
-
+	}))
+	slog.SetDefault(logger)
 	logger.Info("starting SkyTUI application")
 
-	slog.SetDefault(logger)
-
-	for _, filePath := range []string{paths.ConfigFile, paths.ProjectsFile, paths.SessionsFile} {
-		if err := os.MkdirAll(filepath.Dir(filePath), 0o700); err != nil {
-			logger.Error("cant create application directory", "path", filepath.Dir(filePath), "err", err)
+	configDir := filepath.Dir(paths.ConfigFile)
+	sessionsDir := filepath.Dir(paths.SessionsFile)
+	for _, dir := range []string{configDir, sessionsDir} {
+		if err := os.MkdirAll(dir, 0o700); err != nil {
+			logger.Error("cant create application directory", "path", dir, "err", err)
 			os.Exit(1)
 		}
 	}
 
-	cfg, err := config.New(filepath.Dir(paths.ConfigFile))
+	cfg, err := config.New(configDir)
 	if err != nil {
 		logger.Error("cant load configuration", "err", err)
 		os.Exit(1)
@@ -67,11 +64,9 @@ func main() {
 	}
 	notificationsEnabled := cfg.LoadNotificationsEnabled()
 
-	projectStore := project.NewStore(paths.ProjectsFile)
-
-	// history store
 	sessionStore := session.NewStore(paths.SessionsFile)
-	if err := cmd.Exec(sessionStore, projectStore, cfg, defaultFocusDuration, shortBreakDuration, notificationsEnabled, notifier.New()); err != nil {
+	rootCmd := cmd.NewRootCommand(sessionStore, defaultFocusDuration, shortBreakDuration, notificationsEnabled, notifier.New())
+	if err := rootCmd.Execute(); err != nil {
 		logFile.Close()
 		log.Fatalf("cant run the command: %v", err)
 	}
