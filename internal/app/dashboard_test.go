@@ -7,6 +7,7 @@ import (
 
 	"charm.land/bubbles/v2/progress"
 	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 	"github.com/fmo/skytui/internal/session"
 	"github.com/fmo/skytui/internal/timer"
 )
@@ -41,6 +42,25 @@ func TestDashboardSpacePausesAndResumesTimer(t *testing.T) {
 	resumed := updated.(model)
 	if status := resumed.session.Status(); status != timer.Running {
 		t.Errorf("after second Space, session status = %v, want %v", status, timer.Running)
+	}
+}
+
+func TestDashboardFitsTerminalAfterResize(t *testing.T) {
+	m := New(nil, 25*time.Minute, 5*time.Minute, false, nil)
+	sizes := []tea.WindowSizeMsg{
+		{Width: 80, Height: 24},
+		{Width: 40, Height: 24},
+	}
+
+	for _, size := range sizes {
+		updated, _ := m.Update(size)
+		m = updated.(model)
+		content := m.View().Content
+
+		width, height := lipgloss.Size(content)
+		if width > size.Width || height > size.Height {
+			t.Errorf("dashboard is %dx%d, want it to fit within %dx%d", width, height, size.Width, size.Height)
+		}
 	}
 }
 
