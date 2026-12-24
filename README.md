@@ -370,19 +370,14 @@ of your data rather than your everyday history.
 SkyTUI writes application logs to the platform-specific log file listed under
 [Data Locations](#data-locations).
 
-## Release workflow
+## Manual release
 
-Prepare and merge the app version, version test, dated changelog entry and README
-installation links manually. Then open **Actions → Release → Run workflow** on
-the default branch and enter the version without `v`, for example `1.6.0`.
+Prepare and merge the app version, version test, dated changelog entry, and
+README installation links. From the commit you want to release, run
+`make release VERSION=1.7.0` with the intended version.
 
-The workflow validates the version and unused tag, reads notes from that
-version's changelog entry, and runs `make release`. After verifying checksums,
-it uploads the five platform archives and `checksums.txt` as a workflow artifact
-and attaches those same files to a draft GitHub release targeting the built
-commit. It needs the repository's workflow token to have contents write access.
-
-Review the draft under **Releases**, then publish it manually. If a draft or tag
-already exists, inspect it before retrying. The workflow does not overwrite
-existing releases or assets. If an upload fails partway through, the draft may
-contain only some files. Verify all six are present before publishing.
+Verify the archives by running `shasum -a 256 -c checksums.txt` in the generated
+release directory, such as `dist/v1.7.0/`. Create a draft GitHub release using
+the matching version tag for the commit you built. Add the changelog entry as
+the release notes and attach all five archives plus `checksums.txt`. Review the
+draft before publishing.

@@ -4,6 +4,11 @@ All notable changes to SkyTUI are documented in this file.
 
 ## [Unreleased]
 
+### Removed
+
+- Removed the Homebrew tap. Install or upgrade SkyTUI using a GitHub release
+  binary or `go install`.
+
 ## [1.6.0] - 2026-11-28
 
 ### Added
