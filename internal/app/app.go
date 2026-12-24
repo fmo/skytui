@@ -21,13 +21,6 @@ const (
 	historyScreen
 )
 
-type buttons int
-
-const (
-	deleteButton buttons = iota
-	escButton
-)
-
 type model struct {
 	sessionStore *session.Store
 	notifier     notifier.Notifier
