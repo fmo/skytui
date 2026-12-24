@@ -88,15 +88,6 @@ func parseRecords(rows [][]string) ([]Record, error) {
 	return records, nil
 }
 
-// LoadForProject returns saved sessions belonging to the given project ID.
-func (s *Store) LoadForProject(projectID string) ([]Record, error) {
-	records, err := s.Load()
-	if err != nil {
-		return nil, err
-	}
-	return FilterRecords(records, Filter{Mode: OneProject, ProjectID: projectID}), nil
-}
-
 // Backup creates a recovery copy of the complete stored history and returns its path.
 // Missing or empty history returns an empty path without creating a backup.
 func (s *Store) Backup() (string, error) {
