@@ -22,14 +22,6 @@ The core timer has no additional runtime dependencies. Linux desktop
 notifications require `notify-send`. Installing from source requires Go 1.27.3
 or later.
 
-### Install with Homebrew
-
-On macOS or Linux:
-
-```sh
-brew install fmo/tap/skytui
-```
-
 ### Download a binary
 
 Download the appropriate archive from the
@@ -390,8 +382,7 @@ it uploads the five platform archives and `checksums.txt` as a workflow artifact
 and attaches those same files to a draft GitHub release targeting the built
 commit. It needs the repository's workflow token to have contents write access.
 
-Review the draft under **Releases**, then publish it manually. Update Homebrew
-after publication using the published archives and their matching checksums.
-If a draft or tag already exists, inspect it before retrying; the workflow does
-not overwrite existing releases or assets. If an upload fails partway through,
-the draft may contain only some files; verify all six are present before publishing.
+Review the draft under **Releases**, then publish it manually. If a draft or tag
+already exists, inspect it before retrying. The workflow does not overwrite
+existing releases or assets. If an upload fails partway through, the draft may
+contain only some files. Verify all six are present before publishing.
