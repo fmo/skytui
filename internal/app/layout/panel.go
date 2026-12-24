@@ -58,20 +58,24 @@ func MutedColor() color.Color {
 func titledBorder(width int, kind timer.Kind) string {
 	borderStyle := lipgloss.NewStyle().Foreground(mutedColor)
 	titleStyle := lipgloss.NewStyle().Bold(true).Foreground(SessionColor(kind))
+	prefix, rightCorner := "┌─", "┐"
+	titleSpace := width - lipgloss.Width(prefix) - lipgloss.Width(rightCorner)
+
 	title := " SkyTUI Pomodoro "
-	prefix := "┌─"
+	titleWidth := lipgloss.Width(title)
 
-	if lipgloss.Width(prefix)+lipgloss.Width(title)+1 > width {
+	if titleWidth > titleSpace {
 		title = " SkyTUI "
+		titleWidth = lipgloss.Width(title)
 	}
-	if lipgloss.Width(prefix)+lipgloss.Width(title)+1 > width {
-		return borderStyle.Render("┌" + strings.Repeat("─", max(0, width-2)) + "┐")
+	if titleWidth > titleSpace {
+		return borderStyle.Render("┌" + strings.Repeat("─", max(0, width-2)) + rightCorner)
 	}
 
-	fillerWidth := width - lipgloss.Width(prefix) - lipgloss.Width(title) - 1
+	fillerWidth := titleSpace - titleWidth
 	return borderStyle.Render(prefix) +
 		titleStyle.Render(title) +
-		borderStyle.Render(strings.Repeat("─", fillerWidth)+"┐")
+		borderStyle.Render(strings.Repeat("─", fillerWidth)+rightCorner)
 }
 
 // RenderPanel adds the SkyTUI title border and horizontal padding.
