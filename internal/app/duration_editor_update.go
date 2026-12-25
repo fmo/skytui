@@ -48,23 +48,19 @@ func (m *model) updateDurationEditor(msg tea.Msg) tea.Cmd {
 }
 
 func (d durationEditorPage) Update(msg tea.Msg) (durationEditorPage, *time.Duration, tea.Cmd) {
-	key, ok := msg.(tea.KeyPressMsg)
-	if ok {
-		switch key.String() {
-		case "enter":
-			duration, err := time.ParseDuration(d.input.Value())
-			if err != nil {
-				d.err = err
-				return d, nil, nil
-			}
-
-			if err := timer.ValidateDuration(duration); err != nil {
-				d.err = err
-				return d, nil, nil
-			}
-
-			return d, &duration, nil
+	if key, ok := msg.(tea.KeyPressMsg); ok && key.String() == "enter" {
+		duration, err := time.ParseDuration(d.input.Value())
+		if err != nil {
+			d.err = err
+			return d, nil, nil
 		}
+
+		if err := timer.ValidateDuration(duration); err != nil {
+			d.err = err
+			return d, nil, nil
+		}
+
+		return d, &duration, nil
 	}
 
 	var cmd tea.Cmd

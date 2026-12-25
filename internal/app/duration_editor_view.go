@@ -18,12 +18,14 @@ func (d durationEditorPage) View(terminalWidth int) string {
 	}
 
 	if d.err != nil {
-		rows = append(rows, "", lipgloss.NewStyle().Foreground(errorColor).Render(d.err.Error()))
+		message := lipgloss.NewStyle().Foreground(errorColor).Render(d.err.Error())
+		rows = append(rows, "", message)
 	}
 
 	controls := []string{"[Enter] Change", "[Esc] Cancel"}
-
-	rows = append(rows, "", lipgloss.NewStyle().Foreground(layout.MutedColor()).Render(layout.WrapControls(controls, panelWidth)))
+	wrappedControls := layout.WrapControls(controls, layout.ContentWidth(panelWidth))
+	footer := lipgloss.NewStyle().Foreground(layout.MutedColor()).Render(wrappedControls)
+	rows = append(rows, "", footer)
 
 	view := layout.RenderPanel(strings.Join(rows, "\n"), panelWidth, timer.Focus)
 
