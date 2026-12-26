@@ -1,14 +1,13 @@
 package project
 
 import (
-	"crypto/rand"
-	"encoding/hex"
 	"errors"
 	"fmt"
 	"os"
 	"slices"
 	"strings"
 	"sync"
+	"uuid"
 
 	"github.com/fmo/skytui/internal/csvio"
 )
@@ -46,12 +45,7 @@ func (s *Store) Create(name string) (Project, error) {
 		return Project{}, ErrNameExists
 	}
 
-	id, err := newID()
-	if err != nil {
-		return Project{}, fmt.Errorf("generate project ID: %w", err)
-	}
-
-	project := Project{ID: id, Name: name}
+	project := Project{ID: uuid.New().String(), Name: name}
 
 	if err := csvio.Append(s.path, projectCSVRow(project)); err != nil {
 		return Project{}, fmt.Errorf("cant create the project: %w", err)
@@ -129,13 +123,4 @@ func isUniqueName(projects []Project, name string) bool {
 	}
 
 	return true
-}
-
-func newID() (string, error) {
-	bytes := make([]byte, 16)
-	if _, err := rand.Read(bytes); err != nil {
-		return "", err
-	}
-
-	return hex.EncodeToString(bytes), nil
 }
