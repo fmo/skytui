@@ -47,7 +47,7 @@ func dashboardFooter(status timer.Status, availableWidth int) string {
 	return lipgloss.NewStyle().Foreground(layout.MutedColor()).Render(layout.WrapControls(controls, availableWidth))
 }
 
-func (m model) View() tea.View {
+func (m model) dashboardView() tea.View {
 	panelWidth := layout.PanelWidth(m.width)
 	content := timerContent(m.session.Duration(), m.session.Remaining(), m.progress)
 

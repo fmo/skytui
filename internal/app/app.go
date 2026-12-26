@@ -11,16 +11,27 @@ import (
 	"github.com/fmo/skytui/internal/timer"
 )
 
+type Page int
+
+const (
+	dashboardPage Page = iota
+	sessionsPage
+)
+
 type model struct {
-	session  *timer.Session
-	progress progress.Model
-	width    int
+	session      *timer.Session
+	progress     progress.Model
+	page         Page
+	width        int
+	sessionStore *session.Store
+	sessions     []session.Record
 }
 
-func New(_ *session.Store, focusDuration, _ time.Duration, _ bool, _ notifier.Notifier) model {
+func New(sessionStore *session.Store, focusDuration, _ time.Duration, _ bool, _ notifier.Notifier) model {
 	return model{
-		session:  timer.New(timer.Focus, focusDuration, time.Now()),
-		progress: progress.New(progress.WithColors(layout.SessionColor(timer.Focus))),
+		session:      timer.New(timer.Focus, focusDuration, time.Now()),
+		progress:     progress.New(progress.WithColors(layout.SessionColor(timer.Focus))),
+		sessionStore: sessionStore,
 	}
 }
 

@@ -1,6 +1,8 @@
 package app
 
 import (
+	"log/slog"
+
 	"charm.land/bubbles/v2/progress"
 	tea "charm.land/bubbletea/v2"
 	"github.com/fmo/skytui/internal/app/layout"
@@ -9,6 +11,12 @@ import (
 func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	var cmd tea.Cmd
 	switch msg := msg.(type) {
+	case sessionsLoadedMsg:
+		if msg.err != nil {
+			slog.Error("cant load sessions", "err", msg.err)
+			return m, nil
+		}
+		m.sessions = msg.records
 	case tickMsg:
 		cmd = m.updateTimer()
 	case progress.FrameMsg:
@@ -18,7 +26,12 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		contentWidth := layout.ContentWidth(layout.PanelWidth(m.width))
 		m.progress.SetWidth(min(max(1, contentWidth-progressLabelWidth), maxProgressWidth))
 	case tea.KeyPressMsg:
-		cmd = m.updateDashboard(msg)
+		switch m.page {
+		case dashboardPage:
+			m, cmd = m.updateDashboard(msg)
+		case sessionsPage:
+			m, cmd = m.updateSessions(msg)
+		}
 	}
 	return m, cmd
 }
