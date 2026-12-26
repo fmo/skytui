@@ -21,8 +21,8 @@ func loadSessions(store *session.Store) tea.Cmd {
 	}
 }
 
-func (m model) updateSessions(key tea.KeyPressMsg) (model, tea.Cmd) {
-	if key.String() == "esc" {
+func (m model) updateSessions(msg tea.Msg) (model, tea.Cmd) {
+	if key, ok := msg.(tea.KeyPressMsg); ok && key.String() == "esc" {
 		m.page = dashboardPage
 	}
 

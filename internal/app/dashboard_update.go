@@ -8,11 +8,20 @@ import (
 	"github.com/fmo/skytui/internal/timer"
 )
 
-func (m model) updateDashboard(key tea.KeyPressMsg) (model, tea.Cmd) {
+func (m model) updateDashboard(msg tea.Msg) (model, tea.Cmd) {
+	key, ok := msg.(tea.KeyPressMsg)
+	if !ok {
+		return m, nil
+	}
+
 	switch key.String() {
+	case "q":
+		return m, tea.Quit
 	case "s":
 		m.page = sessionsPage
 		return m, loadSessions(m.sessionStore)
+	case "p":
+		return m.openProjects()
 	case "r":
 		now := time.Now()
 		if m.session.Status() == timer.Completed {

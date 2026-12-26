@@ -43,7 +43,7 @@ func dashboardFooter(status timer.Status, availableWidth int) string {
 	case timer.Paused:
 		controls = append(controls, "[Space] Resume")
 	}
-	controls = append(controls, "[r] Reset")
+	controls = append(controls, "[r] Reset", "[s] Sessions", "[p] Projects")
 	return lipgloss.NewStyle().Foreground(layout.MutedColor()).Render(layout.WrapControls(controls, availableWidth))
 }
 

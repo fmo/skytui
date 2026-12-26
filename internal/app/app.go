@@ -16,6 +16,7 @@ type Page int
 const (
 	dashboardPage Page = iota
 	sessionsPage
+	projectsPage
 )
 
 type model struct {
@@ -25,6 +26,8 @@ type model struct {
 	width        int
 	sessionStore *session.Store
 	sessions     []session.Record
+
+	projects projectsPageModel
 }
 
 func New(sessionStore *session.Store, focusDuration, _ time.Duration, _ bool, _ notifier.Notifier) model {
