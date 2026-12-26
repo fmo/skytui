@@ -1,12 +1,14 @@
 package app
 
 import (
-	"fmt"
 	"strings"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/fmo/skytui/internal/app/layout"
 )
+
+const sessionsListLimit = 20
 
 func (m model) sessionsView() tea.View {
 	rows := []string{"Sessions", ""}
@@ -14,8 +16,11 @@ func (m model) sessionsView() tea.View {
 		rows = append(rows, "No saved sessions")
 	}
 
-	for _, session := range m.sessions {
-		rows = append(rows, fmt.Sprintf("%s %s", session.CompletedAt.Format("2006-02-01"), layout.FormatDuration(session.Duration)))
+	records := m.sessions[:min(len(m.sessions), sessionsListLimit)]
+	for _, record := range records {
+		date := record.CompletedAt.Format(time.DateOnly)
+		duration := layout.FormatDuration(record.Duration)
+		rows = append(rows, date+"  "+duration)
 	}
 	return tea.NewView(strings.Join(rows, "\n"))
 }
