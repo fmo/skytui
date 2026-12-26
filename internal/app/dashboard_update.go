@@ -8,37 +8,20 @@ import (
 	"github.com/fmo/skytui/internal/timer"
 )
 
-func (m *model) updateDashboard(msg tea.Msg) tea.Cmd {
-	key, ok := msg.(tea.KeyPressMsg)
-	if !ok {
-		return nil
-	}
-
+func (m *model) updateDashboard(key tea.KeyPressMsg) tea.Cmd {
 	switch key.String() {
-	case "h":
-		m.historyPage = newHistoryPage(m.sessions, m.width, m.historyPage.historyBackup)
-		m.screen = historyScreen
-	case "d":
-		if m.session.Status() != timer.Completed {
-			return nil
-		}
-
-		m.screen = durationEditorScreen
-		m.durationEditorPage = newDurationEditorPage(m.focusDuration)
-
-		return m.durationEditorPage.input.Focus()
-	case "n":
-		return m.startNextSession(time.Now())
 	case "q":
 		slog.Info("closing the application")
 		return tea.Quit
-	case "s":
-		m.statsPage = newStatsPage(m.sessions, time.Now())
-		m.screen = statsWeeklyScreen
-		return nil
 	case "r":
-		m.session.Reset(time.Now())
-		return m.progress.SetPercent(0.0)
+		now := time.Now()
+		if m.session.Status() == timer.Completed {
+			m.session = timer.New(timer.Focus, m.session.Duration(), now)
+			return tea.Batch(m.progress.SetPercent(0), tickTime())
+		}
+
+		m.session.Reset(now)
+		return m.progress.SetPercent(0)
 	case "space":
 		if m.session.Status() == timer.Completed {
 			return nil

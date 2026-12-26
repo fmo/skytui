@@ -11,54 +11,19 @@ import (
 	"github.com/fmo/skytui/internal/timer"
 )
 
-type screen int
-
-const (
-	dashboardScreen screen = iota
-	statsWeeklyScreen
-	statsMonthlyScreen
-	durationEditorScreen
-	historyScreen
-)
-
 type model struct {
-	sessionStore *session.Store
-	notifier     notifier.Notifier
-
-	session              *timer.Session
-	focusDuration        time.Duration
-	shortBreakDuration   time.Duration
-	notificationsEnabled bool
-	progress             progress.Model
-
-	sessions []session.Record
-	// Recalculate totals when sessions reload to avoid scanning history on every dashboard render.
-	totals session.Totals
-
-	screen         screen
-	width, height  int
-	successMessage string
-
-	durationEditorPage durationEditorPage
-	historyPage        historyPage
-	statsPage          statsPage
+	session  *timer.Session
+	progress progress.Model
+	width    int
 }
 
-func New(sessionStore *session.Store, focusDuration, shortBreakDuration time.Duration, notificationsEnabled bool, notifier notifier.Notifier) model {
+func New(_ *session.Store, focusDuration, _ time.Duration, _ bool, _ notifier.Notifier) model {
 	return model{
-		sessionStore: sessionStore,
-		notifier:     notifier,
-
-		session:              timer.New(timer.Focus, focusDuration, time.Now()),
-		focusDuration:        focusDuration,
-		shortBreakDuration:   shortBreakDuration,
-		notificationsEnabled: notificationsEnabled,
-		progress:             progress.New(progress.WithColors(layout.SessionColor(timer.Focus))),
-
-		screen: dashboardScreen,
+		session:  timer.New(timer.Focus, focusDuration, time.Now()),
+		progress: progress.New(progress.WithColors(layout.SessionColor(timer.Focus))),
 	}
 }
 
 func (m model) Init() tea.Cmd {
-	return tea.Batch(loadSessions(), tickTime())
+	return tickTime()
 }

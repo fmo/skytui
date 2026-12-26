@@ -2,14 +2,12 @@ package app
 
 import (
 	"fmt"
-	"strings"
 	"time"
 
 	"charm.land/bubbles/v2/progress"
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 	"github.com/fmo/skytui/internal/app/layout"
-	"github.com/fmo/skytui/internal/session"
 	"github.com/fmo/skytui/internal/timer"
 )
 
@@ -17,41 +15,19 @@ const (
 	maxProgressWidth   = 60
 	progressLabelWidth = 4
 	summaryLabelWidth  = 13
-	sessionsLimit      = 4
 )
-
-var successColor = lipgloss.Color("#0DFF00")
-
-func sessionLabel(kind timer.Kind) string {
-	if kind == timer.ShortBreak {
-		return "Short Break"
-	}
-
-	return "Focus Session"
-}
-
-func sessionList(sessions []session.Record) string {
-	recent := session.Recent(sessions, sessionsLimit)
-	rows := make([]string, 0, len(recent))
-
-	for _, record := range recent {
-		rows = append(rows, record.CompletedAt.Format("Mon Jan 02")+"  "+layout.FormatDuration(record.Duration))
-	}
-
-	return strings.Join(rows, "\n")
-}
 
 func summaryRow(label, value string) string {
 	return fmt.Sprintf("%-*s : %s", summaryLabelWidth, label, value)
 }
 
-func timerContent(duration time.Duration, remaining time.Duration, progress progress.Model, kind timer.Kind) string {
+func timerContent(duration, remaining time.Duration, progress progress.Model) string {
 	elapsed := duration - remaining
 	elapsedAndTotal := fmt.Sprintf("%s / %s", layout.FormatDuration(elapsed), layout.FormatDuration(duration))
 
 	return lipgloss.JoinVertical(
 		lipgloss.Left,
-		summaryRow(sessionLabel(kind), elapsedAndTotal),
+		summaryRow("Focus Session", elapsedAndTotal),
 		"",
 		progress.View(),
 		"",
@@ -59,68 +35,25 @@ func timerContent(duration time.Duration, remaining time.Duration, progress prog
 	)
 }
 
-func totalsContent(totals session.Totals) string {
-	return lipgloss.JoinVertical(
-		lipgloss.Left,
-		summaryRow("Today's", layout.FormatDuration(totals.Today)),
-		summaryRow("This week", layout.FormatDuration(totals.ThisWeek)),
-		summaryRow("This month", layout.FormatDuration(totals.ThisMonth)),
-		summaryRow("Total", layout.FormatDuration(totals.AllTime)),
-	)
-}
-
 func dashboardFooter(status timer.Status, availableWidth int) string {
-	controls := []string{"[q] Quit", "[Space] Pause", "[r] Reset", "[s] Stats", "[h] History"}
-	if status == timer.Paused {
-		controls[1] = "[Space] Resume"
+	controls := []string{"[q] Quit"}
+	switch status {
+	case timer.Running:
+		controls = append(controls, "[Space] Pause")
+	case timer.Paused:
+		controls = append(controls, "[Space] Resume")
 	}
-	if status == timer.Completed {
-		controls = []string{"[q] Quit", "[n] Next", "[s] Stats", "[d] Duration", "[h] History"}
-	}
-
-	separator := "   "
-	if lipgloss.Width(strings.Join(controls, separator)) > availableWidth {
-		separator = "  "
-	}
-	if lipgloss.Width(strings.Join(controls, separator)) > availableWidth {
-		return lipgloss.NewStyle().Foreground(layout.MutedColor()).Render(layout.WrapControls(controls, availableWidth))
-	}
-
-	return lipgloss.NewStyle().Foreground(layout.MutedColor()).Render(strings.Join(controls, separator))
+	controls = append(controls, "[r] Reset")
+	return lipgloss.NewStyle().Foreground(layout.MutedColor()).Render(layout.WrapControls(controls, availableWidth))
 }
 
-func (m model) dashboardView() tea.View {
+func (m model) View() tea.View {
 	panelWidth := layout.PanelWidth(m.width)
-	contentWidth := layout.ContentWidth(panelWidth)
-
-	timerSection := timerContent(
-		m.session.Duration(),
-		m.session.Remaining(),
-		m.progress,
-		m.session.Kind(),
-	)
-
-	if m.successMessage != "" {
-		message := layout.Truncate(m.successMessage, contentWidth)
-		banner := lipgloss.NewStyle().Foreground(successColor).Render(message)
-		timerSection = banner + "\n\n" + timerSection
-	}
-
-	divider := lipgloss.NewStyle().Foreground(layout.MutedColor()).Render(strings.Repeat("─", contentWidth))
-	content := lipgloss.JoinVertical(
-		lipgloss.Left,
-		timerSection,
-		"",
-		divider,
-		"",
-		totalsContent(m.totals),
-		"",
-		sessionList(m.sessions),
-	)
+	content := timerContent(m.session.Duration(), m.session.Remaining(), m.progress)
 
 	dashboard := lipgloss.JoinVertical(
 		lipgloss.Left,
-		layout.RenderPanel(content, panelWidth, m.session.Kind()),
+		layout.RenderPanel(content, panelWidth, timer.Focus),
 		"",
 		dashboardFooter(m.session.Status(), panelWidth),
 	)
