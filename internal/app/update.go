@@ -26,6 +26,10 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		contentWidth := layout.ContentWidth(layout.PanelWidth(m.width))
 		m.progress.SetWidth(min(max(1, contentWidth-progressLabelWidth), maxProgressWidth))
 	case tea.KeyPressMsg:
+		if msg.String() == "q" {
+			return m, tea.Quit
+		}
+
 		switch m.page {
 		case dashboardPage:
 			m, cmd = m.updateDashboard(msg)

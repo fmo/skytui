@@ -13,9 +13,6 @@ func (m model) updateDashboard(key tea.KeyPressMsg) (model, tea.Cmd) {
 	case "s":
 		m.page = sessionsPage
 		return m, loadSessions(m.sessionStore)
-	case "q":
-		slog.Info("closing the application")
-		return m, tea.Quit
 	case "r":
 		now := time.Now()
 		if m.session.Status() == timer.Completed {
