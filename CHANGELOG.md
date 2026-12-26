@@ -6,6 +6,8 @@ All notable changes to SkyTUI are documented in this file.
 
 ### Removed
 
+- Removed automatic session CSV migration. Convert older two- or three-field
+  files with SkyTUI v1.6.0 before upgrading, or keep using the older release.
 - Removed the Homebrew tap. Install or upgrade SkyTUI using a GitHub release
   binary or `go install`.
 

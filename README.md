@@ -224,8 +224,8 @@ The project and session files are named `projects.csv` and `sessions.csv`.
 SkyTUI creates missing directories and a default configuration on first run.
 
 Completed focus sessions survive restarts. A running or paused timer is held
-only in memory, so reopening SkyTUI starts a new focus session. Legacy session
-files are backed up and migrated automatically; see
+only in memory, so reopening SkyTUI starts a new focus session. For the session
+CSV format and upgrade instructions, see
 [History format and backups](#history-format-and-backups).
 
 ## Notifications
@@ -331,18 +331,17 @@ timestamp,duration,projectID,recordID
 ```
 
 The timestamp uses RFC3339 with optional fractional seconds, duration uses Go
-duration syntax such as `25m0s`, and `recordID` is a persistent UUID. Deletion
-uses the UUID rather than the table position or formatted date.
+duration syntax such as `25m0s`, and `recordID` is a persistent UUID. The
+`projectID` field is a nonempty string, such as a project ID or `Unassigned`.
 
-Two-field rows (`timestamp,duration`) and three-field rows
-(`timestamp,duration,projectID`) are validated and migrated when loaded. Missing
-project IDs in two-field rows become `Unassigned`; existing project IDs are
-preserved. Generated record UUIDs are saved once and retained on later loads.
-Invalid input stops migration before the original file is replaced.
+Loading history requires all four fields. For older two- or three-field rows,
+back up `sessions.csv` and use SkyTUI v1.6.0 to migrate a copy before upgrading.
+You can also keep using the older release with your existing file.
 
 Backups are stored beside `sessions.csv`:
 
-- `sessions-migration-<timestamp>.csv`: original history before format migration.
+- `sessions-migration-<timestamp>.csv`: original history before migration by an
+  earlier release.
 - `sessions-before-delete-<timestamp>.csv`: complete history before deleting a session.
 - `sessions-manual-<timestamp>.csv`: complete history requested with `b`.
 - `sessions-before-unassign-<timestamp>.csv`: original history before moving a
@@ -358,12 +357,12 @@ Completed backups are retained; failed temporary replacement files are cleaned
 up when possible. Backups are not pruned automatically. Filename collisions
 return an error rather than overwriting an existing backup.
 
-Older SkyTUI versions cannot read the four-field format. To restore an old-format
-backup, first stop all running SkyTUI instances, keep a copy of the current
-history, and restore the backup as `sessions.csv`. A pre-migration backup does
-not contain sessions created afterward. Do not run old and new versions against
-the same history file. When testing development builds, use a disposable copy
-of your data rather than your everyday history.
+SkyTUI versions before v1.4.0 cannot read the four-field format. To restore an
+old-format backup, first stop all running SkyTUI instances, keep a copy of the
+current history, and restore the backup as `sessions.csv`. A pre-migration
+backup does not contain sessions created afterward. Do not run old and new
+versions against the same history file. When testing development builds, use a
+disposable copy of your data rather than your everyday history.
 
 ## Logs
 

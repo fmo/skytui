@@ -46,11 +46,6 @@ func (s *Store) Load() ([]Record, error) {
 		return []Record{}, err
 	}
 
-	rows, err = migrate(s.path, rows)
-	if err != nil {
-		return []Record{}, err
-	}
-
 	return parseRecords(rows)
 }
 
