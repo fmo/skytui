@@ -1,0 +1,65 @@
+package app
+
+import (
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	tea "charm.land/bubbletea/v2"
+	"github.com/fmo/skytui/internal/project"
+)
+
+func TestProjectsPageSavesProjectOnEnter(t *testing.T) {
+	const name = "Project A"
+	store := project.NewStore(filepath.Join(t.TempDir(), "projects.csv"))
+	m := New(nil, store, 25*time.Minute, 5*time.Minute, false, nil)
+
+	updated, _ := m.Update(tea.KeyPressMsg{Code: 'p', Text: "p"})
+	editing := updated.(model)
+	editing.projects.nameInput.SetValue(name)
+
+	updated, cmd := editing.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
+	if cmd == nil {
+		t.Fatal("pressing Enter should return a project save command")
+	}
+	updated, _ = updated.Update(cmd())
+
+	projects, err := store.Load()
+	if err != nil {
+		t.Fatalf("load saved projects: %v", err)
+	}
+	if len(projects) != 1 {
+		t.Fatalf("got %d saved projects, want 1", len(projects))
+	}
+	if got := projects[0].Name; got != name {
+		t.Errorf("saved project name = %q, want %q", got, name)
+	}
+
+	if want := "Created project: " + name; !strings.Contains(updated.View().Content, want) {
+		t.Errorf("project page should show %q after saving", want)
+	}
+}
+
+func TestProjectsPageIgnoresEnterWhileSaving(t *testing.T) {
+	store := project.NewStore(filepath.Join(t.TempDir(), "projects.csv"))
+	m := New(nil, store, 25*time.Minute, 5*time.Minute, false, nil)
+
+	updated, _ := m.Update(tea.KeyPressMsg{Code: 'p', Text: "p"})
+	editing := updated.(model)
+	editing.projects.nameInput.SetValue("Project A")
+	enter := tea.KeyPressMsg{Code: tea.KeyEnter}
+
+	saving, cmd := editing.Update(enter)
+	if cmd == nil || !saving.(model).projects.saving {
+		t.Fatal("the first Enter should start saving")
+	}
+	if !strings.Contains(saving.View().Content, "Saving project...") {
+		t.Error("the Projects page should show the saving message while the save is pending")
+	}
+
+	_, cmd = saving.Update(enter)
+	if cmd != nil {
+		t.Error("pressing Enter while a save is pending should return no command")
+	}
+}

@@ -9,7 +9,7 @@ func (m model) View() tea.View {
 	case sessionsPage:
 		return m.sessionsView()
 	case projectsPage:
-		return m.projects.View(m.width, m.session.Kind())
+		return m.projects.View(m.width)
 	}
 	return tea.NewView("")
 }

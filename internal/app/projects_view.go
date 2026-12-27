@@ -7,10 +7,13 @@ import (
 	"github.com/fmo/skytui/internal/timer"
 )
 
-func (p projectsPageModel) View(terminalWidth int, kind timer.Kind) tea.View {
+func (p projectsPageModel) View(terminalWidth int) tea.View {
 	title := lipgloss.NewStyle().Bold(true).Render("Projects")
 	content := title + "\n\n" + p.nameInput.View()
-	panel := layout.RenderPanel(content, layout.PanelWidth(terminalWidth), kind)
+	if p.message != "" {
+		content += "\n\n" + p.message
+	}
+	panel := layout.RenderPanel(content, layout.PanelWidth(terminalWidth), timer.Focus)
 	if terminalWidth > 0 {
 		panel = lipgloss.PlaceHorizontal(terminalWidth, lipgloss.Center, panel)
 	}

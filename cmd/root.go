@@ -7,12 +7,13 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/fmo/skytui/internal/app"
 	"github.com/fmo/skytui/internal/notifier"
+	"github.com/fmo/skytui/internal/project"
 	"github.com/fmo/skytui/internal/session"
 	"github.com/fmo/skytui/internal/timer"
 	"github.com/spf13/cobra"
 )
 
-func NewRootCommand(sessionStore *session.Store, defaultFocusDuration, shortBreakDuration time.Duration, notificationsEnabled bool, notifier notifier.Notifier) *cobra.Command {
+func NewRootCommand(sessionStore *session.Store, projectStore *project.Store, defaultFocusDuration, shortBreakDuration time.Duration, notificationsEnabled bool, notifier notifier.Notifier) *cobra.Command {
 	var focusDuration time.Duration
 
 	rootCmd := &cobra.Command{
@@ -24,7 +25,7 @@ func NewRootCommand(sessionStore *session.Store, defaultFocusDuration, shortBrea
 				return fmt.Errorf("%w: %v", err, focusDuration)
 			}
 
-			m := app.New(sessionStore, focusDuration, shortBreakDuration, notificationsEnabled, notifier)
+			m := app.New(sessionStore, projectStore, focusDuration, shortBreakDuration, notificationsEnabled, notifier)
 			_, err := tea.NewProgram(m).Run()
 			return err
 		},
