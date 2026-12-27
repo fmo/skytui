@@ -95,3 +95,17 @@ func RenderPanel(content string, width int, kind timer.Kind) string {
 
 	return titledBorder(width, kind) + "\n\n" + body
 }
+
+// RenderPage places the panel and its optional controls together in the terminal.
+func RenderPage(content string, controls []string, terminalWidth int, kind timer.Kind) string {
+	width := PanelWidth(terminalWidth)
+	page := RenderPanel(content, width, kind)
+	if len(controls) > 0 {
+		footer := lipgloss.NewStyle().Foreground(MutedColor()).Render(WrapControls(controls, width))
+		page = lipgloss.JoinVertical(lipgloss.Left, page, "", footer)
+	}
+	if terminalWidth > 0 {
+		page = lipgloss.PlaceHorizontal(terminalWidth, lipgloss.Center, page)
+	}
+	return page
+}

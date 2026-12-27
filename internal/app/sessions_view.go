@@ -12,8 +12,6 @@ import (
 const sessionsListLimit = 20
 
 func (m model) sessionsView() tea.View {
-	panelWidth := layout.PanelWidth(m.width)
-
 	title := lipgloss.NewStyle().Bold(true).Render("Sessions")
 	rows := []string{title, ""}
 	if len(m.sessions) == 0 {
@@ -28,10 +26,5 @@ func (m model) sessionsView() tea.View {
 		rows = append(rows, date+"  "+duration)
 	}
 
-	panel := layout.RenderPanel(strings.Join(rows, "\n"), panelWidth, m.session.Kind())
-	if m.width > 0 {
-		panel = lipgloss.PlaceHorizontal(m.width, lipgloss.Center, panel)
-	}
-
-	return tea.NewView(panel)
+	return tea.NewView(layout.RenderPage(strings.Join(rows, "\n"), []string{"[Esc] Back"}, m.width, m.session.Kind()))
 }

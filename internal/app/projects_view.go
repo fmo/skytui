@@ -14,9 +14,10 @@ func (p projectsPageModel) View(terminalWidth int) tea.View {
 	if p.message != "" {
 		content += "\n\n" + msgStyle.Render(p.message)
 	}
-	panel := layout.RenderPanel(content, layout.PanelWidth(terminalWidth), timer.Focus)
-	if terminalWidth > 0 {
-		panel = lipgloss.PlaceHorizontal(terminalWidth, lipgloss.Center, panel)
+
+	var controls []string
+	if !p.saving {
+		controls = []string{"[Esc] Back"}
 	}
-	return tea.NewView(panel)
+	return tea.NewView(layout.RenderPage(content, controls, terminalWidth, timer.Focus))
 }

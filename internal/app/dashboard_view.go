@@ -35,7 +35,7 @@ func timerContent(duration, remaining time.Duration, progress progress.Model) st
 	)
 }
 
-func dashboardFooter(status timer.Status, availableWidth int) string {
+func dashboardControls(status timer.Status) []string {
 	controls := []string{"[q] Quit"}
 	switch status {
 	case timer.Running:
@@ -43,24 +43,11 @@ func dashboardFooter(status timer.Status, availableWidth int) string {
 	case timer.Paused:
 		controls = append(controls, "[Space] Resume")
 	}
-	controls = append(controls, "[r] Reset", "[s] Sessions", "[p] Projects")
-	return lipgloss.NewStyle().Foreground(layout.MutedColor()).Render(layout.WrapControls(controls, availableWidth))
+	return append(controls, "[r] Reset", "[s] Sessions", "[p] Projects")
 }
 
 func (m model) dashboardView() tea.View {
-	panelWidth := layout.PanelWidth(m.width)
 	content := timerContent(m.session.Duration(), m.session.Remaining(), m.progress)
-
-	dashboard := lipgloss.JoinVertical(
-		lipgloss.Left,
-		layout.RenderPanel(content, panelWidth, timer.Focus),
-		"",
-		dashboardFooter(m.session.Status(), panelWidth),
-	)
-
-	if m.width > 0 {
-		dashboard = lipgloss.PlaceHorizontal(m.width, lipgloss.Center, dashboard)
-	}
-
-	return tea.NewView(dashboard)
+	controls := dashboardControls(m.session.Status())
+	return tea.NewView(layout.RenderPage(content, controls, m.width, timer.Focus))
 }
