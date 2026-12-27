@@ -247,6 +247,16 @@ failures are written to the application log without stopping the timer.
 
 SkyTUI stores projects in `projects.csv`, separately from session history.
 
+In v2.0, each project row has three fields and no header:
+
+```text
+id,name,active
+```
+
+The active flag is `true` or `false`. New projects start as inactive.
+Start with a fresh `projects.csv` for v2.0, or keep using v1.6.0 with
+your existing two-field project file.
+
 Project names must be non-empty and unique regardless of letter case. Each
 project receives a stable internal ID that associates it with completed focus
 sessions. Short breaks are not associated with a project.

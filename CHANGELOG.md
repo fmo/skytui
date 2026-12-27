@@ -4,6 +4,11 @@ All notable changes to SkyTUI are documented in this file.
 
 ## [Unreleased]
 
+### Changed
+
+- Require an active flag as the third field in `projects.csv`. Start with a
+  fresh project file or keep using v1.6.0 with two-field rows.
+
 ### Removed
 
 - Removed automatic session CSV migration. Convert older two- or three-field

@@ -1,8 +1,9 @@
 package project
 
 type Project struct {
-	ID   string
-	Name string
+	ID     string
+	Name   string
+	Active bool
 }
 
 func ProjectNameLookup(projects []Project) func(string) (string, bool) {
