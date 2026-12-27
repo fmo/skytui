@@ -8,8 +8,14 @@ import (
 )
 
 func (p projectsPageModel) View(terminalWidth int) tea.View {
+	titleStyle := lipgloss.NewStyle().Bold(true)
+	if p.subpage == projectsHome {
+		controls := []string{"[a] Add", "[Esc] Back"}
+		return tea.NewView(layout.RenderPage(titleStyle.Render("Projects"), controls, terminalWidth, timer.Focus))
+	}
+
 	msgStyle := lipgloss.NewStyle().Foreground(lipgloss.Green)
-	title := lipgloss.NewStyle().Bold(true).Render("Projects")
+	title := titleStyle.Render("Add Project")
 	content := title + "\n\n" + p.nameInput.View()
 	if p.message != "" {
 		content += "\n\n" + msgStyle.Render(p.message)
@@ -17,7 +23,7 @@ func (p projectsPageModel) View(terminalWidth int) tea.View {
 
 	var controls []string
 	if !p.saving {
-		controls = []string{"[Esc] Back"}
+		controls = []string{"[Enter] Save", "[Esc] Back"}
 	}
 	return tea.NewView(layout.RenderPage(content, controls, terminalWidth, timer.Focus))
 }

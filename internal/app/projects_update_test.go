@@ -16,6 +16,7 @@ func TestProjectsPageSavesProjectOnEnter(t *testing.T) {
 	m := New(nil, store, 25*time.Minute, 5*time.Minute, false, nil)
 
 	updated, _ := m.Update(tea.KeyPressMsg{Code: 'p', Text: "p"})
+	updated, _ = updated.Update(tea.KeyPressMsg{Code: 'a', Text: "a"})
 	editing := updated.(model)
 	editing.projects.nameInput.SetValue(name)
 
@@ -46,6 +47,7 @@ func TestProjectsPageIgnoresEnterWhileSaving(t *testing.T) {
 	m := New(nil, store, 25*time.Minute, 5*time.Minute, false, nil)
 
 	updated, _ := m.Update(tea.KeyPressMsg{Code: 'p', Text: "p"})
+	updated, _ = updated.Update(tea.KeyPressMsg{Code: 'a', Text: "a"})
 	editing := updated.(model)
 	editing.projects.nameInput.SetValue("Project A")
 	enter := tea.KeyPressMsg{Code: tea.KeyEnter}

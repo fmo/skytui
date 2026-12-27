@@ -13,23 +13,48 @@ type projectCreateResultMsg struct {
 	err     error
 }
 
+type projectsSubpage int
+
+const (
+	projectsHome projectsSubpage = iota
+	projectsAdd
+)
+
 type projectsPageModel struct {
+	subpage   projectsSubpage
 	nameInput textinput.Model
 	saving    bool
 	message   string
 }
 
 func (m model) openProjects() (model, tea.Cmd) {
-	input := textinput.New()
-	input.Prompt = "Project name: "
-	cmd := input.Focus()
-
 	m.page = projectsPage
-	m.projects = projectsPageModel{nameInput: input}
-	return m, cmd
+	m.projects = projectsPageModel{subpage: projectsHome}
+	return m, nil
 }
 
 func (m model) updateProjects(msg tea.Msg) (model, tea.Cmd) {
+	if m.projects.subpage == projectsAdd {
+		return m.updateAddProject(msg)
+	}
+
+	if key, ok := msg.(tea.KeyPressMsg); ok {
+		switch key.String() {
+		case "a":
+			input := textinput.New()
+			input.Prompt = "Project name: "
+			cmd := input.Focus()
+			m.projects = projectsPageModel{subpage: projectsAdd, nameInput: input}
+			return m, cmd
+		case "esc":
+			m.page = dashboardPage
+		}
+	}
+
+	return m, nil
+}
+
+func (m model) updateAddProject(msg tea.Msg) (model, tea.Cmd) {
 	if m.projects.saving {
 		return m, nil
 	}
@@ -38,8 +63,7 @@ func (m model) updateProjects(msg tea.Msg) (model, tea.Cmd) {
 		switch key.String() {
 		case "esc":
 			m.projects.nameInput.Blur()
-			m.page = dashboardPage
-			return m, nil
+			return m.openProjects()
 		case "enter":
 			name := m.projects.nameInput.Value()
 			m.projects.nameInput.Blur()
