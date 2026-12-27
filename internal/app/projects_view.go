@@ -8,10 +8,11 @@ import (
 )
 
 func (p projectsPageModel) View(terminalWidth int) tea.View {
+	msgStyle := lipgloss.NewStyle().Foreground(lipgloss.Green)
 	title := lipgloss.NewStyle().Bold(true).Render("Projects")
 	content := title + "\n\n" + p.nameInput.View()
 	if p.message != "" {
-		content += "\n\n" + p.message
+		content += "\n\n" + msgStyle.Render(p.message)
 	}
 	panel := layout.RenderPanel(content, layout.PanelWidth(terminalWidth), timer.Focus)
 	if terminalWidth > 0 {
