@@ -54,6 +54,30 @@ func (s *Store) Create(name string) (Project, error) {
 	return project, nil
 }
 
+// SetActive makes the given project the only active project.
+func (s *Store) SetActive(projectID string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	projects, _, err := load(s.path)
+	if err != nil {
+		return err
+	}
+
+	selected := slices.IndexFunc(projects, func(p Project) bool { return p.ID == projectID })
+	if selected < 0 {
+		return ErrNotFound
+	}
+
+	rows := make([][]string, 0, len(projects))
+	for index, p := range projects {
+		p.Active = index == selected
+		rows = append(rows, projectCSVRow(p))
+	}
+
+	return csvio.ReplaceRows(s.path, "projects-tmp", rows)
+}
+
 func (s *Store) Delete(projectID string) error {
 	return s.DeleteAfterBackup(projectID, nil)
 }
