@@ -21,23 +21,27 @@ const (
 )
 
 type model struct {
-	session       *timer.Session
-	progress      progress.Model
-	page          page
-	width         int
-	sessionStore  *session.Store
-	projectsStore *project.Store
-	sessions      []session.Record
+	session  *timer.Session
+	progress progress.Model
 
-	projects projectsPageModel
+	page  page
+	width int
+
+	sessionStore *session.Store
+	projectStore *project.Store
+
+	sessions []session.Record
+	projects []project.Project
+
+	projectPage projectsPageModel
 }
 
 func New(sessionStore *session.Store, projectStore *project.Store, focusDuration, _ time.Duration, _ bool, _ notifier.Notifier) model {
 	return model{
-		session:       timer.New(timer.Focus, focusDuration, time.Now()),
-		progress:      progress.New(progress.WithColors(layout.SessionColor(timer.Focus))),
-		sessionStore:  sessionStore,
-		projectsStore: projectStore,
+		session:      timer.New(timer.Focus, focusDuration, time.Now()),
+		progress:     progress.New(progress.WithColors(layout.SessionColor(timer.Focus))),
+		sessionStore: sessionStore,
+		projectStore: projectStore,
 	}
 }
 

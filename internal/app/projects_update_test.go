@@ -18,7 +18,7 @@ func TestProjectsPageSavesProjectOnEnter(t *testing.T) {
 	updated, _ := m.Update(tea.KeyPressMsg{Code: 'p', Text: "p"})
 	updated, _ = updated.Update(tea.KeyPressMsg{Code: 'a', Text: "a"})
 	editing := updated.(model)
-	editing.projects.nameInput.SetValue(name)
+	editing.projectPage.nameInput.SetValue(name)
 
 	updated, cmd := editing.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
 	if cmd == nil {
@@ -49,11 +49,11 @@ func TestProjectsPageIgnoresEnterWhileSaving(t *testing.T) {
 	updated, _ := m.Update(tea.KeyPressMsg{Code: 'p', Text: "p"})
 	updated, _ = updated.Update(tea.KeyPressMsg{Code: 'a', Text: "a"})
 	editing := updated.(model)
-	editing.projects.nameInput.SetValue("Project A")
+	editing.projectPage.nameInput.SetValue("Project A")
 	enter := tea.KeyPressMsg{Code: tea.KeyEnter}
 
 	saving, cmd := editing.Update(enter)
-	if cmd == nil || !saving.(model).projects.saving {
+	if cmd == nil || !saving.(model).projectPage.saving {
 		t.Fatal("the first Enter should start saving")
 	}
 	if !strings.Contains(saving.View().Content, "Saving project...") {
