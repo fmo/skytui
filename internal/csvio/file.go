@@ -113,7 +113,12 @@ func ReplaceWithBackup(path, backupPrefix, tempPrefix string, original, replacem
 		}
 	}
 
-	file, err := CreateTemp(tempPrefix, dir, replacement)
+	return ReplaceRows(path, tempPrefix, replacement)
+}
+
+// ReplaceRows writes rows to a temporary file beside path and renames it over path.
+func ReplaceRows(path, tempPrefix string, rows [][]string) error {
+	file, err := CreateTemp(tempPrefix, filepath.Dir(path), rows)
 	if err != nil {
 		return fmt.Errorf("write temporary CSV: %w", err)
 	}
