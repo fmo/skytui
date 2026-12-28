@@ -29,16 +29,18 @@ type projectsSubpage int
 const (
 	projectsHome projectsSubpage = iota
 	projectsAdd
+	projectsMoveSource
 )
 
 type projectsPageModel struct {
-	subpage   projectsSubpage
-	cursor    int
-	nameInput textinput.Model
-	loading   bool
-	saving    bool
-	message   string
-	loadErr   error
+	subpage    projectsSubpage
+	cursor     int
+	moveCursor int
+	nameInput  textinput.Model
+	loading    bool
+	saving     bool
+	message    string
+	loadErr    error
 }
 
 func (m model) openProjects() (model, tea.Cmd) {
@@ -55,8 +57,11 @@ func (m model) updateProjects(msg tea.Msg) (model, tea.Cmd) {
 	if m.projectPage.saving {
 		return m, nil
 	}
-	if m.projectPage.subpage == projectsAdd {
+	switch m.projectPage.subpage {
+	case projectsAdd:
 		return m.updateAddProject(msg)
+	case projectsMoveSource:
+		return m.updateMoveSource(msg), nil
 	}
 
 	if key, ok := msg.(tea.KeyPressMsg); ok {
@@ -69,6 +74,11 @@ func (m model) updateProjects(msg tea.Msg) (model, tea.Cmd) {
 			m.projectPage.nameInput = input
 			m.projectPage.message = ""
 			return m, cmd
+		case "m":
+			if !m.projectPage.loading && len(m.projects) > 0 {
+				m.projectPage.subpage = projectsMoveSource
+				m.projectPage.moveCursor = m.projectPage.cursor
+			}
 		case "up":
 			m.projectPage.cursor = max(0, m.projectPage.cursor-1)
 		case "down":
@@ -87,6 +97,23 @@ func (m model) updateProjects(msg tea.Msg) (model, tea.Cmd) {
 	}
 
 	return m, nil
+}
+
+func (m model) updateMoveSource(msg tea.Msg) model {
+	key, ok := msg.(tea.KeyPressMsg)
+	if !ok {
+		return m
+	}
+
+	switch key.String() {
+	case "up":
+		m.projectPage.moveCursor = max(0, m.projectPage.moveCursor-1)
+	case "down":
+		m.projectPage.moveCursor = min(m.projectPage.moveCursor+1, len(m.projects))
+	case "esc":
+		m.projectPage.subpage = projectsHome
+	}
+	return m
 }
 
 func (m model) updateAddProject(msg tea.Msg) (model, tea.Cmd) {
