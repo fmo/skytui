@@ -14,29 +14,59 @@ func (p projectsPageModel) View(terminalWidth int, projects []project.Project) t
 	titleStyle := lipgloss.NewStyle().Bold(true)
 	if p.subpage == projectsHome {
 		rows := []string{titleStyle.Render("Projects")}
+		if p.loading {
+			rows = append(rows, "", "Loading projects...")
+		}
 		if p.loadErr != nil {
 			rows = append(rows, "", "Could not load projects: "+p.loadErr.Error())
 		}
 		if len(projects) > 0 {
 			rows = append(rows, "")
-			for _, entry := range projects {
-				rows = append(rows, entry.Name)
+			for index, entry := range projects {
+				marker := "  "
+				if index == p.cursor {
+					marker = "> "
+				}
+				name := entry.Name
+				if entry.Active {
+					name += " (active)"
+				}
+				rows = append(rows, marker+name)
 			}
 		}
-		controls := []string{"[a] Add", "[Esc] Back"}
+		if p.message != "" {
+			rows = append(rows, "", p.message)
+		}
+
+		var controls []string
+		if !p.saving {
+			if len(projects) > 0 {
+				controls = append(controls, "[↑/↓] Move")
+				if !p.loading {
+					controls = append(controls, "[Enter] Activate")
+				}
+			}
+			controls = append(controls, "[a] Add", "[Esc] Back")
+		}
 		return tea.NewView(layout.RenderPage(strings.Join(rows, "\n"), controls, terminalWidth, timer.Focus))
 	}
 
 	msgStyle := lipgloss.NewStyle().Foreground(lipgloss.Green)
 	title := titleStyle.Render("Add Project")
 	content := title + "\n\n" + p.nameInput.View()
+	if p.loading {
+		content += "\n\nLoading projects..."
+	}
 	if p.message != "" {
 		content += "\n\n" + msgStyle.Render(p.message)
 	}
 
 	var controls []string
 	if !p.saving {
-		controls = []string{"[Enter] Save", "[Esc] Back"}
+		if !p.loading {
+			controls = append(controls, "[Enter] Save")
+		}
+		controls = append(controls, "[Esc] Back")
 	}
 	return tea.NewView(layout.RenderPage(content, controls, terminalWidth, timer.Focus))
 }

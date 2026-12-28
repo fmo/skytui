@@ -2,6 +2,7 @@ package app
 
 import (
 	"errors"
+	"slices"
 
 	"charm.land/bubbles/v2/textinput"
 	tea "charm.land/bubbletea/v2"
@@ -18,6 +19,11 @@ type projectsLoadedMsg struct {
 	err      error
 }
 
+type activeProjectSetMsg struct {
+	projectID string
+	err       error
+}
+
 type projectsSubpage int
 
 const (
@@ -27,19 +33,28 @@ const (
 
 type projectsPageModel struct {
 	subpage   projectsSubpage
+	cursor    int
 	nameInput textinput.Model
+	loading   bool
 	saving    bool
 	message   string
 	loadErr   error
 }
 
 func (m model) openProjects() (model, tea.Cmd) {
+	loading := m.projectPage.loading
 	m.page = projectsPage
-	m.projectPage = projectsPageModel{subpage: projectsHome}
+	m.projectPage = projectsPageModel{subpage: projectsHome, loading: true}
+	if loading {
+		return m, nil
+	}
 	return m, loadProjects(m.projectStore)
 }
 
 func (m model) updateProjects(msg tea.Msg) (model, tea.Cmd) {
+	if m.projectPage.saving {
+		return m, nil
+	}
 	if m.projectPage.subpage == projectsAdd {
 		return m.updateAddProject(msg)
 	}
@@ -52,7 +67,20 @@ func (m model) updateProjects(msg tea.Msg) (model, tea.Cmd) {
 			cmd := input.Focus()
 			m.projectPage.subpage = projectsAdd
 			m.projectPage.nameInput = input
+			m.projectPage.message = ""
 			return m, cmd
+		case "up":
+			m.projectPage.cursor = max(0, m.projectPage.cursor-1)
+		case "down":
+			m.projectPage.cursor = min(m.projectPage.cursor+1, max(0, len(m.projects)-1))
+		case "enter":
+			if m.projectPage.loading || len(m.projects) == 0 {
+				return m, nil
+			}
+			selected := m.projects[m.projectPage.cursor]
+			m.projectPage.saving = true
+			m.projectPage.message = "Setting active project..."
+			return m, setActiveProject(m.projectStore, selected.ID)
 		case "esc":
 			m.page = dashboardPage
 		}
@@ -62,16 +90,15 @@ func (m model) updateProjects(msg tea.Msg) (model, tea.Cmd) {
 }
 
 func (m model) updateAddProject(msg tea.Msg) (model, tea.Cmd) {
-	if m.projectPage.saving {
-		return m, nil
-	}
-
 	if key, ok := msg.(tea.KeyPressMsg); ok {
 		switch key.String() {
 		case "esc":
 			m.projectPage.nameInput.Blur()
 			return m.openProjects()
 		case "enter":
+			if m.projectPage.loading {
+				return m, nil
+			}
 			name := m.projectPage.nameInput.Value()
 			m.projectPage.nameInput.Blur()
 			m.projectPage.saving = true
@@ -96,10 +123,36 @@ func loadProjects(store *project.Store) tea.Cmd {
 }
 
 func (m model) applyProjectsLoaded(msg projectsLoadedMsg) model {
+	m.projectPage.loading = false
 	m.projectPage.loadErr = msg.err
 	if msg.err == nil {
 		m.projects = msg.projects
+		m.projectPage.cursor = min(m.projectPage.cursor, max(0, len(m.projects)-1))
 	}
+	return m
+}
+
+func setActiveProject(store *project.Store, projectID string) tea.Cmd {
+	return func() tea.Msg {
+		if store == nil {
+			return activeProjectSetMsg{err: errors.New("project store is unavailable")}
+		}
+		return activeProjectSetMsg{projectID: projectID, err: store.SetActive(projectID)}
+	}
+}
+
+func (m model) applyActiveProjectSet(msg activeProjectSetMsg) model {
+	m.projectPage.saving = false
+	if msg.err != nil {
+		m.projectPage.message = "Could not set active project: " + msg.err.Error()
+		return m
+	}
+
+	m.projects = slices.Clone(m.projects)
+	for i := range m.projects {
+		m.projects[i].Active = m.projects[i].ID == msg.projectID
+	}
+	m.projectPage.message = ""
 	return m
 }
 

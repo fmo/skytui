@@ -15,6 +15,8 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m.applyProjectCreateResult(msg)
 	case projectsLoadedMsg:
 		m = m.applyProjectsLoaded(msg)
+	case activeProjectSetMsg:
+		m = m.applyActiveProjectSet(msg)
 	case sessionsLoadedMsg:
 		if msg.err != nil {
 			slog.Error("cant load sessions", "err", msg.err)

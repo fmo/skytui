@@ -15,7 +15,8 @@ func TestProjectsPageSavesProjectOnEnter(t *testing.T) {
 	store := project.NewStore(filepath.Join(t.TempDir(), "projects.csv"))
 	m := New(nil, store, 25*time.Minute, 5*time.Minute, false, nil)
 
-	updated, _ := m.Update(tea.KeyPressMsg{Code: 'p', Text: "p"})
+	updated, load := m.Update(tea.KeyPressMsg{Code: 'p', Text: "p"})
+	updated, _ = updated.Update(load())
 	updated, _ = updated.Update(tea.KeyPressMsg{Code: 'a', Text: "a"})
 	editing := updated.(model)
 	editing.projectPage.nameInput.SetValue(name)
@@ -46,7 +47,8 @@ func TestProjectsPageIgnoresEnterWhileSaving(t *testing.T) {
 	store := project.NewStore(filepath.Join(t.TempDir(), "projects.csv"))
 	m := New(nil, store, 25*time.Minute, 5*time.Minute, false, nil)
 
-	updated, _ := m.Update(tea.KeyPressMsg{Code: 'p', Text: "p"})
+	updated, load := m.Update(tea.KeyPressMsg{Code: 'p', Text: "p"})
+	updated, _ = updated.Update(load())
 	updated, _ = updated.Update(tea.KeyPressMsg{Code: 'a', Text: "a"})
 	editing := updated.(model)
 	editing.projectPage.nameInput.SetValue("Project A")
