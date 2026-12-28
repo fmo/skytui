@@ -1,6 +1,7 @@
 package app
 
 import (
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -65,5 +66,34 @@ func TestProjectsPageIgnoresEnterWhileSaving(t *testing.T) {
 	_, cmd = saving.Update(enter)
 	if cmd != nil {
 		t.Error("pressing Enter while a save is pending should return no command")
+	}
+}
+
+func TestProjectsPageSwitchesActiveProjectOnEnter(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "projects.csv")
+	const initialProjects = "project-a,Project A,true\nproject-b,Project B,false\n"
+	if err := os.WriteFile(path, []byte(initialProjects), 0o600); err != nil {
+		t.Fatalf("write projects CSV: %v", err)
+	}
+	m := New(nil, project.NewStore(path), 25*time.Minute, 5*time.Minute, false, nil)
+
+	updated, load := m.Update(tea.KeyPressMsg{Code: 'p', Text: "p"})
+	if load == nil {
+		t.Fatal("opening Projects should return a load command")
+	}
+	updated, _ = updated.Update(load())
+	updated, _ = updated.Update(tea.KeyPressMsg{Code: tea.KeyDown})
+	updated, activate := updated.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
+	if activate == nil {
+		t.Fatal("pressing Enter should return a project activation command")
+	}
+	updated, _ = updated.Update(activate())
+
+	projects := updated.(model).projects
+	if len(projects) != 2 {
+		t.Fatalf("got %d projects, want 2", len(projects))
+	}
+	if projects[0].Active || !projects[1].Active {
+		t.Errorf("active flags = [%t, %t], want [false, true]", projects[0].Active, projects[1].Active)
 	}
 }
