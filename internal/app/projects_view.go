@@ -7,12 +7,18 @@ import (
 	"charm.land/lipgloss/v2"
 	"github.com/fmo/skytui/internal/app/layout"
 	"github.com/fmo/skytui/internal/project"
+	"github.com/fmo/skytui/internal/session"
 	"github.com/fmo/skytui/internal/timer"
 )
 
 func (p projectsPageModel) View(terminalWidth int, projects []project.Project) tea.View {
-	if p.subpage == projectsMoveSource {
+	switch p.subpage {
+	case projectsMoveSource:
 		return p.moveSourceView(terminalWidth, projects)
+	case projectsMoveTarget:
+		return p.moveTargetView(terminalWidth, moveTargets(projects, p.moveSourceID))
+	case projectsMoveConfirm:
+		return p.moveConfirmView(terminalWidth, projects)
 	}
 
 	titleStyle := lipgloss.NewStyle().Bold(true)
@@ -79,11 +85,39 @@ func (p projectsPageModel) moveSourceView(terminalWidth int, projects []project.
 	title := lipgloss.NewStyle().Bold(true).Render("Choose Source Project")
 	rows := []string{title, ""}
 	for index, entry := range projects {
-		rows = append(rows, projectListRow(entry.Name, index == p.moveCursor))
+		rows = append(rows, projectListRow(entry.Name, index == p.moveSourceCursor))
 	}
-	rows = append(rows, projectListRow("Unassigned", len(projects) == p.moveCursor))
-	controls := []string{"[↑/↓] Move", "[Esc] Back"}
+	rows = append(rows, projectListRow("Unassigned", len(projects) == p.moveSourceCursor))
+	controls := []string{"[↑/↓] Move", "[Enter] Select", "[Esc] Back"}
 	return tea.NewView(layout.RenderPage(strings.Join(rows, "\n"), controls, terminalWidth, timer.Focus))
+}
+
+func (p projectsPageModel) moveTargetView(terminalWidth int, targets []project.Project) tea.View {
+	title := lipgloss.NewStyle().Bold(true).Render("Choose Destination Project")
+	rows := []string{title, ""}
+	controls := []string{"[Esc] Back"}
+	if len(targets) == 0 {
+		rows = append(rows, "No other projects")
+	} else {
+		for index, entry := range targets {
+			rows = append(rows, projectListRow(entry.Name, index == p.moveTargetCursor))
+		}
+		controls = []string{"[↑/↓] Move", "[Enter] Select", "[Esc] Back"}
+	}
+	return tea.NewView(layout.RenderPage(strings.Join(rows, "\n"), controls, terminalWidth, timer.Focus))
+}
+
+func (p projectsPageModel) moveConfirmView(terminalWidth int, projects []project.Project) tea.View {
+	nameFor := project.ProjectNameLookup(projects)
+	source := "Unassigned"
+	if p.moveSourceID != session.UnassignedProjectID {
+		source, _ = nameFor(p.moveSourceID)
+	}
+	target, _ := nameFor(p.moveTargetID)
+
+	title := lipgloss.NewStyle().Bold(true).Render("Move All Saved Sessions")
+	content := strings.Join([]string{title, "", "From: " + source, "To: " + target}, "\n")
+	return tea.NewView(layout.RenderPage(content, []string{"[Esc] Back"}, terminalWidth, timer.Focus))
 }
 
 func projectListRow(name string, selected bool) string {

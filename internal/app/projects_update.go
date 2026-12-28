@@ -7,6 +7,7 @@ import (
 	"charm.land/bubbles/v2/textinput"
 	tea "charm.land/bubbletea/v2"
 	"github.com/fmo/skytui/internal/project"
+	"github.com/fmo/skytui/internal/session"
 )
 
 type projectCreateResultMsg struct {
@@ -30,17 +31,22 @@ const (
 	projectsHome projectsSubpage = iota
 	projectsAdd
 	projectsMoveSource
+	projectsMoveTarget
+	projectsMoveConfirm
 )
 
 type projectsPageModel struct {
-	subpage    projectsSubpage
-	cursor     int
-	moveCursor int
-	nameInput  textinput.Model
-	loading    bool
-	saving     bool
-	message    string
-	loadErr    error
+	subpage          projectsSubpage
+	cursor           int
+	moveSourceCursor int
+	moveTargetCursor int
+	moveSourceID     string
+	moveTargetID     string
+	nameInput        textinput.Model
+	loading          bool
+	saving           bool
+	message          string
+	loadErr          error
 }
 
 func (m model) openProjects() (model, tea.Cmd) {
@@ -62,6 +68,10 @@ func (m model) updateProjects(msg tea.Msg) (model, tea.Cmd) {
 		return m.updateAddProject(msg)
 	case projectsMoveSource:
 		return m.updateMoveSource(msg), nil
+	case projectsMoveTarget:
+		return m.updateMoveTarget(msg), nil
+	case projectsMoveConfirm:
+		return m.updateMoveConfirm(msg), nil
 	}
 
 	if key, ok := msg.(tea.KeyPressMsg); ok {
@@ -77,7 +87,7 @@ func (m model) updateProjects(msg tea.Msg) (model, tea.Cmd) {
 		case "m":
 			if !m.projectPage.loading && len(m.projects) > 0 {
 				m.projectPage.subpage = projectsMoveSource
-				m.projectPage.moveCursor = m.projectPage.cursor
+				m.projectPage.moveSourceCursor = m.projectPage.cursor
 			}
 		case "up":
 			m.projectPage.cursor = max(0, m.projectPage.cursor-1)
@@ -107,13 +117,58 @@ func (m model) updateMoveSource(msg tea.Msg) model {
 
 	switch key.String() {
 	case "up":
-		m.projectPage.moveCursor = max(0, m.projectPage.moveCursor-1)
+		m.projectPage.moveSourceCursor = max(0, m.projectPage.moveSourceCursor-1)
 	case "down":
-		m.projectPage.moveCursor = min(m.projectPage.moveCursor+1, len(m.projects))
+		m.projectPage.moveSourceCursor = min(m.projectPage.moveSourceCursor+1, len(m.projects))
+	case "enter":
+		sourceID := session.UnassignedProjectID
+		if m.projectPage.moveSourceCursor < len(m.projects) {
+			sourceID = m.projects[m.projectPage.moveSourceCursor].ID
+		}
+		m.projectPage.moveSourceID = sourceID
+		m.projectPage.moveTargetCursor = 0
+		m.projectPage.subpage = projectsMoveTarget
 	case "esc":
 		m.projectPage.subpage = projectsHome
 	}
 	return m
+}
+
+func (m model) updateMoveTarget(msg tea.Msg) model {
+	key, ok := msg.(tea.KeyPressMsg)
+	if !ok {
+		return m
+	}
+
+	switch key.String() {
+	case "up":
+		m.projectPage.moveTargetCursor = max(0, m.projectPage.moveTargetCursor-1)
+	case "down":
+		targets := moveTargets(m.projects, m.projectPage.moveSourceID)
+		m.projectPage.moveTargetCursor = min(m.projectPage.moveTargetCursor+1, max(0, len(targets)-1))
+	case "enter":
+		targets := moveTargets(m.projects, m.projectPage.moveSourceID)
+		if m.projectPage.moveTargetCursor < len(targets) {
+			m.projectPage.moveTargetID = targets[m.projectPage.moveTargetCursor].ID
+			m.projectPage.subpage = projectsMoveConfirm
+		}
+	case "esc":
+		m.projectPage.subpage = projectsMoveSource
+	}
+	return m
+}
+
+func (m model) updateMoveConfirm(msg tea.Msg) model {
+	if key, ok := msg.(tea.KeyPressMsg); ok && key.String() == "esc" {
+		m.projectPage.subpage = projectsMoveTarget
+	}
+	return m
+}
+
+func moveTargets(projects []project.Project, sourceID string) []project.Project {
+	return slices.DeleteFunc(slices.Clone(projects), func(p project.Project) bool {
+		return p.ID == sourceID
+	})
 }
 
 func (m model) updateAddProject(msg tea.Msg) (model, tea.Cmd) {
