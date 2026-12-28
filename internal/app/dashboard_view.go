@@ -52,6 +52,19 @@ func (m model) dashboardView() tea.View {
 	}
 
 	content := timerContent(m.session.Duration(), m.session.Remaining(), m.progress)
+	content += "\n" + summaryRow("Project", m.sessionProjectName())
 	controls := dashboardControls(m.session.Status())
 	return tea.NewView(layout.RenderPage(content, controls, m.width, timer.Focus))
+}
+
+func (m model) sessionProjectName() string {
+	if m.sessionProjectID == "" {
+		return "Unassigned"
+	}
+	for _, project := range m.projects {
+		if project.ID == m.sessionProjectID {
+			return project.Name
+		}
+	}
+	return "Unknown project"
 }
