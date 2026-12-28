@@ -21,8 +21,10 @@ const (
 )
 
 type model struct {
-	session  *timer.Session
-	progress progress.Model
+	session          *timer.Session
+	sessionProjectID string
+	focusDuration    time.Duration
+	progress         progress.Model
 
 	page  page
 	width int
@@ -38,13 +40,13 @@ type model struct {
 
 func New(sessionStore *session.Store, projectStore *project.Store, focusDuration, _ time.Duration, _ bool, _ notifier.Notifier) model {
 	return model{
-		session:      timer.New(timer.Focus, focusDuration, time.Now()),
-		progress:     progress.New(progress.WithColors(layout.SessionColor(timer.Focus))),
-		sessionStore: sessionStore,
-		projectStore: projectStore,
+		focusDuration: focusDuration,
+		progress:      progress.New(progress.WithColors(layout.SessionColor(timer.Focus))),
+		sessionStore:  sessionStore,
+		projectStore:  projectStore,
 	}
 }
 
 func (m model) Init() tea.Cmd {
-	return tickTime()
+	return loadProjects(m.projectStore)
 }

@@ -16,7 +16,8 @@ func TestProjectsPageSavesProjectOnEnter(t *testing.T) {
 	store := project.NewStore(filepath.Join(t.TempDir(), "projects.csv"))
 	m := New(nil, store, 25*time.Minute, 5*time.Minute, false, nil)
 
-	updated, load := m.Update(tea.KeyPressMsg{Code: 'p', Text: "p"})
+	started, _ := m.Update(m.Init()())
+	updated, load := started.Update(tea.KeyPressMsg{Code: 'p', Text: "p"})
 	updated, _ = updated.Update(load())
 	updated, _ = updated.Update(tea.KeyPressMsg{Code: 'a', Text: "a"})
 	editing := updated.(model)
@@ -48,7 +49,8 @@ func TestProjectsPageIgnoresEnterWhileSaving(t *testing.T) {
 	store := project.NewStore(filepath.Join(t.TempDir(), "projects.csv"))
 	m := New(nil, store, 25*time.Minute, 5*time.Minute, false, nil)
 
-	updated, load := m.Update(tea.KeyPressMsg{Code: 'p', Text: "p"})
+	started, _ := m.Update(m.Init()())
+	updated, load := started.Update(tea.KeyPressMsg{Code: 'p', Text: "p"})
 	updated, _ = updated.Update(load())
 	updated, _ = updated.Update(tea.KeyPressMsg{Code: 'a', Text: "a"})
 	editing := updated.(model)
@@ -77,7 +79,8 @@ func TestProjectsPageSwitchesActiveProjectOnEnter(t *testing.T) {
 	}
 	m := New(nil, project.NewStore(path), 25*time.Minute, 5*time.Minute, false, nil)
 
-	updated, load := m.Update(tea.KeyPressMsg{Code: 'p', Text: "p"})
+	started, _ := m.Update(m.Init()())
+	updated, load := started.Update(tea.KeyPressMsg{Code: 'p', Text: "p"})
 	if load == nil {
 		t.Fatal("opening Projects should return a load command")
 	}

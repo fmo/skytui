@@ -156,6 +156,15 @@ func (m model) applyActiveProjectSet(msg activeProjectSetMsg) model {
 	return m
 }
 
+func (m model) activeProjectID() string {
+	for _, project := range m.projects {
+		if project.Active {
+			return project.ID
+		}
+	}
+	return ""
+}
+
 func createProject(store *project.Store, name string) tea.Cmd {
 	return func() tea.Msg {
 		if store == nil {

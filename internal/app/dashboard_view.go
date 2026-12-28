@@ -47,6 +47,10 @@ func dashboardControls(status timer.Status) []string {
 }
 
 func (m model) dashboardView() tea.View {
+	if m.session == nil {
+		return tea.NewView(layout.RenderPage("Loading projects...", []string{"[q] Quit"}, m.width, timer.Focus))
+	}
+
 	content := timerContent(m.session.Duration(), m.session.Remaining(), m.progress)
 	controls := dashboardControls(m.session.Status())
 	return tea.NewView(layout.RenderPage(content, controls, m.width, timer.Focus))

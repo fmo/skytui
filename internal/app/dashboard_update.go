@@ -14,9 +14,15 @@ func (m model) updateDashboard(msg tea.Msg) (model, tea.Cmd) {
 		return m, nil
 	}
 
-	switch key.String() {
-	case "q":
+	action := key.String()
+	if action == "q" {
 		return m, tea.Quit
+	}
+	if m.session == nil {
+		return m, nil
+	}
+
+	switch action {
 	case "s":
 		m.page = sessionsPage
 		return m, loadSessions(m.sessionStore)
@@ -25,7 +31,7 @@ func (m model) updateDashboard(msg tea.Msg) (model, tea.Cmd) {
 	case "r":
 		now := time.Now()
 		if m.session.Status() == timer.Completed {
-			m.session = timer.New(timer.Focus, m.session.Duration(), now)
+			m.startFocusSession(now)
 			return m, tea.Batch(m.progress.SetPercent(0), tickTime())
 		}
 
