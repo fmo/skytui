@@ -30,11 +30,12 @@ func (m *model) updateTimer() tea.Cmd {
 		return tickTime()
 	}
 
-	m.session.Tick(time.Now())
+	now := time.Now()
+	m.session.Tick(now)
 	cmd := m.progress.SetPercent(m.session.Progress())
 	if m.session.Status() == timer.Completed {
 		slog.Info("countdown ends")
-		return cmd
+		return tea.Batch(cmd, saveSession(m.sessionStore, now, m.session.Duration(), m.sessionProjectID))
 	}
 
 	return tea.Batch(cmd, tickTime())

@@ -85,7 +85,7 @@ func (s *Store) UnassignProject(projectID string) error {
 			return nil, err
 		}
 
-		return csvio.ReplaceColumnValues(rows, projectIDIndex, "Unassigned", func(value string) bool {
+		return csvio.ReplaceColumnValues(rows, projectIDIndex, UnassignedProjectID, func(value string) bool {
 			return strings.TrimSpace(value) == projectID
 		})
 	})
