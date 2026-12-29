@@ -34,6 +34,7 @@ type model struct {
 
 	sessionStore *session.Store
 	projectStore *project.Store
+	notifier     notifier.Notifier
 
 	sessions []session.Record
 	projects []project.Project
@@ -43,13 +44,18 @@ type model struct {
 	durationEditorPage durationEditorPageModel
 }
 
-func New(sessionStore *session.Store, projectStore *project.Store, focusDuration, shortBreakDuration time.Duration, _ bool, _ notifier.Notifier) model {
+func New(sessionStore *session.Store, projectStore *project.Store, focusDuration, shortBreakDuration time.Duration, notificationsEnabled bool, sessionNotifier notifier.Notifier) model {
+	if !notificationsEnabled {
+		sessionNotifier = nil
+	}
+
 	return model{
 		focusDuration:      focusDuration,
 		shortBreakDuration: shortBreakDuration,
 		progress:           progress.New(progress.WithColors(layout.SessionColor(timer.Focus))),
 		sessionStore:       sessionStore,
 		projectStore:       projectStore,
+		notifier:           sessionNotifier,
 	}
 }
 

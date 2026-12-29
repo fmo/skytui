@@ -29,6 +29,10 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if msg.err != nil {
 			slog.Error("save completed session", "err", msg.err)
 		}
+	case notificationResultMsg:
+		if msg.err != nil {
+			slog.Error("send completion notification", "err", msg.err)
+		}
 	case sessionsLoadedMsg:
 		if msg.err != nil {
 			slog.Error("cant load sessions", "err", msg.err)
