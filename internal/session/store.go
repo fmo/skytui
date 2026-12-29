@@ -91,40 +91,6 @@ func (s *Store) UnassignProject(projectID string) error {
 	})
 }
 
-// MoveProjectSessions backs up history before changing matching project IDs.
-func (s *Store) MoveProjectSessions(sourceID, targetID string) (int, error) {
-	sourceID = strings.TrimSpace(sourceID)
-	targetID = strings.TrimSpace(targetID)
-	if sourceID == "" || targetID == "" {
-		return 0, errors.New("source and target project IDs are required")
-	}
-	if sourceID == targetID {
-		return 0, errors.New("source and target project IDs must differ")
-	}
-
-	s.mu.Lock()
-	defer s.mu.Unlock()
-
-	moved := 0
-	err := rewriteHistoryWithBackup(s.path, "sessions-before-move", true, func(rows [][]string) ([][]string, error) {
-		if _, err := parseRecords(rows); err != nil {
-			return nil, err
-		}
-
-		return csvio.ReplaceColumnValues(rows, projectIDIndex, targetID, func(value string) bool {
-			if strings.TrimSpace(value) != sourceID {
-				return false
-			}
-			moved++
-			return true
-		})
-	})
-	if err != nil {
-		return 0, err
-	}
-	return moved, nil
-}
-
 func (s *Store) Delete(recordID string) error {
 	const backupPrefix = "sessions-before-delete"
 

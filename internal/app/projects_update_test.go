@@ -9,7 +9,6 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/fmo/skytui/internal/project"
-	"github.com/fmo/skytui/internal/session"
 )
 
 func TestProjectsPageSavesProjectOnEnter(t *testing.T) {
@@ -99,58 +98,5 @@ func TestProjectsPageSwitchesActiveProjectOnEnter(t *testing.T) {
 	}
 	if projects[0].Active || !projects[1].Active {
 		t.Errorf("active flags = [%t, %t], want [false, true]", projects[0].Active, projects[1].Active)
-	}
-}
-
-func TestProjectsPageMovesSavedSessions(t *testing.T) {
-	dir := t.TempDir()
-	sessionsStore := session.NewStore(filepath.Join(dir, "sessions.csv"))
-	for _, duration := range []time.Duration{22 * time.Minute, 33 * time.Minute} {
-		if err := sessionsStore.Append(time.Unix(0, 0), duration, "001"); err != nil {
-			t.Fatalf("save source session: %v", err)
-		}
-	}
-
-	projectsPath := filepath.Join(dir, "projects.csv")
-	const projects = "001,project-1,false\n002,project-2,false\n003,project-3,true\n"
-	if err := os.WriteFile(projectsPath, []byte(projects), 0o600); err != nil {
-		t.Fatalf("write projects CSV: %v", err)
-	}
-	m := New(sessionsStore, project.NewStore(projectsPath), 10*time.Minute, 2*time.Minute, false, nil)
-
-	started, _ := m.Update(m.Init()())
-	updated, load := started.Update(tea.KeyPressMsg{Code: 'p', Text: "p"})
-	if load == nil {
-		t.Fatal("opening Projects should return a load command")
-	}
-	updated, _ = updated.Update(load())
-	updated, _ = updated.Update(tea.KeyPressMsg{Code: 'm', Text: "m"})
-	enter := tea.KeyPressMsg{Code: tea.KeyEnter}
-	updated, _ = updated.Update(enter) // Select project-1 as the source.
-	updated, _ = updated.Update(enter) // Select project-2 as the destination.
-	if content := updated.View().Content; !strings.Contains(content, "From: project-1") || !strings.Contains(content, "To: project-2") {
-		t.Fatalf("move preview should show project-1 and project-2, got:\n%s", content)
-	}
-
-	updated, move := updated.Update(enter)
-	if move == nil {
-		t.Fatal("confirming the move should return a command")
-	}
-	updated, _ = updated.Update(move())
-	if !strings.Contains(updated.View().Content, "Sessions moved: 2") {
-		t.Error("Projects page should report that two sessions moved")
-	}
-
-	sessions, err := sessionsStore.Load()
-	if err != nil {
-		t.Fatalf("load moved sessions: %v", err)
-	}
-	if len(sessions) != 2 {
-		t.Fatalf("got %d saved sessions, want 2", len(sessions))
-	}
-	for _, record := range sessions {
-		if record.ProjectID != "002" {
-			t.Errorf("session %s project ID = %q, want %q", record.RecordID, record.ProjectID, "002")
-		}
 	}
 }
