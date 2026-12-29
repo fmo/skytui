@@ -107,8 +107,8 @@ project with the arrow keys or `j`/`k`, then press `Enter`. Press `n` to create
 a project when the list is empty or when you need another one. SkyTUI remembers
 the last selection and preselects it on the next launch.
 
-Press `d` in the project picker to request project deletion. Confirmation shows
-the number of saved sessions that will become Unassigned. Cancel is selected by
+In v1.6.0, press `d` in the project picker to request project deletion.
+Confirmation shows how many saved sessions become Unassigned. Cancel is selected by
 default; press Right to select Delete and Enter to confirm, or Esc to cancel.
 The active project and the project remembered in config cannot be deleted;
 select another project first. See [Deleting projects](#deleting-projects).
@@ -124,8 +124,8 @@ duration for future sessions. Press `Enter` to apply a valid duration or `Esc`
 to cancel. This changes neither the completed session nor the short-break
 duration, and is not saved to `config.yaml`.
 
-Press `f` from the dashboard or either statistics view to filter dashboard
-totals, recent sessions, and statistics by all projects, one project, or
+In v1.6.0, press `f` from the dashboard or either statistics view to filter
+dashboard totals, recent sessions, and statistics by all projects, one project, or
 unassigned sessions. Applying a filter does not affect the active
 timer.
 
@@ -253,7 +253,8 @@ In v2.0, each project row has three fields and no header:
 id,name,active
 ```
 
-The active flag is `true` or `false`. New projects start as inactive.
+The `id` is a UUID. The active flag is `true` or `false`. New projects start as
+inactive.
 Start with a fresh `projects.csv` for v2.0, or keep using v1.6.0 with
 your existing two-field project file.
 
@@ -269,8 +270,8 @@ application is open.
 
 ### Deleting projects
 
-Project deletion keeps all saved focus sessions and changes only that project's
-session project IDs to `Unassigned`. Session UUIDs, timestamps, durations and
+In v1.6.0, project deletion keeps all saved focus sessions and changes only that
+project's session project IDs to `Unassigned`. Session UUIDs, timestamps, durations and
 CSV order are preserved. The operation uses complete history, regardless of the
 current filter. A filter for the deleted project resets to All Projects; other
 filters remain selected, and history, totals and statistics refresh.
@@ -340,9 +341,10 @@ Starting with v1.4.0, each session row has four fields and no header:
 timestamp,duration,projectID,recordID
 ```
 
-The timestamp uses RFC3339 with optional fractional seconds, duration uses Go
-duration syntax such as `25m0s`, and `recordID` is a persistent UUID. The
-`projectID` field is a nonempty string, such as a project ID or `Unassigned`.
+The timestamp uses RFC3339 with optional fractional seconds, and duration uses
+Go duration syntax such as `25m0s`. In v2.0, both `projectID` and `recordID` are
+UUIDs. SkyTUI saves completed focus sessions that start with a project selected.
+Before upgrading, assign any `Unassigned` rows to an existing project's UUID.
 
 Loading history requires all four fields. For older two- or three-field rows,
 back up `sessions.csv` and use SkyTUI v1.6.0 to migrate a copy before upgrading.
@@ -354,10 +356,10 @@ Backups are stored beside `sessions.csv`:
   earlier release.
 - `sessions-before-delete-<timestamp>.csv`: complete history before deleting a session.
 - `sessions-manual-<timestamp>.csv`: complete history requested with `b`.
-- `sessions-before-unassign-<timestamp>.csv`: original history before moving a
-  deleted project's sessions to Unassigned.
+- `sessions-before-unassign-<timestamp>.csv`: original history before v1.6.0
+  moved a deleted project's sessions to Unassigned.
 
-Project deletion also saves `projects-delete-<timestamp>.csv` beside
+Project deletion in v1.6.0 also saves `projects-delete-<timestamp>.csv` beside
 `projects.csv`, containing the original project list. If no history records
 need reassignment, no history backup or rewrite is needed.
 

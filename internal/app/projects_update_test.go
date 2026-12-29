@@ -73,7 +73,7 @@ func TestProjectsPageIgnoresEnterWhileSaving(t *testing.T) {
 
 func TestProjectsPageSwitchesActiveProjectOnEnter(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "projects.csv")
-	const initialProjects = "project-a,Project A,true\nproject-b,Project B,false\n"
+	const initialProjects = projectAID + ",Project A,true\n" + projectBID + ",Project B,false\n"
 	if err := os.WriteFile(path, []byte(initialProjects), 0o600); err != nil {
 		t.Fatalf("write projects CSV: %v", err)
 	}

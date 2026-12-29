@@ -9,9 +9,14 @@ import (
 	"github.com/fmo/skytui/internal/project"
 )
 
+const (
+	projectAID = "eac427f4-027a-4ab3-809a-e106680fbced"
+	projectBID = "c5b3a9e6-b62e-4f51-9cf4-fb1dc4237a36"
+)
+
 func TestFirstFocusSessionUsesSavedActiveProject(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "projects.csv")
-	const savedProjects = "project-a,Project A,false\nproject-b,Project B,true\n"
+	const savedProjects = projectAID + ",Project A,false\n" + projectBID + ",Project B,true\n"
 	if err := os.WriteFile(path, []byte(savedProjects), 0o600); err != nil {
 		t.Fatalf("write projects CSV: %v", err)
 	}
@@ -23,7 +28,7 @@ func TestFirstFocusSessionUsesSavedActiveProject(t *testing.T) {
 	}
 	updated, _ := m.Update(startup())
 
-	if got := updated.(model).sessionProjectID; got != "project-b" {
-		t.Fatalf("first session project ID = %q, want %q", got, "project-b")
+	if got := updated.(model).sessionProjectID; got != projectBID {
+		t.Fatalf("first session project ID = %q, want %q", got, projectBID)
 	}
 }

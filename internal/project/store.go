@@ -56,6 +56,11 @@ func (s *Store) Create(name string) (Project, error) {
 
 // SetActive makes the given project the only active project.
 func (s *Store) SetActive(projectID string) error {
+	id, err := ParseID(projectID)
+	if err != nil {
+		return err
+	}
+
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
@@ -64,7 +69,7 @@ func (s *Store) SetActive(projectID string) error {
 		return err
 	}
 
-	selected := slices.IndexFunc(projects, func(p Project) bool { return p.ID == projectID })
+	selected := slices.IndexFunc(projects, func(p Project) bool { return p.ID == id })
 	if selected < 0 {
 		return ErrNotFound
 	}
@@ -86,6 +91,11 @@ func (s *Store) Delete(projectID string) error {
 // the project. If prepare fails, the project file remains unchanged.
 // The callback runs with the store locked and must not call this store's methods.
 func (s *Store) DeleteAfterBackup(projectID string, prepare func() error) error {
+	id, err := ParseID(projectID)
+	if err != nil {
+		return err
+	}
+
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
@@ -94,7 +104,7 @@ func (s *Store) DeleteAfterBackup(projectID string, prepare func() error) error 
 		return err
 	}
 
-	index := slices.IndexFunc(projects, func(p Project) bool { return p.ID == projectID })
+	index := slices.IndexFunc(projects, func(p Project) bool { return p.ID == id })
 	if index < 0 {
 		return ErrNotFound
 	}

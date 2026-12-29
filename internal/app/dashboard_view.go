@@ -59,7 +59,7 @@ func (m model) dashboardView() tea.View {
 
 func (m model) sessionProjectName() string {
 	if m.sessionProjectID == "" {
-		return "Unassigned"
+		return "None (timer only)"
 	}
 	for _, project := range m.projects {
 		if project.ID == m.sessionProjectID {

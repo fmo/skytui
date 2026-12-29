@@ -14,10 +14,11 @@ func parseProjectRows(rows [][]string) ([]Project, error) {
 			return nil, fmt.Errorf("read project row %d: expected 3 fields (id, name, active), got %d", index+1, len(row))
 		}
 
-		project := Project{ID: row[0], Name: strings.TrimSpace(row[1])}
-		if project.ID == "" {
-			return nil, fmt.Errorf("read project row %d: project ID is required", index+1)
+		id, err := ParseID(row[0])
+		if err != nil {
+			return nil, fmt.Errorf("read project row %d: %w", index+1, err)
 		}
+		project := Project{ID: id, Name: strings.TrimSpace(row[1])}
 		if project.Name == "" {
 			return nil, fmt.Errorf("read project row %d: %w", index+1, ErrNameRequired)
 		}

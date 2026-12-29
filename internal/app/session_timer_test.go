@@ -14,11 +14,11 @@ func TestCompletedFocusSessionSavesOriginalProject(t *testing.T) {
 	store := session.NewStore(filepath.Join(t.TempDir(), "sessions.csv"))
 	m := New(store, nil, 25*time.Minute, 5*time.Minute, false, nil)
 	m.projects = []project.Project{
-		{ID: "project-a", Name: "Project A", Active: true},
-		{ID: "project-b", Name: "Project B"},
+		{ID: projectAID, Name: "Project A", Active: true},
+		{ID: projectBID, Name: "Project B"},
 	}
 	m.startFocusSession(time.Unix(0, 0))
-	updated, _ := m.Update(activeProjectSetMsg{projectID: "project-b"})
+	updated, _ := m.Update(activeProjectSetMsg{projectID: projectBID})
 
 	_, cmd := updated.Update(tickMsg{})
 	if cmd != nil {
@@ -36,7 +36,7 @@ func TestCompletedFocusSessionSavesOriginalProject(t *testing.T) {
 	if len(records) != 1 {
 		t.Fatalf("got %d saved sessions, want 1", len(records))
 	}
-	if got := records[0].ProjectID; got != "project-a" {
-		t.Errorf("saved project ID = %q, want %q", got, "project-a")
+	if got := records[0].ProjectID; got != projectAID {
+		t.Errorf("saved project ID = %q, want %q", got, projectAID)
 	}
 }

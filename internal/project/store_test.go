@@ -34,13 +34,15 @@ func TestCreateSavesProject(t *testing.T) {
 
 func TestSetActiveSwitchesProject(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "projects.csv")
-	original := "project-a,Project A,true\nproject-b,Project B,false\n"
+	const projectAID = "eac427f4-027a-4ab3-809a-e106680fbced"
+	const projectBID = "c5b3a9e6-b62e-4f51-9cf4-fb1dc4237a36"
+	const original = projectAID + ",Project A,true\n" + projectBID + ",Project B,false\n"
 	if err := os.WriteFile(path, []byte(original), 0o600); err != nil {
 		t.Fatalf("write projects CSV: %v", err)
 	}
 
 	store := NewStore(path)
-	if err := store.SetActive("project-b"); err != nil {
+	if err := store.SetActive(projectBID); err != nil {
 		t.Fatalf("set active project: %v", err)
 	}
 
@@ -49,10 +51,20 @@ func TestSetActiveSwitchesProject(t *testing.T) {
 		t.Fatalf("reload projects: %v", err)
 	}
 	want := []Project{
-		{ID: "project-a", Name: "Project A", Active: false},
-		{ID: "project-b", Name: "Project B", Active: true},
+		{ID: projectAID, Name: "Project A", Active: false},
+		{ID: projectBID, Name: "Project B", Active: true},
 	}
 	if !slices.Equal(projects, want) {
 		t.Errorf("saved projects = %+v, want %+v", projects, want)
+	}
+}
+
+func TestLoadRejectsInvalidProjectID(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "projects.csv")
+	if err := os.WriteFile(path, []byte("project-a,Project A,true\n"), 0o600); err != nil {
+		t.Fatalf("write projects CSV: %v", err)
+	}
+	if _, err := NewStore(path).Load(); err == nil {
+		t.Error("loading a project with a non-UUID ID should fail")
 	}
 }

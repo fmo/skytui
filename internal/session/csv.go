@@ -2,9 +2,10 @@ package session
 
 import (
 	"fmt"
-	"strings"
 	"time"
 	"uuid"
+
+	"github.com/fmo/skytui/internal/project"
 )
 
 // CSV fields
@@ -32,10 +33,9 @@ func parseRecords(rows [][]string) ([]Record, error) {
 			return []Record{}, fmt.Errorf("read session row %d duration: %w", index+1, err)
 		}
 
-		projectID := ""
-		projectID = strings.TrimSpace(row[projectIDIndex])
-		if projectID == "" {
-			return []Record{}, fmt.Errorf("read session row %d: project ID is required", index+1)
+		projectID, err := project.ParseID(row[projectIDIndex])
+		if err != nil {
+			return []Record{}, fmt.Errorf("read session row %d: %w", index+1, err)
 		}
 
 		recordID, err := uuid.Parse(row[recordIDIndex])

@@ -17,11 +17,8 @@ type sessionSaveResultMsg struct {
 }
 
 func saveSession(store *session.Store, completedAt time.Time, duration time.Duration, projectID string) tea.Cmd {
-	if store == nil {
+	if store == nil || projectID == "" {
 		return nil
-	}
-	if projectID == "" {
-		projectID = session.UnassignedProjectID
 	}
 
 	return func() tea.Msg {

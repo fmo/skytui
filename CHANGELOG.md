@@ -8,6 +8,8 @@ All notable changes to SkyTUI are documented in this file.
 
 - Require an active flag as the third field in `projects.csv`. Start with a
   fresh project file or keep using v1.6.0 with two-field rows.
+- Require UUID project IDs in `projects.csv` and `sessions.csv`. Assign old
+  `Unassigned` history to a project UUID before upgrading.
 
 ### Removed
 

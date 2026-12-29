@@ -7,6 +7,7 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
+	"github.com/fmo/skytui/internal/project"
 	"github.com/fmo/skytui/internal/session"
 )
 
@@ -14,6 +15,7 @@ func TestSessionsPageShowsCompletedFocusSession(t *testing.T) {
 	const focusDuration = 20 * time.Minute
 	store := session.NewStore(filepath.Join(t.TempDir(), "sessions.csv"))
 	m := New(store, nil, focusDuration, 5*time.Minute, false, nil)
+	m.projects = []project.Project{{ID: projectAID, Name: "Project A", Active: true}}
 	m.startFocusSession(time.Now().Add(-focusDuration))
 
 	updated, finish := m.Update(tickMsg{})
