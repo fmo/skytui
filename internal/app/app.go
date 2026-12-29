@@ -22,10 +22,11 @@ const (
 )
 
 type model struct {
-	session          *timer.Session
-	sessionProjectID string
-	focusDuration    time.Duration
-	progress         progress.Model
+	session            *timer.Session
+	sessionProjectID   string
+	focusDuration      time.Duration
+	shortBreakDuration time.Duration
+	progress           progress.Model
 
 	page  page
 	width int
@@ -40,12 +41,13 @@ type model struct {
 	statsPage   statsPageModel
 }
 
-func New(sessionStore *session.Store, projectStore *project.Store, focusDuration, _ time.Duration, _ bool, _ notifier.Notifier) model {
+func New(sessionStore *session.Store, projectStore *project.Store, focusDuration, shortBreakDuration time.Duration, _ bool, _ notifier.Notifier) model {
 	return model{
-		focusDuration: focusDuration,
-		progress:      progress.New(progress.WithColors(layout.SessionColor(timer.Focus))),
-		sessionStore:  sessionStore,
-		projectStore:  projectStore,
+		focusDuration:      focusDuration,
+		shortBreakDuration: shortBreakDuration,
+		progress:           progress.New(progress.WithColors(layout.SessionColor(timer.Focus))),
+		sessionStore:       sessionStore,
+		projectStore:       projectStore,
 	}
 }
 

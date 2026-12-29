@@ -21,13 +21,17 @@ func summaryRow(label, value string) string {
 	return fmt.Sprintf("%-*s : %s", summaryLabelWidth, label, value)
 }
 
-func timerContent(duration, remaining time.Duration, progress progress.Model) string {
+func timerContent(kind timer.Kind, duration, remaining time.Duration, progress progress.Model) string {
+	label := "Focus Session"
+	if kind == timer.ShortBreak {
+		label = "Short Break"
+	}
 	elapsed := duration - remaining
 	elapsedAndTotal := fmt.Sprintf("%s / %s", layout.FormatDuration(elapsed), layout.FormatDuration(duration))
 
 	return lipgloss.JoinVertical(
 		lipgloss.Left,
-		summaryRow("Focus Session", elapsedAndTotal),
+		summaryRow(label, elapsedAndTotal),
 		"",
 		progress.View(),
 		"",
@@ -42,6 +46,8 @@ func dashboardControls(status timer.Status) []string {
 		controls = append(controls, "[Space] Pause")
 	case timer.Paused:
 		controls = append(controls, "[Space] Resume")
+	case timer.Completed:
+		controls = append(controls, "[n] Next")
 	}
 	return append(controls, "[r] Reset", "[s] Sessions", "[p] Projects", "[t] Stats")
 }
@@ -51,10 +57,13 @@ func (m model) dashboardView() tea.View {
 		return tea.NewView(layout.RenderPage("Loading projects...", []string{"[q] Quit"}, m.width, timer.Focus))
 	}
 
-	content := timerContent(m.session.Duration(), m.session.Remaining(), m.progress)
-	content += "\n" + summaryRow("Project", m.sessionProjectName())
+	kind := m.session.Kind()
+	content := timerContent(kind, m.session.Duration(), m.session.Remaining(), m.progress)
+	if kind == timer.Focus {
+		content += "\n" + summaryRow("Project", m.sessionProjectName())
+	}
 	controls := dashboardControls(m.session.Status())
-	return tea.NewView(layout.RenderPage(content, controls, m.width, timer.Focus))
+	return tea.NewView(layout.RenderPage(content, controls, m.width, kind))
 }
 
 func (m model) sessionProjectName() string {

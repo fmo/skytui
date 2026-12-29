@@ -30,10 +30,16 @@ func (m model) updateDashboard(msg tea.Msg) (model, tea.Cmd) {
 		return m.openStats()
 	case "p":
 		return m.openProjects()
+	case "n":
+		next := m.session.Next(m.focusDuration, m.shortBreakDuration, time.Now())
+		if next != nil {
+			m.setSession(next)
+			return m, tea.Batch(m.progress.SetPercent(0), tickTime())
+		}
 	case "r":
 		now := time.Now()
 		if m.session.Status() == timer.Completed {
-			m.startFocusSession(now)
+			m.setSession(timer.New(m.session.Kind(), m.session.Duration(), now))
 			return m, tea.Batch(m.progress.SetPercent(0), tickTime())
 		}
 
