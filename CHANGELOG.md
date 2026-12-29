@@ -2,21 +2,29 @@
 
 All notable changes to SkyTUI are documented in this file.
 
-## [Unreleased]
+## [2.0.0] - 2026-12-29
 
-### Changed
-
-- Require an active flag as the third field in `projects.csv`. Start with a
-  fresh project file or keep using v1.6.0 with two-field rows.
-- Require UUID project IDs in `projects.csv` and `sessions.csv`. Assign old
-  `Unassigned` history to a project UUID before upgrading.
+SkyTUI's terminal UI was rebuilt with simpler page flows. Loading and saving
+data, updating projects, and sending notifications now run in background
+commands so the timer and interface stay responsive.
 
 ### Removed
 
-- Removed automatic session CSV migration. Convert older two- or three-field
-  files with SkyTUI v1.6.0 before upgrading, or keep using the older release.
-- Removed the Homebrew tap. Install or upgrade SkyTUI using a GitHub release
-  binary or `go install`.
+- The full History view, project filters, monthly stats, and in-app deletion
+  and backups.
+- Automatic CSV migration and the Homebrew tap.
+
+### Upgrading from 1.x
+
+Back up your CSV files before adapting them for 2.0.
+
+- `projects.csv` now uses `id,name,active`. Add `true` or `false` as the third
+  field.
+- `sessions.csv` uses `timestamp,duration,projectID,recordID`. Both IDs must be
+  UUIDs. Replace each `Unassigned` project ID with the UUID of an existing
+  project.
+
+You can keep using v1.6.0 with your original files.
 
 ## [1.6.0] - 2026-11-28
 
@@ -295,7 +303,7 @@ SkyTUI's first public release for macOS.
 - Provide built-in `--help` and `--version` output.
 - Publish archives for Apple Silicon and Intel Macs.
 
-[Unreleased]: https://github.com/fmo/skytui/compare/v1.6.0...HEAD
+[2.0.0]: https://github.com/fmo/skytui/compare/v1.6.0...v2.0.0
 [1.6.0]: https://github.com/fmo/skytui/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/fmo/skytui/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/fmo/skytui/compare/v1.3.0...v1.4.0

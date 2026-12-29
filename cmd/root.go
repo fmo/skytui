@@ -19,7 +19,7 @@ func NewRootCommand(sessionStore *session.Store, projectStore *project.Store, de
 	rootCmd := &cobra.Command{
 		Use:     "skytui",
 		Short:   "Execute SkyTUI Dashboard",
-		Version: "v1.6.0",
+		Version: "v2.0.0",
 		RunE: func(*cobra.Command, []string) error {
 			if err := timer.ValidateDuration(focusDuration); err != nil {
 				return fmt.Errorf("%w: %v", err, focusDuration)
