@@ -35,6 +35,8 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, nil
 		}
 		m.sessions = msg.records
+	case weeklyStatsLoadedMsg:
+		m.statsPage = statsPageModel{weeks: msg.weeks, err: msg.err}
 	case tickMsg:
 		cmd = m.updateTimer()
 	case progress.FrameMsg:
@@ -51,6 +53,8 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m.updateSessions(msg)
 		case projectsPage:
 			return m.updateProjects(msg)
+		case statsPage:
+			return m.updateStats(msg)
 		}
 	}
 	return m, cmd

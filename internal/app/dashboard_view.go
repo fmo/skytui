@@ -43,7 +43,7 @@ func dashboardControls(status timer.Status) []string {
 	case timer.Paused:
 		controls = append(controls, "[Space] Resume")
 	}
-	return append(controls, "[r] Reset", "[s] Sessions", "[p] Projects")
+	return append(controls, "[r] Reset", "[s] Sessions", "[p] Projects", "[t] Stats")
 }
 
 func (m model) dashboardView() tea.View {
