@@ -12,50 +12,56 @@ import (
 func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	var cmd tea.Cmd
 	switch msg := msg.(type) {
-	case loadSessionsMsg:
-		m.reloadSessions()
-	case historyBackupResultMsg:
-		m.historyPage.applyHistoryBackupResult(msg)
+	case projectCreateResultMsg:
+		return m.applyProjectCreateResult(msg)
+	case projectsLoadedMsg:
+		m = m.applyProjectsLoaded(msg)
+		if m.session == nil {
+			if msg.err != nil {
+				slog.Error("load projects at startup", "err", msg.err)
+			}
+			m.startFocusSession(time.Now())
+			return m, tickTime()
+		}
+	case activeProjectSetMsg:
+		m = m.applyActiveProjectSet(msg)
+	case sessionSaveResultMsg:
+		if msg.err != nil {
+			slog.Error("save completed session", "err", msg.err)
+		}
 	case notificationResultMsg:
 		if msg.err != nil {
-			slog.Error("cant notify", "err", msg.err)
+			slog.Error("send completion notification", "err", msg.err)
 		}
-	case clearSuccessMsg:
-		m.successMessage = ""
+	case sessionsLoadedMsg:
+		if msg.err != nil {
+			slog.Error("cant load sessions", "err", msg.err)
+			return m, nil
+		}
+		m.sessions = msg.records
+	case weeklyStatsLoadedMsg:
+		m.statsPage = statsPageModel{weeks: msg.weeks, err: msg.err}
 	case tickMsg:
 		cmd = m.updateTimer()
 	case progress.FrameMsg:
 		m.progress, cmd = m.progress.Update(msg)
 	case tea.WindowSizeMsg:
-		m.height = msg.Height
 		m.width = msg.Width
 		contentWidth := layout.ContentWidth(layout.PanelWidth(m.width))
 		m.progress.SetWidth(min(max(1, contentWidth-progressLabelWidth), maxProgressWidth))
-		cmd = m.updateScreen(msg)
 	default:
-		cmd = m.updateScreen(msg)
+		switch m.page {
+		case dashboardPage:
+			return m.updateDashboard(msg)
+		case sessionsPage:
+			return m.updateSessions(msg)
+		case projectsPage:
+			return m.updateProjects(msg)
+		case statsPage:
+			return m.updateStats(msg)
+		case durationEditorPage:
+			return m.updateDurationEditor(msg)
+		}
 	}
 	return m, cmd
-}
-
-func (m *model) updateScreen(msg tea.Msg) tea.Cmd {
-	switch m.screen {
-	case dashboardScreen:
-		return m.updateDashboard(msg)
-	case statsWeeklyScreen, statsMonthlyScreen:
-		return m.updateStats(msg)
-	case durationEditorScreen:
-		return m.updateDurationEditor(msg)
-	case historyScreen:
-		return m.updateHistory(msg)
-	}
-	return nil
-}
-
-type clearSuccessMsg struct{}
-
-func clearSuccessMessageAfterDelay() tea.Cmd {
-	return tea.Tick(2*time.Second, func(time.Time) tea.Msg {
-		return clearSuccessMsg{}
-	})
 }

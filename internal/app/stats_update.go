@@ -1,7 +1,7 @@
 package app
 
 import (
-	"log/slog"
+	"errors"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
@@ -9,33 +9,42 @@ import (
 	"github.com/fmo/skytui/internal/stats"
 )
 
-type statsPage struct {
-	weeks  []stats.Week
-	months []stats.Month
+type statsPageModel struct {
+	weeks   []stats.Week
+	loading bool
+	err     error
 }
 
-func newStatsPage(records []session.Record, now time.Time) statsPage {
-	return statsPage{
-		weeks:  stats.Weekly(records, now),
-		months: stats.Monthly(records, now),
-	}
+type weeklyStatsLoadedMsg struct {
+	weeks []stats.Week
+	err   error
 }
 
-func (m *model) updateStats(msg tea.Msg) tea.Cmd {
-	key, ok := msg.(tea.KeyPressMsg)
-	if !ok {
-		return nil
+func (m model) openStats() (model, tea.Cmd) {
+	m.page = statsPage
+	if m.statsPage.loading {
+		return m, nil
 	}
-	switch key.String() {
-	case "esc":
-		m.screen = dashboardScreen
-	case "m":
-		m.screen = statsMonthlyScreen
-	case "w":
-		m.screen = statsWeeklyScreen
-	case "q":
-		slog.Info("closing the application")
-		return tea.Quit
+	m.statsPage = statsPageModel{loading: true}
+	return m, loadWeeklyStats(m.sessionStore)
+}
+
+func (m model) updateStats(msg tea.Msg) (model, tea.Cmd) {
+	if key, ok := msg.(tea.KeyPressMsg); ok && key.String() == "esc" {
+		m.page = dashboardPage
 	}
-	return nil
+	return m, nil
+}
+
+func loadWeeklyStats(store *session.Store) tea.Cmd {
+	return func() tea.Msg {
+		if store == nil {
+			return weeklyStatsLoadedMsg{err: errors.New("session store is unavailable")}
+		}
+		records, err := store.Load()
+		if err != nil {
+			return weeklyStatsLoadedMsg{err: err}
+		}
+		return weeklyStatsLoadedMsg{weeks: stats.Weekly(records, time.Now())}
+	}
 }

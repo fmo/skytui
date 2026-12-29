@@ -8,40 +8,55 @@ import (
 	"github.com/fmo/skytui/internal/timer"
 )
 
-func (m *model) updateDashboard(msg tea.Msg) tea.Cmd {
+func (m model) updateDashboard(msg tea.Msg) (model, tea.Cmd) {
 	key, ok := msg.(tea.KeyPressMsg)
 	if !ok {
-		return nil
+		return m, nil
 	}
 
-	switch key.String() {
-	case "h":
-		m.historyPage = newHistoryPage(m.sessions, m.width, m.historyPage.historyBackup)
-		m.screen = historyScreen
+	action := key.String()
+	if action == "q" {
+		return m, tea.Quit
+	}
+	if m.session == nil {
+		return m, nil
+	}
+
+	switch action {
+	case "s":
+		m.page = sessionsPage
+		return m, loadSessions(m.sessionStore)
+	case "t":
+		return m.openStats()
+	case "p":
+		return m.openProjects()
 	case "d":
-		if m.session.Status() != timer.Completed {
-			return nil
+		if m.session.Status() == timer.Completed {
+			return m.openDurationEditor()
+		}
+	case "n":
+		next := m.session.Next(m.focusDuration, m.shortBreakDuration, time.Now())
+		if next != nil {
+			m.setSession(next)
+			return m, tea.Batch(m.progress.SetPercent(0), tickTime())
+		}
+	case "r":
+		now := time.Now()
+		if m.session.Status() == timer.Completed {
+			kind := m.session.Kind()
+			duration := m.focusDuration
+			if kind == timer.ShortBreak {
+				duration = m.shortBreakDuration
+			}
+			m.setSession(timer.New(kind, duration, now))
+			return m, tea.Batch(m.progress.SetPercent(0), tickTime())
 		}
 
-		m.screen = durationEditorScreen
-		m.durationEditorPage = newDurationEditorPage(m.focusDuration)
-
-		return m.durationEditorPage.input.Focus()
-	case "n":
-		return m.startNextSession(time.Now())
-	case "q":
-		slog.Info("closing the application")
-		return tea.Quit
-	case "s":
-		m.statsPage = newStatsPage(m.sessions, time.Now())
-		m.screen = statsWeeklyScreen
-		return nil
-	case "r":
-		m.session.Reset(time.Now())
-		return m.progress.SetPercent(0.0)
+		m.session.Reset(now)
+		return m, m.progress.SetPercent(0)
 	case "space":
 		if m.session.Status() == timer.Completed {
-			return nil
+			return m, nil
 		}
 
 		now := time.Now()
@@ -54,5 +69,5 @@ func (m *model) updateDashboard(msg tea.Msg) tea.Cmd {
 			m.session.Pause(now)
 		}
 	}
-	return nil
+	return m, nil
 }

@@ -11,21 +11,23 @@ import (
 
 type tickMsg struct{}
 
-func (m *model) startNextSession(now time.Time) tea.Cmd {
-	next := m.session.Next(m.focusDuration, m.shortBreakDuration, now)
-	if next == nil {
-		return nil
-	}
-
-	m.session = next
-	m.progress.FullColor = layout.SessionColor(next.Kind())
-	return tea.Batch(m.progress.SetPercent(0), tickTime())
-}
-
 func tickTime() tea.Cmd {
-	return tea.Tick(time.Second, func(t time.Time) tea.Msg {
+	return tea.Tick(time.Second, func(time.Time) tea.Msg {
 		return tickMsg{}
 	})
+}
+
+func (m *model) startFocusSession(now time.Time) {
+	m.setSession(timer.New(timer.Focus, m.focusDuration, now))
+}
+
+func (m *model) setSession(session *timer.Session) {
+	m.session = session
+	m.sessionProjectID = ""
+	if session.Kind() == timer.Focus {
+		m.sessionProjectID = m.activeProjectID()
+	}
+	m.progress.FullColor = layout.SessionColor(session.Kind())
 }
 
 func (m *model) updateTimer() tea.Cmd {
@@ -37,26 +39,18 @@ func (m *model) updateTimer() tea.Cmd {
 		return tickTime()
 	}
 
-	m.session.Tick(time.Now())
-
+	now := time.Now()
+	m.session.Tick(now)
+	cmd := m.progress.SetPercent(m.session.Progress())
 	if m.session.Status() == timer.Completed {
 		slog.Info("countdown ends")
-		cmd := m.progress.SetPercent(1)
-		if m.session.Kind() == timer.Focus {
-			if err := m.sessionStore.Append(time.Now(), m.session.Duration(), "Unassigned"); err != nil {
-				slog.Error("cant append the session", "err", err)
-			}
+		kind := m.session.Kind()
+		var save tea.Cmd
+		if kind == timer.Focus {
+			save = saveSession(m.sessionStore, now, m.session.Duration(), m.sessionProjectID)
 		}
-
-		commands := []tea.Cmd{cmd, loadSessions()}
-		if m.notificationsEnabled {
-			commands = append(commands, notifySessionCompletion(m.notifier, m.session.Kind()))
-		}
-
-		return tea.Batch(commands...)
+		return tea.Batch(cmd, save, notifySessionCompletion(m.notifier, kind))
 	}
-
-	cmd := m.progress.SetPercent(m.session.Progress())
 
 	return tea.Batch(cmd, tickTime())
 }

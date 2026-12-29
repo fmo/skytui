@@ -10,6 +10,7 @@ import (
 	"github.com/fmo/skytui/internal/apppaths"
 	"github.com/fmo/skytui/internal/config"
 	"github.com/fmo/skytui/internal/notifier"
+	"github.com/fmo/skytui/internal/project"
 	"github.com/fmo/skytui/internal/session"
 )
 
@@ -65,7 +66,8 @@ func main() {
 	notificationsEnabled := cfg.LoadNotificationsEnabled()
 
 	sessionStore := session.NewStore(paths.SessionsFile)
-	rootCmd := cmd.NewRootCommand(sessionStore, defaultFocusDuration, shortBreakDuration, notificationsEnabled, notifier.New())
+	projectStore := project.NewStore(paths.ProjectsFile)
+	rootCmd := cmd.NewRootCommand(sessionStore, projectStore, defaultFocusDuration, shortBreakDuration, notificationsEnabled, notifier.New())
 	if err := rootCmd.Execute(); err != nil {
 		logFile.Close()
 		log.Fatalf("cant run the command: %v", err)

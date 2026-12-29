@@ -1,74 +1,57 @@
 package app
 
 import (
-	"fmt"
+	"strings"
 	"time"
 
 	"charm.land/bubbles/v2/textinput"
 	tea "charm.land/bubbletea/v2"
-	"github.com/fmo/skytui/internal/app/layout"
 	"github.com/fmo/skytui/internal/timer"
 )
 
-type durationEditorPage struct {
+type durationEditorPageModel struct {
 	input textinput.Model
 	err   error
 }
 
-func newDurationEditorPage(focusDuration time.Duration) durationEditorPage {
+func (m model) openDurationEditor() (model, tea.Cmd) {
 	input := textinput.New()
 	input.Prompt = "Duration: "
-	input.Placeholder = "10m"
-	input.SetValue(focusDuration.String())
-	input.CharLimit = 10
-	input.SetWidth(10)
+	input.Placeholder = "25m"
+	input.SetValue(m.focusDuration.String())
+	cmd := input.Focus()
 
-	return durationEditorPage{
-		input: input,
-		err:   nil,
-	}
+	m.durationEditorPage = durationEditorPageModel{input: input}
+	m.page = durationEditorPage
+	return m, cmd
 }
 
-func (m *model) updateDurationEditor(msg tea.Msg) tea.Cmd {
-	if key, ok := msg.(tea.KeyPressMsg); ok && key.String() == "esc" {
-		m.screen = dashboardScreen
-		return nil
-	}
-
-	editor, duration, cmd := m.durationEditorPage.Update(msg)
-	m.durationEditorPage = editor
-	if duration == nil {
-		return cmd
-	}
-
-	m.focusDuration = *duration
-	m.screen = dashboardScreen
-	m.successMessage = fmt.Sprintf("Focus duration changed to %s", layout.FormatDuration(m.focusDuration))
-	return clearSuccessMessageAfterDelay()
-}
-
-func (d durationEditorPage) Update(msg tea.Msg) (durationEditorPage, *time.Duration, tea.Cmd) {
-	key, ok := msg.(tea.KeyPressMsg)
-	if ok {
+func (m model) updateDurationEditor(msg tea.Msg) (model, tea.Cmd) {
+	editor := &m.durationEditorPage
+	if key, ok := msg.(tea.KeyPressMsg); ok {
 		switch key.String() {
+		case "esc":
+			editor.input.Blur()
+			m.page = dashboardPage
+			return m, nil
 		case "enter":
-			duration, err := time.ParseDuration(d.input.Value())
+			duration, err := time.ParseDuration(strings.TrimSpace(editor.input.Value()))
+			if err == nil {
+				err = timer.ValidateDuration(duration)
+			}
 			if err != nil {
-				d.err = err
-				return d, nil, nil
+				editor.err = err
+				return m, nil
 			}
 
-			if err := timer.ValidateDuration(duration); err != nil {
-				d.err = err
-				return d, nil, nil
-			}
-
-			return d, &duration, nil
+			m.focusDuration = duration
+			editor.input.Blur()
+			m.page = dashboardPage
+			return m, nil
 		}
 	}
 
 	var cmd tea.Cmd
-	d.input, cmd = d.input.Update(msg)
-
-	return d, nil, cmd
+	editor.input, cmd = editor.input.Update(msg)
+	return m, cmd
 }

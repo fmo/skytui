@@ -7,65 +7,58 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/fmo/skytui/internal/app/layout"
 	"github.com/fmo/skytui/internal/notifier"
+	"github.com/fmo/skytui/internal/project"
 	"github.com/fmo/skytui/internal/session"
 	"github.com/fmo/skytui/internal/timer"
 )
 
-type screen int
+type page int
 
 const (
-	dashboardScreen screen = iota
-	statsWeeklyScreen
-	statsMonthlyScreen
-	durationEditorScreen
-	historyScreen
-)
-
-type buttons int
-
-const (
-	deleteButton buttons = iota
-	escButton
+	dashboardPage page = iota
+	sessionsPage
+	projectsPage
+	statsPage
+	durationEditorPage
 )
 
 type model struct {
+	session            *timer.Session
+	sessionProjectID   string
+	focusDuration      time.Duration
+	shortBreakDuration time.Duration
+	progress           progress.Model
+
+	page  page
+	width int
+
 	sessionStore *session.Store
+	projectStore *project.Store
 	notifier     notifier.Notifier
 
-	session              *timer.Session
-	focusDuration        time.Duration
-	shortBreakDuration   time.Duration
-	notificationsEnabled bool
-	progress             progress.Model
-
 	sessions []session.Record
-	// Recalculate totals when sessions reload to avoid scanning history on every dashboard render.
-	totals session.Totals
+	projects []project.Project
 
-	screen         screen
-	width, height  int
-	successMessage string
-
-	durationEditorPage durationEditorPage
-	historyPage        historyPage
-	statsPage          statsPage
+	projectPage        projectsPageModel
+	statsPage          statsPageModel
+	durationEditorPage durationEditorPageModel
 }
 
-func New(sessionStore *session.Store, focusDuration, shortBreakDuration time.Duration, notificationsEnabled bool, notifier notifier.Notifier) model {
+func New(sessionStore *session.Store, projectStore *project.Store, focusDuration, shortBreakDuration time.Duration, notificationsEnabled bool, sessionNotifier notifier.Notifier) model {
+	if !notificationsEnabled {
+		sessionNotifier = nil
+	}
+
 	return model{
-		sessionStore: sessionStore,
-		notifier:     notifier,
-
-		session:              timer.New(timer.Focus, focusDuration, time.Now()),
-		focusDuration:        focusDuration,
-		shortBreakDuration:   shortBreakDuration,
-		notificationsEnabled: notificationsEnabled,
-		progress:             progress.New(progress.WithColors(layout.SessionColor(timer.Focus))),
-
-		screen: dashboardScreen,
+		focusDuration:      focusDuration,
+		shortBreakDuration: shortBreakDuration,
+		progress:           progress.New(progress.WithColors(layout.SessionColor(timer.Focus))),
+		sessionStore:       sessionStore,
+		projectStore:       projectStore,
+		notifier:           sessionNotifier,
 	}
 }
 
 func (m model) Init() tea.Cmd {
-	return tea.Batch(loadSessions(), tickTime())
+	return loadProjects(m.projectStore)
 }

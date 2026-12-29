@@ -2,119 +2,29 @@ package app
 
 import (
 	"fmt"
-	"strconv"
 	"strings"
-	"time"
 
-	"charm.land/bubbles/v2/table"
+	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 	"github.com/fmo/skytui/internal/app/layout"
-	"github.com/fmo/skytui/internal/stats"
 	"github.com/fmo/skytui/internal/timer"
 )
 
-func (s statsPage) ViewWeekly(terminalWidth int) string {
-	width := layout.PanelWidth(terminalWidth)
-	contentWidth := layout.ContentWidth(width)
-	rows := []string{
-		lipgloss.NewStyle().Bold(true).Render(layout.Truncate("Weekly Focus Statistics", contentWidth)),
-		"",
+func (p statsPageModel) View(terminalWidth int) tea.View {
+	title := lipgloss.NewStyle().Bold(true).Render("Stats")
+	rows := []string{title, ""}
+	switch {
+	case p.loading:
+		rows = append(rows, "Loading stats...")
+	case p.err != nil:
+		rows = append(rows, "Could not load stats: "+p.err.Error())
+	default:
+		rows = append(rows, fmt.Sprintf("%-8s  %8s  %10s", "Week", "Sessions", "Focus Time"))
+		for _, week := range p.weeks {
+			label := fmt.Sprintf("%04d-W%02d", week.Year, week.Week)
+			focusTime := layout.FormatDuration(week.FocusTime)
+			rows = append(rows, fmt.Sprintf("%-8s  %8d  %10s", label, week.Sessions, focusTime))
+		}
 	}
-
-	model := weeklyStatsTable(s.weeks, contentWidth)
-
-	rows = append(rows, model.View())
-	footerNavigation := "[Esc] Back   [m] Monthly   [q] Quit"
-	if lipgloss.Width(footerNavigation) > contentWidth {
-		footerNavigation = "[Esc] [m] Monthly [q]"
-	}
-
-	rows = append(rows, "", lipgloss.NewStyle().Foreground(layout.MutedColor()).Render(layout.Truncate(footerNavigation, contentWidth)))
-
-	view := layout.RenderPanel(strings.Join(rows, "\n"), width, timer.Focus)
-	if terminalWidth > 0 {
-		view = lipgloss.PlaceHorizontal(terminalWidth, lipgloss.Center, view)
-	}
-
-	return view
-}
-
-func (s statsPage) ViewMonthly(terminalWidth int) string {
-	width := layout.PanelWidth(terminalWidth)
-	contentWidth := layout.ContentWidth(width)
-
-	rows := []string{
-		lipgloss.NewStyle().Bold(true).Render(layout.Truncate("Monthly Focus Statistics", contentWidth)),
-		"",
-	}
-	rows = append(rows, monthlyStatsTable(s.months, contentWidth).View())
-	footerNavigation := "[Esc] Back   [w] Weekly   [q] Quit"
-	if lipgloss.Width(footerNavigation) > contentWidth {
-		footerNavigation = "[Esc] [w] Weekly [q]"
-	}
-	rows = append(rows, "", lipgloss.NewStyle().Foreground(layout.MutedColor()).Render(layout.Truncate(footerNavigation, contentWidth)))
-
-	view := layout.RenderPanel(strings.Join(rows, "\n"), width, timer.Focus)
-	if terminalWidth > 0 {
-		view = lipgloss.PlaceHorizontal(terminalWidth, lipgloss.Center, view)
-	}
-
-	return view
-}
-
-func monthlyStatsTable(months []stats.Month, availableWidth int) table.Model {
-	defaultStyle := table.DefaultStyles()
-	defaultStyle.Selected = lipgloss.NewStyle()
-
-	model := table.New()
-	model.SetStyles(defaultStyle)
-	columns := []table.Column{{Title: "Month", Width: 8}, {Title: "Sessions", Width: 8}, {Title: "Focus Time", Width: 10}}
-	if availableWidth < 34 {
-		columns = []table.Column{{Title: "Month", Width: 8}, {Title: "#", Width: 3}, {Title: "Time", Width: availableWidth - 17}}
-	}
-	model.SetColumns(columns)
-	model.SetWidth(availableWidth)
-	model.SetHeight(len(months) + 1)
-	model.SetRows(monthlyStatsRows(months))
-
-	return model
-}
-
-func monthlyStatsRows(months []stats.Month) []table.Row {
-	rows := make([]table.Row, 0, len(months))
-
-	for _, month := range months {
-		date := time.Date(month.Year, time.Month(month.Month), 1, 0, 0, 0, 0, time.UTC)
-		yearAndMonth := fmt.Sprintf("%04d-%s", month.Year, date.Format("Jan"))
-		rows = append(rows, table.Row{yearAndMonth, strconv.Itoa(month.Sessions), layout.FormatDuration(month.FocusTime)})
-	}
-
-	return rows
-}
-
-func weeklyStatsTable(weeks []stats.Week, availableWidth int) table.Model {
-	defaultStyle := table.DefaultStyles()
-	defaultStyle.Selected = lipgloss.NewStyle()
-
-	m := table.New()
-	m.SetStyles(defaultStyle)
-	m.SetColumns([]table.Column{{Title: "Week", Width: 8}, {Title: "Sessions", Width: 8}, {Title: "Focus Time", Width: 10}})
-	if availableWidth < 34 {
-		m.SetColumns([]table.Column{{Title: "Week", Width: 8}, {Title: "#", Width: 3}, {Title: "Time", Width: availableWidth - 17}})
-	}
-	m.SetWidth(availableWidth)
-	m.SetHeight(len(weeks) + 1)
-	m.SetRows(weeklyStatsRows(weeks))
-
-	return m
-}
-
-func weeklyStatsRows(weeks []stats.Week) []table.Row {
-	rows := make([]table.Row, 0, len(weeks))
-	for _, week := range weeks {
-		weekYear := fmt.Sprintf("%04d-W%02d", week.Year, week.Week)
-		rows = append(rows, table.Row{weekYear, strconv.Itoa(week.Sessions), layout.FormatDuration(week.FocusTime)})
-	}
-
-	return rows
+	return tea.NewView(layout.RenderPage(strings.Join(rows, "\n"), []string{"[Esc] Back"}, terminalWidth, timer.Focus))
 }

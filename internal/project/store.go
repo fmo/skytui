@@ -1,14 +1,13 @@
 package project
 
 import (
-	"crypto/rand"
-	"encoding/hex"
 	"errors"
 	"fmt"
 	"os"
 	"slices"
 	"strings"
 	"sync"
+	"uuid"
 
 	"github.com/fmo/skytui/internal/csvio"
 )
@@ -46,18 +45,42 @@ func (s *Store) Create(name string) (Project, error) {
 		return Project{}, ErrNameExists
 	}
 
-	id, err := newID()
-	if err != nil {
-		return Project{}, fmt.Errorf("generate project ID: %w", err)
-	}
-
-	project := Project{ID: id, Name: name}
+	project := Project{ID: uuid.New().String(), Name: name}
 
 	if err := csvio.Append(s.path, projectCSVRow(project)); err != nil {
 		return Project{}, fmt.Errorf("cant create the project: %w", err)
 	}
 
 	return project, nil
+}
+
+// SetActive makes the given project the only active project.
+func (s *Store) SetActive(projectID string) error {
+	id, err := ParseID(projectID)
+	if err != nil {
+		return err
+	}
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	projects, _, err := load(s.path)
+	if err != nil {
+		return err
+	}
+
+	selected := slices.IndexFunc(projects, func(p Project) bool { return p.ID == id })
+	if selected < 0 {
+		return ErrNotFound
+	}
+
+	rows := make([][]string, 0, len(projects))
+	for index, p := range projects {
+		p.Active = index == selected
+		rows = append(rows, projectCSVRow(p))
+	}
+
+	return csvio.ReplaceRows(s.path, "projects-tmp", rows)
 }
 
 func (s *Store) Delete(projectID string) error {
@@ -68,6 +91,11 @@ func (s *Store) Delete(projectID string) error {
 // the project. If prepare fails, the project file remains unchanged.
 // The callback runs with the store locked and must not call this store's methods.
 func (s *Store) DeleteAfterBackup(projectID string, prepare func() error) error {
+	id, err := ParseID(projectID)
+	if err != nil {
+		return err
+	}
+
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
@@ -76,7 +104,7 @@ func (s *Store) DeleteAfterBackup(projectID string, prepare func() error) error 
 		return err
 	}
 
-	index := slices.IndexFunc(projects, func(p Project) bool { return p.ID == projectID })
+	index := slices.IndexFunc(projects, func(p Project) bool { return p.ID == id })
 	if index < 0 {
 		return ErrNotFound
 	}
@@ -129,13 +157,4 @@ func isUniqueName(projects []Project, name string) bool {
 	}
 
 	return true
-}
-
-func newID() (string, error) {
-	bytes := make([]byte, 16)
-	if _, err := rand.Read(bytes); err != nil {
-		return "", err
-	}
-
-	return hex.EncodeToString(bytes), nil
 }

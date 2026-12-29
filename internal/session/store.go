@@ -2,15 +2,14 @@ package session
 
 import (
 	"errors"
-	"fmt"
 	"os"
 	"path/filepath"
-	"strings"
 	"sync"
 	"time"
 	"uuid"
 
 	"github.com/fmo/skytui/internal/csvio"
+	"github.com/fmo/skytui/internal/project"
 )
 
 type Store struct {
@@ -23,15 +22,15 @@ func NewStore(path string) *Store {
 }
 
 func (s *Store) Append(completedAt time.Time, duration time.Duration, projectID string) error {
+	id, err := project.ParseID(projectID)
+	if err != nil {
+		return err
+	}
+
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	projectID = strings.TrimSpace(projectID)
-	if projectID == "" {
-		return fmt.Errorf("project ID is required")
-	}
-
-	return csvio.Append(s.path, []string{completedAt.Format(time.RFC3339Nano), duration.String(), projectID, uuid.New().String()})
+	return csvio.Append(s.path, []string{completedAt.Format(time.RFC3339Nano), duration.String(), id, uuid.New().String()})
 }
 
 func (s *Store) Load() ([]Record, error) {
@@ -46,55 +45,7 @@ func (s *Store) Load() ([]Record, error) {
 		return []Record{}, err
 	}
 
-	rows, err = migrate(s.path, rows)
-	if err != nil {
-		return []Record{}, err
-	}
-
 	return parseRecords(rows)
-}
-
-func parseRecords(rows [][]string) ([]Record, error) {
-	records := make([]Record, 0, len(rows))
-	for index, row := range rows {
-		if len(row) != 4 {
-			return []Record{}, fmt.Errorf("read session row %d: expected 4 fields, got %d", index+1, len(row))
-		}
-
-		completedAt, err := time.Parse(time.RFC3339Nano, row[completedAtIndex])
-		if err != nil {
-			return []Record{}, fmt.Errorf("read session row %d completion time: %w", index+1, err)
-		}
-
-		duration, err := time.ParseDuration(row[durationIndex])
-		if err != nil {
-			return []Record{}, fmt.Errorf("read session row %d duration: %w", index+1, err)
-		}
-
-		projectID := ""
-		projectID = strings.TrimSpace(row[projectIDIndex])
-		if projectID == "" {
-			return []Record{}, fmt.Errorf("read session row %d: project ID is required", index+1)
-		}
-
-		recordID, err := uuid.Parse(row[recordIDIndex])
-		if err != nil {
-			return []Record{}, fmt.Errorf("cant parse record id: %v", err)
-		}
-
-		records = append(records, Record{CompletedAt: completedAt, Duration: duration, ProjectID: projectID, RecordID: recordID})
-	}
-
-	return records, nil
-}
-
-// LoadForProject returns saved sessions belonging to the given project ID.
-func (s *Store) LoadForProject(projectID string) ([]Record, error) {
-	records, err := s.Load()
-	if err != nil {
-		return nil, err
-	}
-	return FilterRecords(records, Filter{Mode: OneProject, ProjectID: projectID}), nil
 }
 
 // Backup creates a recovery copy of the complete stored history and returns its path.
@@ -117,35 +68,13 @@ func (s *Store) Backup() (string, error) {
 	return csvio.CreateBackup("sessions-manual", filepath.Dir(s.path), records)
 }
 
-// UnassignProject backs up history before removing a project's session associations.
-func (s *Store) UnassignProject(projectID string) error {
-	const backupPrefix = "sessions-before-unassign"
-
-	s.mu.Lock()
-	defer s.mu.Unlock()
-
-	if strings.TrimSpace(projectID) == "" {
-		return errors.New("project ID is required")
-	}
-
-	return rewriteHistoryWithBackup(s.path, backupPrefix, true, func(rows [][]string) ([][]string, error) {
-		if _, err := parseRecords(rows); err != nil {
-			return nil, err
-		}
-
-		return csvio.ReplaceColumnValues(rows, projectIDIndex, "Unassigned", func(value string) bool {
-			return strings.TrimSpace(value) == projectID
-		})
-	})
-}
-
 func (s *Store) Delete(recordID string) error {
 	const backupPrefix = "sessions-before-delete"
 
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	return rewriteHistoryWithBackup(s.path, backupPrefix, false, func(rows [][]string) ([][]string, error) {
+	return rewriteHistoryWithBackup(s.path, backupPrefix, func(rows [][]string) ([][]string, error) {
 		remaining, err := csvio.RemoveRowsByValue(rows, recordIDIndex, recordID)
 		if err != nil {
 			return nil, err
@@ -158,12 +87,9 @@ func (s *Store) Delete(recordID string) error {
 }
 
 // A nil result from rewriteHistory leaves the original file in place.
-func rewriteHistoryWithBackup(path, backupPrefix string, allowMissing bool, rewriteHistory func(sessions [][]string) ([][]string, error)) error {
+func rewriteHistoryWithBackup(path, backupPrefix string, rewriteHistory func(sessions [][]string) ([][]string, error)) error {
 	originalRows, err := csvio.ReadRows(path)
 	if err != nil {
-		if allowMissing && errors.Is(err, os.ErrNotExist) {
-			return nil
-		}
 		return err
 	}
 

@@ -37,6 +37,12 @@ func panelPadding(width int) int {
 }
 
 // ContentWidth returns the panel width available after horizontal padding.
+// For a centered panel in an 80-column terminal:
+//
+//	4 margin + [2 padding + 68 content + 2 padding] + 4 margin
+//	           <-------- 72-column panel --------->
+//
+// The view centers the panel. RenderPanel adds the padding inside it.
 func ContentWidth(width int) int {
 	return max(1, width-(2*panelPadding(width)))
 }
@@ -58,20 +64,24 @@ func MutedColor() color.Color {
 func titledBorder(width int, kind timer.Kind) string {
 	borderStyle := lipgloss.NewStyle().Foreground(mutedColor)
 	titleStyle := lipgloss.NewStyle().Bold(true).Foreground(SessionColor(kind))
+	prefix, rightCorner := "┌─", "┐"
+	titleSpace := width - lipgloss.Width(prefix) - lipgloss.Width(rightCorner)
+
 	title := " SkyTUI Pomodoro "
-	prefix := "┌─"
+	titleWidth := lipgloss.Width(title)
 
-	if lipgloss.Width(prefix)+lipgloss.Width(title)+1 > width {
+	if titleWidth > titleSpace {
 		title = " SkyTUI "
+		titleWidth = lipgloss.Width(title)
 	}
-	if lipgloss.Width(prefix)+lipgloss.Width(title)+1 > width {
-		return borderStyle.Render("┌" + strings.Repeat("─", max(0, width-2)) + "┐")
+	if titleWidth > titleSpace {
+		return borderStyle.Render("┌" + strings.Repeat("─", max(0, width-2)) + rightCorner)
 	}
 
-	fillerWidth := width - lipgloss.Width(prefix) - lipgloss.Width(title) - 1
+	fillerWidth := titleSpace - titleWidth
 	return borderStyle.Render(prefix) +
 		titleStyle.Render(title) +
-		borderStyle.Render(strings.Repeat("─", fillerWidth)+"┐")
+		borderStyle.Render(strings.Repeat("─", fillerWidth)+rightCorner)
 }
 
 // RenderPanel adds the SkyTUI title border and horizontal padding.
@@ -84,4 +94,18 @@ func RenderPanel(content string, width int, kind timer.Kind) string {
 		Render(content)
 
 	return titledBorder(width, kind) + "\n\n" + body
+}
+
+// RenderPage places the panel and its optional controls together in the terminal.
+func RenderPage(content string, controls []string, terminalWidth int, kind timer.Kind) string {
+	width := PanelWidth(terminalWidth)
+	page := RenderPanel(content, width, kind)
+	if len(controls) > 0 {
+		footer := lipgloss.NewStyle().Foreground(MutedColor()).Render(WrapControls(controls, width))
+		page = lipgloss.JoinVertical(lipgloss.Left, page, "", footer)
+	}
+	if terminalWidth > 0 {
+		page = lipgloss.PlaceHorizontal(terminalWidth, lipgloss.Center, page)
+	}
+	return page
 }

@@ -11,6 +11,10 @@ type notificationResultMsg struct {
 }
 
 func notifySessionCompletion(sessionNotifier notifier.Notifier, kind timer.Kind) tea.Cmd {
+	if sessionNotifier == nil {
+		return nil
+	}
+
 	title := "Focus session complete"
 	message := "Short break is ready. Press n to start."
 	if kind == timer.ShortBreak {
