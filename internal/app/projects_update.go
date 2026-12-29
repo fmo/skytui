@@ -2,6 +2,7 @@ package app
 
 import (
 	"errors"
+	"fmt"
 	"slices"
 
 	"charm.land/bubbles/v2/textinput"
@@ -23,6 +24,11 @@ type projectsLoadedMsg struct {
 type activeProjectSetMsg struct {
 	projectID string
 	err       error
+}
+
+type projectSessionsMovedMsg struct {
+	moved int
+	err   error
 }
 
 type projectsSubpage int
@@ -71,7 +77,7 @@ func (m model) updateProjects(msg tea.Msg) (model, tea.Cmd) {
 	case projectsMoveTarget:
 		return m.updateMoveTarget(msg), nil
 	case projectsMoveConfirm:
-		return m.updateMoveConfirm(msg), nil
+		return m.updateMoveConfirm(msg)
 	}
 
 	if key, ok := msg.(tea.KeyPressMsg); ok {
@@ -88,6 +94,7 @@ func (m model) updateProjects(msg tea.Msg) (model, tea.Cmd) {
 			if !m.projectPage.loading && len(m.projects) > 0 {
 				m.projectPage.subpage = projectsMoveSource
 				m.projectPage.moveSourceCursor = m.projectPage.cursor
+				m.projectPage.message = ""
 			}
 		case "up":
 			m.projectPage.cursor = max(0, m.projectPage.cursor-1)
@@ -158,17 +165,51 @@ func (m model) updateMoveTarget(msg tea.Msg) model {
 	return m
 }
 
-func (m model) updateMoveConfirm(msg tea.Msg) model {
-	if key, ok := msg.(tea.KeyPressMsg); ok && key.String() == "esc" {
-		m.projectPage.subpage = projectsMoveTarget
+func (m model) updateMoveConfirm(msg tea.Msg) (model, tea.Cmd) {
+	if key, ok := msg.(tea.KeyPressMsg); ok {
+		switch key.String() {
+		case "esc":
+			m.projectPage.subpage = projectsMoveTarget
+			m.projectPage.message = ""
+		case "enter":
+			m.projectPage.saving = true
+			m.projectPage.message = "Moving sessions..."
+			return m, moveProjectSessions(m.sessionStore, m.projectPage.moveSourceID, m.projectPage.moveTargetID)
+		}
 	}
-	return m
+	return m, nil
 }
 
 func moveTargets(projects []project.Project, sourceID string) []project.Project {
 	return slices.DeleteFunc(slices.Clone(projects), func(p project.Project) bool {
 		return p.ID == sourceID
 	})
+}
+
+func moveProjectSessions(store *session.Store, sourceID, targetID string) tea.Cmd {
+	return func() tea.Msg {
+		if store == nil {
+			return projectSessionsMovedMsg{err: errors.New("session store is unavailable")}
+		}
+		moved, err := store.MoveProjectSessions(sourceID, targetID)
+		return projectSessionsMovedMsg{moved: moved, err: err}
+	}
+}
+
+func (m model) applyProjectSessionsMoved(msg projectSessionsMovedMsg) model {
+	m.projectPage.saving = false
+	if msg.err != nil {
+		m.projectPage.message = "Could not move sessions: " + msg.err.Error()
+		return m
+	}
+
+	m.projectPage.subpage = projectsHome
+	if msg.moved == 0 {
+		m.projectPage.message = "No saved sessions to move."
+	} else {
+		m.projectPage.message = fmt.Sprintf("Sessions moved: %d", msg.moved)
+	}
+	return m
 }
 
 func (m model) updateAddProject(msg tea.Msg) (model, tea.Cmd) {

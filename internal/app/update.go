@@ -25,6 +25,8 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 	case activeProjectSetMsg:
 		m = m.applyActiveProjectSet(msg)
+	case projectSessionsMovedMsg:
+		m = m.applyProjectSessionsMoved(msg)
 	case sessionSaveResultMsg:
 		if msg.err != nil {
 			slog.Error("save completed session", "err", msg.err)

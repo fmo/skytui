@@ -116,8 +116,15 @@ func (p projectsPageModel) moveConfirmView(terminalWidth int, projects []project
 	target, _ := nameFor(p.moveTargetID)
 
 	title := lipgloss.NewStyle().Bold(true).Render("Move All Saved Sessions")
-	content := strings.Join([]string{title, "", "From: " + source, "To: " + target}, "\n")
-	return tea.NewView(layout.RenderPage(content, []string{"[Esc] Back"}, terminalWidth, timer.Focus))
+	rows := []string{title, "", "From: " + source, "To: " + target}
+	if p.message != "" {
+		rows = append(rows, "", p.message)
+	}
+	var controls []string
+	if !p.saving {
+		controls = []string{"[Enter] Move Sessions", "[Esc] Back"}
+	}
+	return tea.NewView(layout.RenderPage(strings.Join(rows, "\n"), controls, terminalWidth, timer.Focus))
 }
 
 func projectListRow(name string, selected bool) string {
