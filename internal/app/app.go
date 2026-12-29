@@ -19,6 +19,7 @@ const (
 	sessionsPage
 	projectsPage
 	statsPage
+	durationEditorPage
 )
 
 type model struct {
@@ -37,8 +38,9 @@ type model struct {
 	sessions []session.Record
 	projects []project.Project
 
-	projectPage projectsPageModel
-	statsPage   statsPageModel
+	projectPage        projectsPageModel
+	statsPage          statsPageModel
+	durationEditorPage durationEditorPageModel
 }
 
 func New(sessionStore *session.Store, projectStore *project.Store, focusDuration, shortBreakDuration time.Duration, _ bool, _ notifier.Notifier) model {

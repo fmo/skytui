@@ -47,7 +47,7 @@ func dashboardControls(status timer.Status) []string {
 	case timer.Paused:
 		controls = append(controls, "[Space] Resume")
 	case timer.Completed:
-		controls = append(controls, "[n] Next")
+		controls = append(controls, "[n] Next", "[d] Duration")
 	}
 	return append(controls, "[r] Reset", "[s] Sessions", "[p] Projects", "[t] Stats")
 }

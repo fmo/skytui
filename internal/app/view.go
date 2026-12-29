@@ -12,6 +12,8 @@ func (m model) View() tea.View {
 		return m.projectPage.View(m.width, m.projects)
 	case statsPage:
 		return m.statsPage.View(m.width)
+	case durationEditorPage:
+		return m.durationEditorPage.View(m.width)
 	}
 	return tea.NewView("")
 }

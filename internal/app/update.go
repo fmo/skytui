@@ -55,6 +55,8 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m.updateProjects(msg)
 		case statsPage:
 			return m.updateStats(msg)
+		case durationEditorPage:
+			return m.updateDurationEditor(msg)
 		}
 	}
 	return m, cmd
