@@ -39,6 +39,5 @@ func NewRootCommand(databasePath string, defaultFocusDuration, shortBreakDuratio
 	}
 
 	rootCmd.Flags().DurationVar(&focusDuration, "duration", defaultFocusDuration, "pomodoro focus duration")
-	rootCmd.AddCommand(newImportCSVCommand(databasePath))
 	return rootCmd
 }

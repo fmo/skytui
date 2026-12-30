@@ -2,6 +2,26 @@
 
 All notable changes to SkyTUI are documented in this file.
 
+## [Unreleased]
+
+- Store projects and sessions in `skytui.db` in the SkyTUI data directory.
+
+### Upgrading from 2.0.x
+
+Quit the CSV version and run the one-time importer with Go 1.27.3 or later.
+Run it before creating projects or recording sessions in the SQLite version.
+
+```sh
+go run github.com/fmo/skytui/v2@426e2a9ebfb2131eb28a74de25131717694e14b4 import-csv
+```
+
+The importer reads `projects.csv` and `sessions.csv` from the SkyTUI data
+directory and leaves both files in place. If you have no saved sessions, it
+can import `projects.csv` on its own.
+
+The import uses the v2.0 CSV format with UUIDs. You can keep using v1.6.0 with
+legacy data that contains `Unassigned` sessions.
+
 ## [2.0.2] - 2026-12-30
 
 - Add monthly session counts and focus totals for the last 12 months. In Stats,
