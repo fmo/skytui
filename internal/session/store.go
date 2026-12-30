@@ -1,24 +1,20 @@
 package session
 
 import (
-	"errors"
-	"os"
-	"path/filepath"
-	"sync"
+	"database/sql"
+	"fmt"
 	"time"
 	"uuid"
 
-	"github.com/fmo/skytui/v2/internal/csvio"
 	"github.com/fmo/skytui/v2/internal/project"
 )
 
 type Store struct {
-	path string
-	mu   sync.Mutex
+	db *sql.DB
 }
 
-func NewStore(path string) *Store {
-	return &Store{path: path}
+func NewStore(db *sql.DB) *Store {
+	return &Store{db: db}
 }
 
 func (s *Store) Append(completedAt time.Time, duration time.Duration, projectID string) error {
@@ -27,80 +23,48 @@ func (s *Store) Append(completedAt time.Time, duration time.Duration, projectID 
 		return err
 	}
 
-	s.mu.Lock()
-	defer s.mu.Unlock()
-
-	return csvio.Append(s.path, []string{completedAt.Format(time.RFC3339Nano), duration.String(), id, uuid.New().String()})
+	_, err = s.db.Exec(`
+		INSERT INTO sessions (id, completed_at, duration_ns, project_id)
+		VALUES (?, ?, ?, ?)
+	`, uuid.New().String(), completedAt.Format(time.RFC3339Nano), duration.Nanoseconds(), id)
+	if err != nil {
+		return fmt.Errorf("insert session: %w", err)
+	}
+	return nil
 }
 
 func (s *Store) Load() ([]Record, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-
-	rows, err := csvio.ReadRows(s.path)
+	rows, err := s.db.Query("SELECT id, completed_at, duration_ns, project_id FROM sessions ORDER BY sequence")
 	if err != nil {
-		if errors.Is(err, os.ErrNotExist) {
-			return []Record{}, nil
+		return nil, fmt.Errorf("load sessions: %w", err)
+	}
+	defer rows.Close()
+
+	records := []Record{}
+	for rows.Next() {
+		var id, completedAt, projectID string
+		var duration time.Duration
+		if err := rows.Scan(&id, &completedAt, &duration, &projectID); err != nil {
+			return nil, fmt.Errorf("read session: %w", err)
 		}
-		return []Record{}, err
-	}
-
-	return parseRecords(rows)
-}
-
-// Backup creates a recovery copy of the complete stored history and returns its path.
-// Missing or empty history returns an empty path without creating a backup.
-func (s *Store) Backup() (string, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-
-	records, err := csvio.ReadRows(s.path)
-	if err != nil {
-		if errors.Is(err, os.ErrNotExist) {
-			return "", nil
+		recordID, err := uuid.Parse(id)
+		if err != nil {
+			return nil, fmt.Errorf("read session ID: %w", err)
 		}
-		return "", err
-	}
-	if len(records) == 0 {
-		return "", nil
-	}
-
-	return csvio.CreateBackup("sessions-manual", filepath.Dir(s.path), records)
-}
-
-func (s *Store) Delete(recordID string) error {
-	const backupPrefix = "sessions-before-delete"
-
-	s.mu.Lock()
-	defer s.mu.Unlock()
-
-	return rewriteHistoryWithBackup(s.path, backupPrefix, func(rows [][]string) ([][]string, error) {
-		remaining, err := csvio.RemoveRowsByValue(rows, recordIDIndex, recordID)
+		finished, err := time.Parse(time.RFC3339Nano, completedAt)
+		if err != nil {
+			return nil, fmt.Errorf("read session completion time: %w", err)
+		}
+		projectID, err = project.ParseID(projectID)
 		if err != nil {
 			return nil, err
 		}
-		if len(remaining) == len(rows) {
-			return nil, errors.New("delete record does not exist")
-		}
-		return remaining, nil
-	})
-}
-
-// A nil result from rewriteHistory leaves the original file in place.
-func rewriteHistoryWithBackup(path, backupPrefix string, rewriteHistory func(sessions [][]string) ([][]string, error)) error {
-	originalRows, err := csvio.ReadRows(path)
-	if err != nil {
-		return err
+		records = append(records, Record{
+			RecordID:    recordID,
+			CompletedAt: finished,
+			Duration:    duration,
+			ProjectID:   projectID,
+		})
 	}
-
-	replacementRows, err := rewriteHistory(originalRows)
-	if err != nil {
-		return err
-	}
-
-	if replacementRows == nil {
-		return nil
-	}
-
-	return csvio.ReplaceWithBackup(path, backupPrefix, "sessions-tmp", originalRows, replacementRows, nil)
+	return records, rows.Err()
 }

@@ -10,8 +10,6 @@ import (
 	"github.com/fmo/skytui/v2/internal/apppaths"
 	"github.com/fmo/skytui/v2/internal/config"
 	"github.com/fmo/skytui/v2/internal/notifier"
-	"github.com/fmo/skytui/v2/internal/project"
-	"github.com/fmo/skytui/v2/internal/session"
 )
 
 func main() {
@@ -38,8 +36,7 @@ func main() {
 	logger.Info("starting SkyTUI application")
 
 	configDir := filepath.Dir(paths.ConfigFile)
-	sessionsDir := filepath.Dir(paths.SessionsFile)
-	for _, dir := range []string{configDir, sessionsDir} {
+	for _, dir := range []string{configDir, filepath.Dir(paths.DatabaseFile)} {
 		if err := os.MkdirAll(dir, 0o700); err != nil {
 			logger.Error("cant create application directory", "path", dir, "err", err)
 			os.Exit(1)
@@ -65,9 +62,7 @@ func main() {
 	}
 	notificationsEnabled := cfg.LoadNotificationsEnabled()
 
-	sessionStore := session.NewStore(paths.SessionsFile)
-	projectStore := project.NewStore(paths.ProjectsFile)
-	rootCmd := cmd.NewRootCommand(sessionStore, projectStore, defaultFocusDuration, shortBreakDuration, notificationsEnabled, notifier.New())
+	rootCmd := cmd.NewRootCommand(paths.DatabaseFile, defaultFocusDuration, shortBreakDuration, notificationsEnabled, notifier.New())
 	if err := rootCmd.Execute(); err != nil {
 		logFile.Close()
 		log.Fatalf("cant run the command: %v", err)

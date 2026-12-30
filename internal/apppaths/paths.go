@@ -9,8 +9,7 @@ import (
 
 type Paths struct {
 	ConfigFile   string
-	ProjectsFile string
-	SessionsFile string
+	DatabaseFile string
 	LogFile      string
 }
 
@@ -21,8 +20,7 @@ func resolve(goos, homePath string, getenv func(string) string) (Paths, error) {
 
 		return Paths{
 			ConfigFile:   filepath.Join(appPath, "config.yaml"),
-			ProjectsFile: filepath.Join(appPath, "projects.csv"),
-			SessionsFile: filepath.Join(appPath, "sessions.csv"),
+			DatabaseFile: filepath.Join(appPath, "skytui.db"),
 			LogFile:      filepath.Join(homePath, "Library", "Logs", "skytui", "skytui.log"),
 		}, nil
 	case "linux":
@@ -45,15 +43,10 @@ func resolve(goos, homePath string, getenv func(string) string) (Paths, error) {
 				"skytui",
 				"config.yaml",
 			),
-			ProjectsFile: filepath.Join(
+			DatabaseFile: filepath.Join(
 				dataBase,
 				"skytui",
-				"projects.csv",
-			),
-			SessionsFile: filepath.Join(
-				dataBase,
-				"skytui",
-				"sessions.csv",
+				"skytui.db",
 			),
 			LogFile: filepath.Join(
 				stateBase,
@@ -78,15 +71,10 @@ func resolve(goos, homePath string, getenv func(string) string) (Paths, error) {
 				"skytui",
 				"config.yaml",
 			),
-			ProjectsFile: filepath.Join(
+			DatabaseFile: filepath.Join(
 				localBase,
 				"skytui",
-				"projects.csv",
-			),
-			SessionsFile: filepath.Join(
-				localBase,
-				"skytui",
-				"sessions.csv",
+				"skytui.db",
 			),
 			LogFile: filepath.Join(
 				localBase,

@@ -1,8 +1,6 @@
 package app
 
 import (
-	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -13,7 +11,7 @@ import (
 
 func TestProjectsPageSavesProjectOnEnter(t *testing.T) {
 	const name = "Project A"
-	store := project.NewStore(filepath.Join(t.TempDir(), "projects.csv"))
+	store := project.NewStore(openTestDatabase(t))
 	m := New(nil, store, 25*time.Minute, 5*time.Minute, false, nil)
 
 	started, _ := m.Update(m.Init()())
@@ -46,7 +44,7 @@ func TestProjectsPageSavesProjectOnEnter(t *testing.T) {
 }
 
 func TestProjectsPageIgnoresEnterWhileSaving(t *testing.T) {
-	store := project.NewStore(filepath.Join(t.TempDir(), "projects.csv"))
+	store := project.NewStore(openTestDatabase(t))
 	m := New(nil, store, 25*time.Minute, 5*time.Minute, false, nil)
 
 	started, _ := m.Update(m.Init()())
@@ -72,12 +70,11 @@ func TestProjectsPageIgnoresEnterWhileSaving(t *testing.T) {
 }
 
 func TestProjectsPageSwitchesActiveProjectOnEnter(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "projects.csv")
-	const initialProjects = projectAID + ",Project A,true\n" + projectBID + ",Project B,false\n"
-	if err := os.WriteFile(path, []byte(initialProjects), 0o600); err != nil {
-		t.Fatalf("write projects CSV: %v", err)
+	db := openTestDatabase(t)
+	if _, err := db.Exec("INSERT INTO projects (id, name, active) VALUES (?, 'Project A', 1), (?, 'Project B', 0)", projectAID, projectBID); err != nil {
+		t.Fatalf("save initial projects: %v", err)
 	}
-	m := New(nil, project.NewStore(path), 25*time.Minute, 5*time.Minute, false, nil)
+	m := New(nil, project.NewStore(db), 25*time.Minute, 5*time.Minute, false, nil)
 
 	started, _ := m.Update(m.Init()())
 	updated, load := started.Update(tea.KeyPressMsg{Code: 'p', Text: "p"})
