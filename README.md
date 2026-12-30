@@ -27,4 +27,5 @@ Run `skytui` to start a focus session or `skytui --duration 15m` to set its leng
 
 Desktop notifications are enabled by default. On Linux they require `notify-send`.
 
-Coming from 1.x? See the [upgrade notes](CHANGELOG.md#upgrading-from-1x).
+Upgrading? See the [CSV import instructions for 2.0.x](CHANGELOG.md#upgrading-from-20x)
+or the [upgrade notes for 1.x](CHANGELOG.md#upgrading-from-1x).

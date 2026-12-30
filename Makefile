@@ -1,5 +1,5 @@
 ifndef VERSION
-$(error Set a version with make release VERSION=2.0.2)
+$(error Set a version with make release VERSION=2.1.0)
 endif
 
 RELEASE_DIR := dist/v$(VERSION)

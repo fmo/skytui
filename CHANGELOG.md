@@ -2,7 +2,7 @@
 
 All notable changes to SkyTUI are documented in this file.
 
-## [Unreleased]
+## [2.1.0] - 2026-12-30
 
 - Store projects and sessions in `skytui.db` in the SkyTUI data directory.
 
@@ -336,6 +336,7 @@ SkyTUI's first public release for macOS.
 - Provide built-in `--help` and `--version` output.
 - Publish archives for Apple Silicon and Intel Macs.
 
+[2.1.0]: https://github.com/fmo/skytui/compare/v2.0.2...v2.1.0
 [2.0.2]: https://github.com/fmo/skytui/compare/v2.0.1...v2.0.2
 [2.0.1]: https://github.com/fmo/skytui/compare/v2.0.0...v2.0.1
 [2.0.0]: https://github.com/fmo/skytui/compare/v1.6.0...v2.0.0
