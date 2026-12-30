@@ -2,6 +2,13 @@
 
 All notable changes to SkyTUI are documented in this file.
 
+## [2.0.2] - 2026-12-30
+
+- Add monthly session counts and focus totals for the last 12 months. In Stats,
+  press `m` for months and `w` to return to weeks.
+- Extend weekly stats to 12 ISO weeks and add compact column headings to both
+  views.
+
 ## [2.0.1] - 2026-12-30
 
 ### Fixed
@@ -309,6 +316,7 @@ SkyTUI's first public release for macOS.
 - Provide built-in `--help` and `--version` output.
 - Publish archives for Apple Silicon and Intel Macs.
 
+[2.0.2]: https://github.com/fmo/skytui/compare/v2.0.1...v2.0.2
 [2.0.1]: https://github.com/fmo/skytui/compare/v2.0.0...v2.0.1
 [2.0.0]: https://github.com/fmo/skytui/compare/v1.6.0...v2.0.0
 [1.6.0]: https://github.com/fmo/skytui/compare/v1.5.0...v1.6.0

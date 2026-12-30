@@ -1,7 +1,7 @@
 # SkyTUI
 
 SkyTUI is a terminal Pomodoro timer with projects, recent sessions, and weekly
-focus stats.
+and monthly focus stats.
 
 ## Get started
 
@@ -21,7 +21,8 @@ Run `skytui` to start a focus session or `skytui --duration 15m` to set its leng
   the focus duration between sessions.
 - `p` opens Projects. Press `a` to add a project and Enter on a project to make
   it active for future sessions.
-- `s` shows today's and yesterday's sessions. `t` opens weekly stats.
+- `s` shows today's and yesterday's sessions. `t` opens Stats. Use `m` for
+  monthly stats and `w` for weekly stats.
 - `Esc` goes back.
 
 Desktop notifications are enabled by default. On Linux they require `notify-send`.
