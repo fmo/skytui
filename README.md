@@ -21,8 +21,9 @@ Run `skytui` to start a focus session or `skytui --duration 15m` to set its leng
   the focus duration between sessions.
 - `p` opens Projects. Press `a` to add a project and Enter on a project to make
   it active for future sessions.
-- `s` shows today's and yesterday's sessions. `t` opens Stats. Use `m` for
-  monthly stats and `w` for weekly stats.
+- `s` shows today's and yesterday's sessions. Press `a` there to log a session
+  for the active project. `t` opens Stats. Use `m` for monthly stats and `w`
+  for weekly stats.
 - `Esc` goes back.
 
 Desktop notifications are enabled by default. On Linux they require `notify-send`.

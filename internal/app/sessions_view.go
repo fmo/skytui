@@ -53,7 +53,13 @@ func (m model) sessionsView() tea.View {
 		}
 	}
 
-	return tea.NewView(layout.RenderPage(strings.Join(rows, "\n"), []string{"[Esc] Back"}, m.width, kind))
+	controls := []string{"[Esc] Back"}
+	if m.sessionsLoading {
+		rows = append(rows, "", "Loading sessions...")
+	} else {
+		controls = []string{"[a] Add", "[Esc] Back"}
+	}
+	return tea.NewView(layout.RenderPage(strings.Join(rows, "\n"), controls, m.width, kind))
 }
 
 func sessionsOnDay(records []session.Record, day time.Time) ([]session.Record, time.Duration) {

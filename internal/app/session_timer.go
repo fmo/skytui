@@ -25,7 +25,7 @@ func (m *model) setSession(session *timer.Session) {
 	m.session = session
 	m.sessionProjectID = ""
 	if session.Kind() == timer.Focus {
-		m.sessionProjectID = m.activeProjectID()
+		m.sessionProjectID = m.activeProject().ID
 	}
 	m.progress.FullColor = layout.SessionColor(session.Kind())
 }

@@ -25,6 +25,8 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 	case activeProjectSetMsg:
 		m = m.applyActiveProjectSet(msg)
+	case manualSessionSavedMsg:
+		return m.applyManualSessionSaved(msg)
 	case sessionSaveResultMsg:
 		if msg.err != nil {
 			slog.Error("save completed session", "err", msg.err)
@@ -34,6 +36,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			slog.Error("send completion notification", "err", msg.err)
 		}
 	case sessionsLoadedMsg:
+		m.sessionsLoading = false
 		if msg.err != nil {
 			slog.Error("cant load sessions", "err", msg.err)
 			return m, nil
@@ -57,6 +60,8 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m.updateDashboard(msg)
 		case sessionsPage:
 			return m.updateSessions(msg)
+		case addSessionPage:
+			return m.updateAddSession(msg)
 		case projectsPage:
 			return m.updateProjects(msg)
 		case weeklyStatsPage:

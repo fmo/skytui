@@ -17,6 +17,7 @@ type page int
 const (
 	dashboardPage page = iota
 	sessionsPage
+	addSessionPage
 	projectsPage
 	weeklyStatsPage
 	monthlyStatsPage
@@ -40,6 +41,8 @@ type model struct {
 	sessions []session.Record
 	projects []project.Project
 
+	sessionsLoading    bool
+	addSessionPage     addSessionPageModel
 	projectPage        projectsPageModel
 	weeklyStatsPage    weeklyStatsPageModel
 	monthlyStatsPage   monthlyStatsPageModel

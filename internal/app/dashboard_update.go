@@ -24,8 +24,7 @@ func (m model) updateDashboard(msg tea.Msg) (model, tea.Cmd) {
 
 	switch action {
 	case "s":
-		m.page = sessionsPage
-		return m, loadSessions(m.sessionStore)
+		return m.openSessions()
 	case "t":
 		return m.openWeeklyStats()
 	case "p":

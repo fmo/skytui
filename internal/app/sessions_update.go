@@ -37,10 +37,27 @@ func loadSessions(store *session.Store) tea.Cmd {
 	}
 }
 
-func (m model) updateSessions(msg tea.Msg) (model, tea.Cmd) {
-	if key, ok := msg.(tea.KeyPressMsg); ok && key.String() == "esc" {
-		m.page = dashboardPage
+func (m model) openSessions() (model, tea.Cmd) {
+	m.page = sessionsPage
+	if m.sessionsLoading {
+		return m, nil
 	}
 
+	cmd := loadSessions(m.sessionStore)
+	m.sessionsLoading = cmd != nil
+	return m, cmd
+}
+
+func (m model) updateSessions(msg tea.Msg) (model, tea.Cmd) {
+	if key, ok := msg.(tea.KeyPressMsg); ok {
+		switch key.String() {
+		case "a":
+			if !m.sessionsLoading {
+				return m.openAddSession()
+			}
+		case "esc":
+			m.page = dashboardPage
+		}
+	}
 	return m, nil
 }
