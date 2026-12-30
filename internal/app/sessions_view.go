@@ -6,9 +6,9 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
-	"github.com/fmo/skytui/internal/app/layout"
-	"github.com/fmo/skytui/internal/project"
-	"github.com/fmo/skytui/internal/session"
+	"github.com/fmo/skytui/v2/internal/app/layout"
+	"github.com/fmo/skytui/v2/internal/project"
+	"github.com/fmo/skytui/v2/internal/session"
 )
 
 const sessionsListLimit = 20

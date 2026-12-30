@@ -6,7 +6,11 @@ focus stats.
 ## Get started
 
 Download and extract the binary for your platform from [GitHub Releases](https://github.com/fmo/skytui/releases).
-To build from source, run `go build .` with Go 1.27.3 or newer.
+With Go 1.27.3 or newer, you can also install from Go or build with `go build .`.
+
+```sh
+go install github.com/fmo/skytui/v2@latest
+```
 
 Run `skytui` to start a focus session or `skytui --duration 15m` to set its length.
 

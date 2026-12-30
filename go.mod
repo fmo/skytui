@@ -1,4 +1,4 @@
-module github.com/fmo/skytui
+module github.com/fmo/skytui/v2
 
 go 1.27.3
 

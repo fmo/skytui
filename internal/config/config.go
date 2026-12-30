@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/fmo/skytui/internal/timer"
+	"github.com/fmo/skytui/v2/internal/timer"
 	"github.com/spf13/viper"
 )
 

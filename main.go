@@ -6,12 +6,12 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/fmo/skytui/cmd"
-	"github.com/fmo/skytui/internal/apppaths"
-	"github.com/fmo/skytui/internal/config"
-	"github.com/fmo/skytui/internal/notifier"
-	"github.com/fmo/skytui/internal/project"
-	"github.com/fmo/skytui/internal/session"
+	"github.com/fmo/skytui/v2/cmd"
+	"github.com/fmo/skytui/v2/internal/apppaths"
+	"github.com/fmo/skytui/v2/internal/config"
+	"github.com/fmo/skytui/v2/internal/notifier"
+	"github.com/fmo/skytui/v2/internal/project"
+	"github.com/fmo/skytui/v2/internal/session"
 )
 
 func main() {

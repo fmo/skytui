@@ -2,8 +2,8 @@ package app
 
 import (
 	tea "charm.land/bubbletea/v2"
-	"github.com/fmo/skytui/internal/notifier"
-	"github.com/fmo/skytui/internal/timer"
+	"github.com/fmo/skytui/v2/internal/notifier"
+	"github.com/fmo/skytui/v2/internal/timer"
 )
 
 type notificationResultMsg struct {

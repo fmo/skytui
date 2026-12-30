@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/fmo/skytui/internal/project"
+	"github.com/fmo/skytui/v2/internal/project"
 )
 
 const (

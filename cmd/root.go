@@ -5,11 +5,11 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/fmo/skytui/internal/app"
-	"github.com/fmo/skytui/internal/notifier"
-	"github.com/fmo/skytui/internal/project"
-	"github.com/fmo/skytui/internal/session"
-	"github.com/fmo/skytui/internal/timer"
+	"github.com/fmo/skytui/v2/internal/app"
+	"github.com/fmo/skytui/v2/internal/notifier"
+	"github.com/fmo/skytui/v2/internal/project"
+	"github.com/fmo/skytui/v2/internal/session"
+	"github.com/fmo/skytui/v2/internal/timer"
 	"github.com/spf13/cobra"
 )
 
@@ -19,7 +19,7 @@ func NewRootCommand(sessionStore *session.Store, projectStore *project.Store, de
 	rootCmd := &cobra.Command{
 		Use:     "skytui",
 		Short:   "Execute SkyTUI Dashboard",
-		Version: "v2.0.0",
+		Version: "v2.0.1",
 		RunE: func(*cobra.Command, []string) error {
 			if err := timer.ValidateDuration(focusDuration); err != nil {
 				return fmt.Errorf("%w: %v", err, focusDuration)

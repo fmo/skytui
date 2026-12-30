@@ -5,8 +5,8 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/fmo/skytui/internal/session"
-	"github.com/fmo/skytui/internal/stats"
+	"github.com/fmo/skytui/v2/internal/session"
+	"github.com/fmo/skytui/v2/internal/stats"
 )
 
 type statsPageModel struct {

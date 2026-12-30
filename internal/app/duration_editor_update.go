@@ -6,7 +6,7 @@ import (
 
 	"charm.land/bubbles/v2/textinput"
 	tea "charm.land/bubbletea/v2"
-	"github.com/fmo/skytui/internal/timer"
+	"github.com/fmo/skytui/v2/internal/timer"
 )
 
 type durationEditorPageModel struct {

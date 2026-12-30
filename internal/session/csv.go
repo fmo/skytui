@@ -5,7 +5,7 @@ import (
 	"time"
 	"uuid"
 
-	"github.com/fmo/skytui/internal/project"
+	"github.com/fmo/skytui/v2/internal/project"
 )
 
 // CSV fields

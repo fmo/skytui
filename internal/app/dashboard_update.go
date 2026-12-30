@@ -5,7 +5,7 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/fmo/skytui/internal/timer"
+	"github.com/fmo/skytui/v2/internal/timer"
 )
 
 func (m model) updateDashboard(msg tea.Msg) (model, tea.Cmd) {

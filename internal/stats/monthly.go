@@ -3,7 +3,7 @@ package stats
 import (
 	"time"
 
-	"github.com/fmo/skytui/internal/session"
+	"github.com/fmo/skytui/v2/internal/session"
 )
 
 const monthlyStatsLimit = 12

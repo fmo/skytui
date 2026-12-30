@@ -5,7 +5,7 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/fmo/skytui/internal/project"
+	"github.com/fmo/skytui/v2/internal/project"
 )
 
 func TestNextFocusSessionUsesActiveProject(t *testing.T) {

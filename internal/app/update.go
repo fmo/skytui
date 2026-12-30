@@ -6,7 +6,7 @@ import (
 
 	"charm.land/bubbles/v2/progress"
 	tea "charm.land/bubbletea/v2"
-	"github.com/fmo/skytui/internal/app/layout"
+	"github.com/fmo/skytui/v2/internal/app/layout"
 )
 
 func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {

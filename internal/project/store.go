@@ -9,7 +9,7 @@ import (
 	"sync"
 	"uuid"
 
-	"github.com/fmo/skytui/internal/csvio"
+	"github.com/fmo/skytui/v2/internal/csvio"
 )
 
 var (

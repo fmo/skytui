@@ -8,8 +8,8 @@ import (
 	"time"
 	"uuid"
 
-	"github.com/fmo/skytui/internal/csvio"
-	"github.com/fmo/skytui/internal/project"
+	"github.com/fmo/skytui/v2/internal/csvio"
+	"github.com/fmo/skytui/v2/internal/project"
 )
 
 type Store struct {

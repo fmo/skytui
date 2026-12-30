@@ -5,8 +5,8 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
-	"github.com/fmo/skytui/internal/app/layout"
-	"github.com/fmo/skytui/internal/timer"
+	"github.com/fmo/skytui/v2/internal/app/layout"
+	"github.com/fmo/skytui/v2/internal/timer"
 )
 
 func (d durationEditorPageModel) View(terminalWidth int) tea.View {
