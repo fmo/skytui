@@ -18,7 +18,8 @@ const (
 	dashboardPage page = iota
 	sessionsPage
 	projectsPage
-	statsPage
+	weeklyStatsPage
+	monthlyStatsPage
 	durationEditorPage
 )
 
@@ -40,7 +41,8 @@ type model struct {
 	projects []project.Project
 
 	projectPage        projectsPageModel
-	statsPage          statsPageModel
+	weeklyStatsPage    weeklyStatsPageModel
+	monthlyStatsPage   monthlyStatsPageModel
 	durationEditorPage durationEditorPageModel
 }
 

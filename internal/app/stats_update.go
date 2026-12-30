@@ -9,7 +9,7 @@ import (
 	"github.com/fmo/skytui/v2/internal/stats"
 )
 
-type statsPageModel struct {
+type weeklyStatsPageModel struct {
 	weeks   []stats.Week
 	loading bool
 	err     error
@@ -20,18 +20,23 @@ type weeklyStatsLoadedMsg struct {
 	err   error
 }
 
-func (m model) openStats() (model, tea.Cmd) {
-	m.page = statsPage
-	if m.statsPage.loading {
+func (m model) openWeeklyStats() (model, tea.Cmd) {
+	m.page = weeklyStatsPage
+	if m.weeklyStatsPage.loading {
 		return m, nil
 	}
-	m.statsPage = statsPageModel{loading: true}
+	m.weeklyStatsPage = weeklyStatsPageModel{loading: true}
 	return m, loadWeeklyStats(m.sessionStore)
 }
 
-func (m model) updateStats(msg tea.Msg) (model, tea.Cmd) {
-	if key, ok := msg.(tea.KeyPressMsg); ok && key.String() == "esc" {
-		m.page = dashboardPage
+func (m model) updateWeeklyStats(msg tea.Msg) (model, tea.Cmd) {
+	if key, ok := msg.(tea.KeyPressMsg); ok {
+		switch key.String() {
+		case "m":
+			return m.openMonthlyStats()
+		case "esc":
+			m.page = dashboardPage
+		}
 	}
 	return m, nil
 }

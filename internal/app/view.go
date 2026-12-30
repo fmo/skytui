@@ -10,8 +10,10 @@ func (m model) View() tea.View {
 		return m.sessionsView()
 	case projectsPage:
 		return m.projectPage.View(m.width, m.projects)
-	case statsPage:
-		return m.statsPage.View(m.width)
+	case weeklyStatsPage:
+		return m.weeklyStatsPage.View(m.width)
+	case monthlyStatsPage:
+		return m.monthlyStatsPage.View(m.width)
 	case durationEditorPage:
 		return m.durationEditorPage.View(m.width)
 	}

@@ -6,7 +6,7 @@ import (
 	"github.com/fmo/skytui/v2/internal/session"
 )
 
-const weeklyStatsLimit = 8
+const weeklyStatsLimit = 12
 
 type Week struct {
 	Year      int
