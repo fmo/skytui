@@ -2,7 +2,7 @@
 
 All notable changes to SkyTUI are documented in this file.
 
-## [Unreleased]
+## [2.0.1] - 2026-12-30
 
 ### Fixed
 
@@ -309,7 +309,7 @@ SkyTUI's first public release for macOS.
 - Provide built-in `--help` and `--version` output.
 - Publish archives for Apple Silicon and Intel Macs.
 
-[Unreleased]: https://github.com/fmo/skytui/compare/v2.0.0...HEAD
+[2.0.1]: https://github.com/fmo/skytui/compare/v2.0.0...v2.0.1
 [2.0.0]: https://github.com/fmo/skytui/compare/v1.6.0...v2.0.0
 [1.6.0]: https://github.com/fmo/skytui/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/fmo/skytui/compare/v1.4.0...v1.5.0
