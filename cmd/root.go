@@ -9,11 +9,12 @@ import (
 	"github.com/fmo/skytui/v2/internal/notifier"
 	"github.com/fmo/skytui/v2/internal/project"
 	"github.com/fmo/skytui/v2/internal/session"
+	"github.com/fmo/skytui/v2/internal/storage"
 	"github.com/fmo/skytui/v2/internal/timer"
 	"github.com/spf13/cobra"
 )
 
-func NewRootCommand(sessionStore *session.Store, projectStore *project.Store, defaultFocusDuration, shortBreakDuration time.Duration, notificationsEnabled bool, notifier notifier.Notifier) *cobra.Command {
+func NewRootCommand(databasePath string, defaultFocusDuration, shortBreakDuration time.Duration, notificationsEnabled bool, notifier notifier.Notifier) *cobra.Command {
 	var focusDuration time.Duration
 
 	rootCmd := &cobra.Command{
@@ -25,8 +26,14 @@ func NewRootCommand(sessionStore *session.Store, projectStore *project.Store, de
 				return fmt.Errorf("%w: %v", err, focusDuration)
 			}
 
-			m := app.New(sessionStore, projectStore, focusDuration, shortBreakDuration, notificationsEnabled, notifier)
-			_, err := tea.NewProgram(m).Run()
+			db, err := storage.Open(databasePath)
+			if err != nil {
+				return err
+			}
+			defer db.Close()
+
+			m := app.New(session.NewStore(db), project.NewStore(db), focusDuration, shortBreakDuration, notificationsEnabled, notifier)
+			_, err = tea.NewProgram(m).Run()
 			return err
 		},
 	}

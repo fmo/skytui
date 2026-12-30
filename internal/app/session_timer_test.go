@@ -1,7 +1,6 @@
 package app
 
 import (
-	"path/filepath"
 	"testing"
 	"time"
 
@@ -11,7 +10,7 @@ import (
 )
 
 func TestCompletedFocusSessionSavesOriginalProject(t *testing.T) {
-	store := session.NewStore(filepath.Join(t.TempDir(), "sessions.csv"))
+	store := session.NewStore(openTestDatabase(t))
 	m := New(store, nil, 25*time.Minute, 5*time.Minute, false, nil)
 	m.projects = []project.Project{
 		{ID: projectAID, Name: "Project A", Active: true},

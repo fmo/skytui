@@ -1,15 +1,17 @@
 package project
 
 import (
-	"os"
+	"database/sql"
 	"path/filepath"
 	"slices"
 	"testing"
+
+	"github.com/fmo/skytui/v2/internal/storage"
 )
 
 func TestCreateSavesProject(t *testing.T) {
 	const name = "Project A"
-	store := NewStore(filepath.Join(t.TempDir(), "projects.csv"))
+	store := NewStore(openTestDatabase(t))
 
 	created, err := store.Create(name)
 	if err != nil {
@@ -33,15 +35,14 @@ func TestCreateSavesProject(t *testing.T) {
 }
 
 func TestSetActiveSwitchesProject(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "projects.csv")
+	db := openTestDatabase(t)
 	const projectAID = "eac427f4-027a-4ab3-809a-e106680fbced"
 	const projectBID = "c5b3a9e6-b62e-4f51-9cf4-fb1dc4237a36"
-	const original = projectAID + ",Project A,true\n" + projectBID + ",Project B,false\n"
-	if err := os.WriteFile(path, []byte(original), 0o600); err != nil {
-		t.Fatalf("write projects CSV: %v", err)
+	if _, err := db.Exec("INSERT INTO projects (id, name, active) VALUES (?, 'Project A', 1), (?, 'Project B', 0)", projectAID, projectBID); err != nil {
+		t.Fatalf("save initial projects: %v", err)
 	}
 
-	store := NewStore(path)
+	store := NewStore(db)
 	if err := store.SetActive(projectBID); err != nil {
 		t.Fatalf("set active project: %v", err)
 	}
@@ -60,11 +61,21 @@ func TestSetActiveSwitchesProject(t *testing.T) {
 }
 
 func TestLoadRejectsInvalidProjectID(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "projects.csv")
-	if err := os.WriteFile(path, []byte("project-a,Project A,true\n"), 0o600); err != nil {
-		t.Fatalf("write projects CSV: %v", err)
+	db := openTestDatabase(t)
+	if _, err := db.Exec("INSERT INTO projects (id, name) VALUES ('project-a', 'Project A')"); err != nil {
+		t.Fatalf("save invalid project: %v", err)
 	}
-	if _, err := NewStore(path).Load(); err == nil {
+	if _, err := NewStore(db).Load(); err == nil {
 		t.Error("loading a project with a non-UUID ID should fail")
 	}
+}
+
+func openTestDatabase(t *testing.T) *sql.DB {
+	t.Helper()
+	db, err := storage.Open(filepath.Join(t.TempDir(), "skytui.db"))
+	if err != nil {
+		t.Fatalf("open test database: %v", err)
+	}
+	t.Cleanup(func() { db.Close() })
+	return db
 }
