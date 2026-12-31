@@ -15,11 +15,11 @@ func notifySessionCompletion(sessionNotifier notifier.Notifier, kind timer.Kind)
 		return nil
 	}
 
-	title := "Focus session complete"
-	message := "Short break is ready. Press n to start."
-	if kind == timer.ShortBreak {
-		title = "Short break complete"
-		message = "Focus session is ready. Press n to start."
+	title := "Break complete"
+	message := "Focus session is ready. Press Enter to start."
+	if kind == timer.Focus {
+		title = "Focus session complete"
+		message = "Break started."
 	}
 
 	return func() tea.Msg {

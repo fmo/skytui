@@ -16,6 +16,7 @@ const (
 const (
 	Focus Kind = iota
 	ShortBreak
+	LongBreak
 )
 
 type Session struct {
@@ -37,17 +38,6 @@ func New(kind Kind, duration time.Duration, now time.Time) *Session {
 		status:    Running,
 		kind:      kind,
 	}
-}
-
-// Next starts the next focus or break session, or returns nil if s is still active.
-func (s *Session) Next(focusDuration, shortBreakDuration time.Duration, now time.Time) *Session {
-	if s.status != Completed {
-		return nil
-	}
-	if s.kind == ShortBreak {
-		return New(Focus, focusDuration, now)
-	}
-	return New(ShortBreak, shortBreakDuration, now)
 }
 
 func (s *Session) Duration() time.Duration {
@@ -82,18 +72,6 @@ func (s *Session) Resume(now time.Time) {
 
 	s.status = Running
 	s.deadline = s.deadline.Add(now.Sub(s.pauseTime))
-}
-
-func (s *Session) Reset(now time.Time) {
-	if s.status == Completed {
-		return
-	}
-
-	s.deadline = now.Add(s.duration)
-	s.remaining = s.duration
-	if s.status == Paused {
-		s.pauseTime = now
-	}
 }
 
 func (s *Session) Elapsed() time.Duration {

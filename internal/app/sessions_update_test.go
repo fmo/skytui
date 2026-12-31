@@ -17,7 +17,7 @@ func TestSessionsPageShowsCompletedFocusSession(t *testing.T) {
 	m.projects = []project.Project{{ID: projectAID, Name: "Project A", Active: true}}
 	m.startFocusSession(time.Now().Add(-focusDuration))
 
-	updated, finish := m.Update(tickMsg{})
+	updated, finish := m.Update(tickMsg{session: m.session})
 	if finish == nil {
 		t.Fatal("completing a session should return a command")
 	}

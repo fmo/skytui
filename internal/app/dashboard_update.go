@@ -15,14 +15,9 @@ func (m model) updateDashboard(msg tea.Msg) (model, tea.Cmd) {
 	}
 
 	action := key.String()
-	if action == "q" {
-		return m, tea.Quit
-	}
-	if m.session == nil {
-		return m, nil
-	}
-
 	switch action {
+	case "q":
+		return m, tea.Quit
 	case "s":
 		return m.openSessions()
 	case "t":
@@ -30,34 +25,30 @@ func (m model) updateDashboard(msg tea.Msg) (model, tea.Cmd) {
 	case "p":
 		return m.openProjects()
 	case "d":
-		if m.session.Status() == timer.Completed {
+		if m.session == nil {
 			return m.openDurationEditor()
 		}
-	case "n":
-		next := m.session.Next(m.focusDuration, m.shortBreakDuration, time.Now())
-		if next != nil {
-			m.setSession(next)
-			return m, tea.Batch(m.progress.SetPercent(0), tickTime())
+	}
+	if m.session == nil {
+		if action == "enter" && !m.projectPage.loading {
+			m.startFocusSession(time.Now())
+			return m, tickTime(m.session)
 		}
-	case "r":
-		now := time.Now()
-		if m.session.Status() == timer.Completed {
-			kind := m.session.Kind()
-			duration := m.focusDuration
-			if kind == timer.ShortBreak {
-				duration = m.shortBreakDuration
-			}
-			m.setSession(timer.New(kind, duration, now))
-			return m, tea.Batch(m.progress.SetPercent(0), tickTime())
-		}
+		return m, nil
+	}
 
-		m.session.Reset(now)
-		return m, m.progress.SetPercent(0)
+	switch action {
+	case "x":
+		if m.session.Kind() == timer.Focus {
+			cmd := m.clearSession()
+			return m, cmd
+		}
+	case "k":
+		if m.session.Kind() != timer.Focus {
+			cmd := m.endBreak()
+			return m, cmd
+		}
 	case "space":
-		if m.session.Status() == timer.Completed {
-			return m, nil
-		}
-
 		now := time.Now()
 
 		if m.session.Status() == timer.Paused {

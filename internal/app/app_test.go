@@ -18,6 +18,18 @@ const (
 	projectBID = "c5b3a9e6-b62e-4f51-9cf4-fb1dc4237a36"
 )
 
+func TestAppStartsWithoutSession(t *testing.T) {
+	projects := project.NewStore(openTestDatabase(t))
+	m := New(nil, projects, 25*time.Minute, 5*time.Minute, false, nil)
+
+	startup := m.Init()
+	updated, _ := m.Update(startup())
+
+	if updated.(model).session != nil {
+		t.Fatal("the timer should stay idle after startup")
+	}
+}
+
 func TestFirstFocusSessionUsesSavedActiveProject(t *testing.T) {
 	db := openTestDatabase(t)
 	if _, err := db.Exec("INSERT INTO projects (id, name, active) VALUES (?, 'Project A', 0), (?, 'Project B', 1)", projectAID, projectBID); err != nil {
@@ -30,6 +42,7 @@ func TestFirstFocusSessionUsesSavedActiveProject(t *testing.T) {
 		t.Fatal("the app should return a startup command")
 	}
 	updated, _ := m.Update(startup())
+	updated, _ = updated.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
 
 	if got := updated.(model).sessionProjectID; got != projectBID {
 		t.Fatalf("first session project ID = %q, want %q", got, projectBID)
@@ -52,9 +65,10 @@ func TestCompletedFocusSessionWithoutProjectIsNotSaved(t *testing.T) {
 	got := updated.(model)
 	got.startFocusSession(time.Now().Add(-focusDuration))
 
-	updated, finish := got.Update(tickMsg{})
-	if updated.(model).session.Status() != timer.Completed {
-		t.Fatal("timer should be completed")
+	updated, finish := got.Update(tickMsg{session: got.session})
+	shortBreak := updated.(model).session
+	if shortBreak.Kind() != timer.ShortBreak || shortBreak.Status() != timer.Running {
+		t.Fatal("completing focus should start a short break")
 	}
 
 	if finish != nil {
