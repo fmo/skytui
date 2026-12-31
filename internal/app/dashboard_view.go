@@ -2,6 +2,7 @@ package app
 
 import (
 	"fmt"
+	"strconv"
 	"time"
 
 	"charm.land/bubbles/v2/progress"
@@ -60,6 +61,7 @@ func (m model) dashboardControls() []string {
 
 func (m model) dashboardView() tea.View {
 	controls := m.dashboardControls()
+	pomodoros := summaryRow("Pomodoros", strconv.Itoa(m.completedPomodoros))
 	if m.session == nil {
 		content := summaryRow("Duration", layout.FormatDuration(m.focusDuration))
 		if m.projectPage.loading {
@@ -71,7 +73,7 @@ func (m model) dashboardView() tea.View {
 			}
 			content += "\n" + summaryRow("Project", name)
 		}
-		return tea.NewView(layout.RenderPage(content, controls, m.width, timer.Focus))
+		return tea.NewView(layout.RenderPage(content+"\n"+pomodoros, controls, m.width, timer.Focus))
 	}
 
 	kind := m.session.Kind()
@@ -79,7 +81,7 @@ func (m model) dashboardView() tea.View {
 	if kind == timer.Focus {
 		content += "\n" + summaryRow("Project", m.sessionProjectName())
 	}
-	return tea.NewView(layout.RenderPage(content, controls, m.width, kind))
+	return tea.NewView(layout.RenderPage(content+"\n"+pomodoros, controls, m.width, kind))
 }
 
 func (m model) sessionProjectName() string {

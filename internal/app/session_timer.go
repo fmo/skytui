@@ -58,6 +58,7 @@ func (m *model) completeSession(now time.Time) tea.Cmd {
 		return tea.Batch(m.progress.SetPercent(0), notify)
 	}
 
+	m.completedPomodoros++
 	save := saveSession(m.sessionStore, now, m.session.Duration(), m.sessionProjectID)
 	m.setSession(timer.New(timer.ShortBreak, m.shortBreakDuration, now))
 	return tea.Batch(m.progress.SetPercent(0), save, notify, tickTime())

@@ -29,6 +29,7 @@ type model struct {
 	sessionProjectID   string
 	focusDuration      time.Duration
 	shortBreakDuration time.Duration
+	completedPomodoros int
 	progress           progress.Model
 
 	page  page
