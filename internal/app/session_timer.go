@@ -54,7 +54,8 @@ func (m *model) completeSession(now time.Time) tea.Cmd {
 	kind := m.session.Kind()
 	notify := notifySessionCompletion(m.notifier, kind)
 	if kind != timer.Focus {
-		return tea.Batch(m.progress.SetPercent(1), notify)
+		m.session = nil
+		return tea.Batch(m.progress.SetPercent(0), notify)
 	}
 
 	save := saveSession(m.sessionStore, now, m.session.Duration(), m.sessionProjectID)

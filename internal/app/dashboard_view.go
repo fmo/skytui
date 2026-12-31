@@ -52,8 +52,6 @@ func (m model) dashboardControls() []string {
 			controls = append(controls, "[Space] Pause")
 		case timer.Paused:
 			controls = append(controls, "[Space] Resume")
-		case timer.Completed:
-			controls = append(controls, "[n] Next", "[d] Duration")
 		}
 		controls = append(controls, "[r] Reset")
 	}

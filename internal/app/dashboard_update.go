@@ -25,7 +25,7 @@ func (m model) updateDashboard(msg tea.Msg) (model, tea.Cmd) {
 	case "p":
 		return m.openProjects()
 	case "d":
-		if m.session == nil || m.session.Status() == timer.Completed {
+		if m.session == nil {
 			return m.openDurationEditor()
 		}
 	}
@@ -38,31 +38,10 @@ func (m model) updateDashboard(msg tea.Msg) (model, tea.Cmd) {
 	}
 
 	switch action {
-	case "n":
-		next := m.session.Next(m.focusDuration, m.shortBreakDuration, time.Now())
-		if next != nil {
-			m.setSession(next)
-			return m, tea.Batch(m.progress.SetPercent(0), tickTime())
-		}
 	case "r":
-		now := time.Now()
-		if m.session.Status() == timer.Completed {
-			kind := m.session.Kind()
-			duration := m.focusDuration
-			if kind == timer.ShortBreak {
-				duration = m.shortBreakDuration
-			}
-			m.setSession(timer.New(kind, duration, now))
-			return m, tea.Batch(m.progress.SetPercent(0), tickTime())
-		}
-
-		m.session.Reset(now)
+		m.session.Reset(time.Now())
 		return m, m.progress.SetPercent(0)
 	case "space":
-		if m.session.Status() == timer.Completed {
-			return m, nil
-		}
-
 		now := time.Now()
 
 		if m.session.Status() == timer.Paused {

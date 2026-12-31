@@ -11,14 +11,11 @@ func TestDurationEditorAppliesDurationToNextFocusSession(t *testing.T) {
 	const initialDuration = 20 * time.Minute
 	const wantDuration = 15 * time.Minute
 	m := New(nil, nil, initialDuration, 10*time.Minute, false, nil)
-	start := time.Unix(0, 0)
-	m.startFocusSession(start)
-	m.session.Tick(start.Add(initialDuration))
-
+	m = m.applyProjectsLoaded(projectsLoadedMsg{})
 	updated, _ := m.Update(tea.KeyPressMsg{Code: 'd', Text: "d"})
 	editing := updated.(model)
 	if editing.page != durationEditorPage {
-		t.Fatal("pressing d after completion should open the duration editor")
+		t.Fatal("pressing d while idle should open the duration editor")
 	}
 	editing.durationEditorPage.input.SetValue("15m")
 
@@ -27,7 +24,7 @@ func TestDurationEditorAppliesDurationToNextFocusSession(t *testing.T) {
 		t.Fatal("applying the duration should return to the dashboard")
 	}
 
-	updated, _ = updated.Update(tea.KeyPressMsg{Code: 'r', Text: "r"})
+	updated, _ = updated.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
 	if got := updated.(model).session.Duration(); got != wantDuration {
 		t.Errorf("next focus duration = %v, want %v", got, wantDuration)
 	}
