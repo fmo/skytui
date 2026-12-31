@@ -16,7 +16,8 @@ Run `skytui` and press Enter on the dashboard to start a focus session.
 
 ## Controls
 
-- `Space` pauses or resumes the timer. `r` resets it. `q` quits from the dashboard.
+- `Space` pauses or resumes the timer. `r` resets it. Press `x` to cancel focus
+  or `q` to quit from the dashboard.
 - A break starts automatically when focus ends. The fourth focus session in each
   cycle is followed by a 15-minute long break. Press `k` to skip a break.
   When the timer is idle, press Enter to start a focus session or `d` to

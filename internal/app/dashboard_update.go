@@ -38,6 +38,11 @@ func (m model) updateDashboard(msg tea.Msg) (model, tea.Cmd) {
 	}
 
 	switch action {
+	case "x":
+		if m.session.Kind() == timer.Focus {
+			cmd := m.clearSession()
+			return m, cmd
+		}
 	case "k":
 		if m.session.Kind() != timer.Focus {
 			cmd := m.endBreak()

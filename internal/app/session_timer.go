@@ -69,7 +69,12 @@ func (m *model) endBreak() tea.Cmd {
 	if m.session.Kind() == timer.LongBreak {
 		m.completedPomodoros = 0
 	}
+	return m.clearSession()
+}
+
+func (m *model) clearSession() tea.Cmd {
 	m.session = nil
+	m.sessionProjectID = ""
 	return m.progress.SetPercent(0)
 }
 
