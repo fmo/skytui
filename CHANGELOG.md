@@ -2,6 +2,18 @@
 
 All notable changes to SkyTUI are documented in this file.
 
+## [2.2.0] - 2026-12-31
+
+- Start with the timer idle. Press Enter to start a focus session or `d` to
+  change its duration.
+- Start breaks automatically after focus ends. Every fourth completed focus
+  session starts a 15-minute long break. The dashboard shows cycle progress.
+- Press `k` to skip a break or `x` to cancel an unfinished focus session.
+  Completing or skipping a long break resets the cycle to `0/4`.
+- Remove the `--duration` flag and the `r` countdown reset shortcut.
+
+Restarting SkyTUI starts a fresh cycle at `0/4`.
+
 ## [2.1.1] - 2026-12-30
 
 - Press `a` in Sessions to log focus time for the active project. Enter a duration
@@ -341,6 +353,7 @@ SkyTUI's first public release for macOS.
 - Provide built-in `--help` and `--version` output.
 - Publish archives for Apple Silicon and Intel Macs.
 
+[2.2.0]: https://github.com/fmo/skytui/compare/v2.1.1...v2.2.0
 [2.1.1]: https://github.com/fmo/skytui/compare/v2.1.0...v2.1.1
 [2.1.0]: https://github.com/fmo/skytui/compare/v2.0.2...v2.1.0
 [2.0.2]: https://github.com/fmo/skytui/compare/v2.0.1...v2.0.2
