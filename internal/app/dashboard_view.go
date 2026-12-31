@@ -61,7 +61,6 @@ func (m model) dashboardControls() []string {
 		} else {
 			controls = append(controls, "[k] Skip Break")
 		}
-		controls = append(controls, "[r] Reset")
 	}
 	return append(controls, "[s] Sessions", "[p] Projects", "[t] Stats")
 }

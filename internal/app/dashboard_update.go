@@ -48,9 +48,6 @@ func (m model) updateDashboard(msg tea.Msg) (model, tea.Cmd) {
 			cmd := m.endBreak()
 			return m, cmd
 		}
-	case "r":
-		m.session.Reset(time.Now())
-		return m, m.progress.SetPercent(0)
 	case "space":
 		now := time.Now()
 

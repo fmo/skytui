@@ -74,18 +74,6 @@ func (s *Session) Resume(now time.Time) {
 	s.deadline = s.deadline.Add(now.Sub(s.pauseTime))
 }
 
-func (s *Session) Reset(now time.Time) {
-	if s.status == Completed {
-		return
-	}
-
-	s.deadline = now.Add(s.duration)
-	s.remaining = s.duration
-	if s.status == Paused {
-		s.pauseTime = now
-	}
-}
-
 func (s *Session) Elapsed() time.Duration {
 	return s.duration - s.remaining
 }
