@@ -41,16 +41,23 @@ func (m *model) updateTimer() tea.Cmd {
 
 	now := time.Now()
 	m.session.Tick(now)
-	cmd := m.progress.SetPercent(m.session.Progress())
 	if m.session.Status() == timer.Completed {
-		slog.Info("countdown ends")
-		kind := m.session.Kind()
-		var save tea.Cmd
-		if kind == timer.Focus {
-			save = saveSession(m.sessionStore, now, m.session.Duration(), m.sessionProjectID)
-		}
-		return tea.Batch(cmd, save, notifySessionCompletion(m.notifier, kind))
+		return m.completeSession(now)
 	}
 
+	cmd := m.progress.SetPercent(m.session.Progress())
 	return tea.Batch(cmd, tickTime())
+}
+
+func (m *model) completeSession(now time.Time) tea.Cmd {
+	slog.Info("countdown ends")
+	kind := m.session.Kind()
+	notify := notifySessionCompletion(m.notifier, kind)
+	if kind != timer.Focus {
+		return tea.Batch(m.progress.SetPercent(1), notify)
+	}
+
+	save := saveSession(m.sessionStore, now, m.session.Duration(), m.sessionProjectID)
+	m.setSession(timer.New(timer.ShortBreak, m.shortBreakDuration, now))
+	return tea.Batch(m.progress.SetPercent(0), save, notify, tickTime())
 }

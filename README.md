@@ -17,8 +17,9 @@ Run `skytui` and press Enter on the dashboard to start a focus session.
 ## Controls
 
 - `Space` pauses or resumes the timer. `r` resets it. `q` quits from the dashboard.
-- `n` starts the next focus session or break when the timer ends. `d` changes
-  the focus duration before starting or between sessions.
+- A short break starts automatically when focus ends. Press `n` after the
+  break to start another focus session. Press `d` to change the focus duration
+  before starting or between sessions.
 - `p` opens Projects. Press `a` to add a project and Enter on a project to make
   it active for future sessions.
 - `s` shows today's and yesterday's sessions. Press `a` there to log a session
