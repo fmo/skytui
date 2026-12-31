@@ -39,22 +39,41 @@ func timerContent(kind timer.Kind, duration, remaining time.Duration, progress p
 	)
 }
 
-func dashboardControls(status timer.Status) []string {
+func (m model) dashboardControls() []string {
 	controls := []string{"[q] Quit"}
-	switch status {
-	case timer.Running:
-		controls = append(controls, "[Space] Pause")
-	case timer.Paused:
-		controls = append(controls, "[Space] Resume")
-	case timer.Completed:
-		controls = append(controls, "[n] Next", "[d] Duration")
+	if m.session == nil {
+		if !m.projectPage.loading {
+			controls = append(controls, "[Enter] Start")
+		}
+		controls = append(controls, "[d] Duration")
+	} else {
+		switch m.session.Status() {
+		case timer.Running:
+			controls = append(controls, "[Space] Pause")
+		case timer.Paused:
+			controls = append(controls, "[Space] Resume")
+		case timer.Completed:
+			controls = append(controls, "[n] Next", "[d] Duration")
+		}
+		controls = append(controls, "[r] Reset")
 	}
-	return append(controls, "[r] Reset", "[s] Sessions", "[p] Projects", "[t] Stats")
+	return append(controls, "[s] Sessions", "[p] Projects", "[t] Stats")
 }
 
 func (m model) dashboardView() tea.View {
+	controls := m.dashboardControls()
 	if m.session == nil {
-		return tea.NewView(layout.RenderPage("Loading projects...", []string{"[q] Quit"}, m.width, timer.Focus))
+		content := summaryRow("Duration", layout.FormatDuration(m.focusDuration))
+		if m.projectPage.loading {
+			content += "\nLoading projects..."
+		} else {
+			name := m.activeProject().Name
+			if name == "" {
+				name = "None (timer only)"
+			}
+			content += "\n" + summaryRow("Project", name)
+		}
+		return tea.NewView(layout.RenderPage(content, controls, m.width, timer.Focus))
 	}
 
 	kind := m.session.Kind()
@@ -62,7 +81,6 @@ func (m model) dashboardView() tea.View {
 	if kind == timer.Focus {
 		content += "\n" + summaryRow("Project", m.sessionProjectName())
 	}
-	controls := dashboardControls(m.session.Status())
 	return tea.NewView(layout.RenderPage(content, controls, m.width, kind))
 }
 

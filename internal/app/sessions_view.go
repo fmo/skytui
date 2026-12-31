@@ -9,12 +9,16 @@ import (
 	"github.com/fmo/skytui/v2/internal/app/layout"
 	"github.com/fmo/skytui/v2/internal/project"
 	"github.com/fmo/skytui/v2/internal/session"
+	"github.com/fmo/skytui/v2/internal/timer"
 )
 
 const sessionsListLimit = 20
 
 func (m model) sessionsView() tea.View {
-	kind := m.session.Kind()
+	kind := timer.Focus
+	if m.session != nil {
+		kind = m.session.Kind()
+	}
 	heading := lipgloss.NewStyle().Bold(true)
 	dayHeading := heading.
 		Foreground(layout.SessionColor(kind)).

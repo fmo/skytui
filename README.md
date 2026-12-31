@@ -12,13 +12,13 @@ With Go 1.27.3 or newer, you can also install from Go or build with `go build .`
 go install github.com/fmo/skytui/v2@latest
 ```
 
-Run `skytui` to start a focus session or `skytui --duration 15m` to set its length.
+Run `skytui` and press Enter on the dashboard to start a focus session.
 
 ## Controls
 
 - `Space` pauses or resumes the timer. `r` resets it. `q` quits from the dashboard.
 - `n` starts the next focus session or break when the timer ends. `d` changes
-  the focus duration between sessions.
+  the focus duration before starting or between sessions.
 - `p` opens Projects. Press `a` to add a project and Enter on a project to make
   it active for future sessions.
 - `s` shows today's and yesterday's sessions. Press `a` there to log a session

@@ -61,6 +61,7 @@ func New(sessionStore *session.Store, projectStore *project.Store, focusDuration
 		sessionStore:       sessionStore,
 		projectStore:       projectStore,
 		notifier:           sessionNotifier,
+		projectPage:        projectsPageModel{loading: true},
 	}
 }
 

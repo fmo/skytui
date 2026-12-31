@@ -2,7 +2,6 @@ package app
 
 import (
 	"log/slog"
-	"time"
 
 	"charm.land/bubbles/v2/progress"
 	tea "charm.land/bubbletea/v2"
@@ -16,12 +15,8 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m.applyProjectCreateResult(msg)
 	case projectsLoadedMsg:
 		m = m.applyProjectsLoaded(msg)
-		if m.session == nil {
-			if msg.err != nil {
-				slog.Error("load projects at startup", "err", msg.err)
-			}
-			m.startFocusSession(time.Now())
-			return m, tickTime()
+		if msg.err != nil {
+			slog.Error("load projects", "err", msg.err)
 		}
 	case activeProjectSetMsg:
 		m = m.applyActiveProjectSet(msg)
