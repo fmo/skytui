@@ -32,12 +32,17 @@ func (m model) updateDashboard(msg tea.Msg) (model, tea.Cmd) {
 	if m.session == nil {
 		if action == "enter" && !m.projectPage.loading {
 			m.startFocusSession(time.Now())
-			return m, tickTime()
+			return m, tickTime(m.session)
 		}
 		return m, nil
 	}
 
 	switch action {
+	case "k":
+		if m.session.Kind() != timer.Focus {
+			cmd := m.endBreak()
+			return m, cmd
+		}
 	case "r":
 		m.session.Reset(time.Now())
 		return m, m.progress.SetPercent(0)

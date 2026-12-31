@@ -42,7 +42,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case monthlyStatsLoadedMsg:
 		m.monthlyStatsPage = monthlyStatsPageModel{months: msg.months, err: msg.err}
 	case tickMsg:
-		cmd = m.updateTimer()
+		cmd = m.updateTimer(msg)
 	case progress.FrameMsg:
 		m.progress, cmd = m.progress.Update(msg)
 	case tea.WindowSizeMsg:

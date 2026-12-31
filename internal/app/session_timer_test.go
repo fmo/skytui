@@ -19,7 +19,7 @@ func TestCompletedFocusSessionSavesOriginalProject(t *testing.T) {
 	m.startFocusSession(time.Unix(0, 0))
 	updated, _ := m.Update(activeProjectSetMsg{projectID: projectBID})
 
-	_, cmd := updated.Update(tickMsg{})
+	_, cmd := updated.Update(tickMsg{session: m.session})
 	if cmd != nil {
 		if batch, ok := cmd().(tea.BatchMsg); ok {
 			for _, command := range batch {

@@ -14,11 +14,13 @@ const (
 	longBreakDuration = 15 * time.Minute
 )
 
-type tickMsg struct{}
+type tickMsg struct {
+	session *timer.Session
+}
 
-func tickTime() tea.Cmd {
+func tickTime(session *timer.Session) tea.Cmd {
 	return tea.Tick(time.Second, func(time.Time) tea.Msg {
-		return tickMsg{}
+		return tickMsg{session: session}
 	})
 }
 
@@ -35,13 +37,13 @@ func (m *model) setSession(session *timer.Session) {
 	m.progress.FullColor = layout.SessionColor(session.Kind())
 }
 
-func (m *model) updateTimer() tea.Cmd {
-	if m.session == nil || m.session.Status() == timer.Completed {
+func (m *model) updateTimer(tick tickMsg) tea.Cmd {
+	if m.session == nil || tick.session != m.session || m.session.Status() == timer.Completed {
 		return nil
 	}
 
 	if m.session.Status() == timer.Paused {
-		return tickTime()
+		return tickTime(m.session)
 	}
 
 	now := time.Now()
@@ -51,7 +53,7 @@ func (m *model) updateTimer() tea.Cmd {
 	}
 
 	cmd := m.progress.SetPercent(m.session.Progress())
-	return tea.Batch(cmd, tickTime())
+	return tea.Batch(cmd, tickTime(m.session))
 }
 
 func (m *model) completeSession(now time.Time) tea.Cmd {
@@ -60,12 +62,15 @@ func (m *model) completeSession(now time.Time) tea.Cmd {
 	if kind == timer.Focus {
 		return m.completeFocusSession(now)
 	}
+	return tea.Batch(m.endBreak(), notifySessionCompletion(m.notifier, kind))
+}
 
-	if kind == timer.LongBreak {
+func (m *model) endBreak() tea.Cmd {
+	if m.session.Kind() == timer.LongBreak {
 		m.completedPomodoros = 0
 	}
 	m.session = nil
-	return tea.Batch(m.progress.SetPercent(0), notifySessionCompletion(m.notifier, kind))
+	return m.progress.SetPercent(0)
 }
 
 func (m *model) completeFocusSession(now time.Time) tea.Cmd {
@@ -81,5 +86,5 @@ func (m *model) completeFocusSession(now time.Time) tea.Cmd {
 	m.setSession(timer.New(kind, duration, now))
 
 	notify := notifySessionCompletion(m.notifier, timer.Focus)
-	return tea.Batch(m.progress.SetPercent(0), save, notify, tickTime())
+	return tea.Batch(m.progress.SetPercent(0), save, notify, tickTime(m.session))
 }

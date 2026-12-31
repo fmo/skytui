@@ -56,6 +56,9 @@ func (m model) dashboardControls() []string {
 		case timer.Paused:
 			controls = append(controls, "[Space] Resume")
 		}
+		if m.session.Kind() != timer.Focus {
+			controls = append(controls, "[k] Skip Break")
+		}
 		controls = append(controls, "[r] Reset")
 	}
 	return append(controls, "[s] Sessions", "[p] Projects", "[t] Stats")

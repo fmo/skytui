@@ -65,7 +65,7 @@ func TestCompletedFocusSessionWithoutProjectIsNotSaved(t *testing.T) {
 	got := updated.(model)
 	got.startFocusSession(time.Now().Add(-focusDuration))
 
-	updated, finish := got.Update(tickMsg{})
+	updated, finish := got.Update(tickMsg{session: got.session})
 	shortBreak := updated.(model).session
 	if shortBreak.Kind() != timer.ShortBreak || shortBreak.Status() != timer.Running {
 		t.Fatal("completing focus should start a short break")

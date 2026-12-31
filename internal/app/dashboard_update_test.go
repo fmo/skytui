@@ -20,7 +20,7 @@ func TestNextFocusSessionUsesActiveProject(t *testing.T) {
 	m.setSession(timer.New(timer.ShortBreak, breakDuration, time.Unix(0, 0)))
 
 	updated, _ := m.Update(activeProjectSetMsg{projectID: projectBID})
-	updated, _ = updated.Update(tickMsg{})
+	updated, _ = updated.Update(tickMsg{session: m.session})
 	if updated.(model).session != nil {
 		t.Fatal("the timer should return to idle when the break ends")
 	}
