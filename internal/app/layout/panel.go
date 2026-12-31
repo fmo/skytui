@@ -49,7 +49,7 @@ func ContentWidth(width int) int {
 
 // SessionColor returns the accent color for the session kind.
 func SessionColor(kind timer.Kind) color.Color {
-	if kind == timer.ShortBreak {
+	if kind == timer.ShortBreak || kind == timer.LongBreak {
 		return breakColor
 	}
 

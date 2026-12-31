@@ -16,6 +16,7 @@ const (
 const (
 	Focus Kind = iota
 	ShortBreak
+	LongBreak
 )
 
 type Session struct {

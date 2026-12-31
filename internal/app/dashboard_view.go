@@ -2,7 +2,6 @@ package app
 
 import (
 	"fmt"
-	"strconv"
 	"time"
 
 	"charm.land/bubbles/v2/progress"
@@ -24,8 +23,11 @@ func summaryRow(label, value string) string {
 
 func timerContent(kind timer.Kind, duration, remaining time.Duration, progress progress.Model) string {
 	label := "Focus Session"
-	if kind == timer.ShortBreak {
+	switch kind {
+	case timer.ShortBreak:
 		label = "Short Break"
+	case timer.LongBreak:
+		label = "Long Break"
 	}
 	elapsed := duration - remaining
 	elapsedAndTotal := fmt.Sprintf("%s / %s", layout.FormatDuration(elapsed), layout.FormatDuration(duration))
@@ -61,7 +63,7 @@ func (m model) dashboardControls() []string {
 
 func (m model) dashboardView() tea.View {
 	controls := m.dashboardControls()
-	pomodoros := summaryRow("Pomodoros", strconv.Itoa(m.completedPomodoros))
+	pomodoros := summaryRow("Pomodoros", fmt.Sprintf("%d/%d", m.completedPomodoros, pomodorosPerCycle))
 	if m.session == nil {
 		content := summaryRow("Duration", layout.FormatDuration(m.focusDuration))
 		if m.projectPage.loading {

@@ -9,6 +9,11 @@ import (
 	"github.com/fmo/skytui/v2/internal/timer"
 )
 
+const (
+	pomodorosPerCycle = 4
+	longBreakDuration = 15 * time.Minute
+)
+
 type tickMsg struct{}
 
 func tickTime() tea.Cmd {
@@ -52,14 +57,29 @@ func (m *model) updateTimer() tea.Cmd {
 func (m *model) completeSession(now time.Time) tea.Cmd {
 	slog.Info("countdown ends")
 	kind := m.session.Kind()
-	notify := notifySessionCompletion(m.notifier, kind)
-	if kind != timer.Focus {
-		m.session = nil
-		return tea.Batch(m.progress.SetPercent(0), notify)
+	if kind == timer.Focus {
+		return m.completeFocusSession(now)
 	}
 
+	if kind == timer.LongBreak {
+		m.completedPomodoros = 0
+	}
+	m.session = nil
+	return tea.Batch(m.progress.SetPercent(0), notifySessionCompletion(m.notifier, kind))
+}
+
+func (m *model) completeFocusSession(now time.Time) tea.Cmd {
 	m.completedPomodoros++
 	save := saveSession(m.sessionStore, now, m.session.Duration(), m.sessionProjectID)
-	m.setSession(timer.New(timer.ShortBreak, m.shortBreakDuration, now))
+
+	kind := timer.ShortBreak
+	duration := m.shortBreakDuration
+	if m.completedPomodoros == pomodorosPerCycle {
+		kind = timer.LongBreak
+		duration = longBreakDuration
+	}
+	m.setSession(timer.New(kind, duration, now))
+
+	notify := notifySessionCompletion(m.notifier, timer.Focus)
 	return tea.Batch(m.progress.SetPercent(0), save, notify, tickTime())
 }
