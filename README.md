@@ -28,6 +28,7 @@ Set `pomodoros-per-cycle` to change how many focus sessions lead to a long break
 - Paused focus sessions reopen with the same remaining time and project.
   Press Space to resume.
 - Running focus sessions continue if you reopen SkyTUI before their deadline.
+  A focus session that ended while SkyTUI was closed counts when you reopen it.
 - `p` opens Projects. Press `a` to add a project and Enter on a project to make
   it active for future sessions.
 - `s` shows today's and yesterday's sessions. Press `a` there to log a session

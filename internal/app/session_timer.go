@@ -21,7 +21,7 @@ func tickTime(session *timer.Session) tea.Cmd {
 }
 
 func (m model) canStartSession() bool {
-	return !m.projectPage.loading && m.cyclePersistence.ready
+	return !m.projectPage.loading && m.cyclePersistence.ready && m.cyclePersistence.pendingCompletion.Duration == 0
 }
 
 func (m model) longBreakDue() bool {
@@ -136,7 +136,12 @@ func (m *model) clearSession() tea.Cmd {
 
 func (m *model) completeFocusSession(now time.Time) tea.Cmd {
 	m.completedPomodoros++
-	save := saveSession(m.sessionStore, now, m.session.Duration(), m.sessionProjectID)
+	var save tea.Cmd
+	if m.timerStateStore == nil {
+		save = saveSession(m.sessionStore, now, m.session.Duration(), m.sessionProjectID)
+	} else {
+		m.cyclePersistence.pendingCompletion = m.cyclePersistence.focus
+	}
 
 	if m.longBreakDue() {
 		m.startLongBreak(now)

@@ -50,14 +50,18 @@ func TestPomodoroCycle(t *testing.T) {
 }
 
 func TestCompletedFocusSessionSavesOriginalProject(t *testing.T) {
-	store := session.NewStore(openTestDatabase(t))
-	m := New(store, nil, nil, 25*time.Minute, 5*time.Minute, 15*time.Minute, 4, false, nil)
+	db := openTestDatabase(t)
+	store := session.NewStore(db)
+	timerState := storage.NewTimerStateStore(db)
+	m := New(store, nil, timerState, 25*time.Minute, 5*time.Minute, 15*time.Minute, 4, false, nil)
+	m.applyCycleLoaded(cycleLoadedMsg{})
 	m.projects = []project.Project{
 		{ID: projectAID, Name: "Project A", Active: true},
 		{ID: projectBID, Name: "Project B"},
 	}
 	m.startFocusSession(time.Unix(0, 0))
-	updated, _ := m.Update(activeProjectSetMsg{projectID: projectBID})
+	updated, _ := m.Update(m.saveTimerState()())
+	updated, _ = updated.Update(activeProjectSetMsg{projectID: projectBID})
 
 	_, cmd := updated.Update(tickMsg{session: m.session})
 	if cmd != nil {
@@ -77,6 +81,13 @@ func TestCompletedFocusSessionSavesOriginalProject(t *testing.T) {
 	}
 	if got := records[0].ProjectID; got != projectAID {
 		t.Errorf("saved project ID = %q, want %q", got, projectAID)
+	}
+	state, err := timerState.Load()
+	if err != nil {
+		t.Fatalf("load timer state: %v", err)
+	}
+	if state.CompletedPomodoros != 1 || state.Focus != (storage.FocusSnapshot{}) {
+		t.Errorf("saved timer state = %+v, want one completed Pomodoro and no active focus", state)
 	}
 }
 
@@ -153,6 +164,42 @@ func TestRunningFocusRestoresBeforeDeadline(t *testing.T) {
 	}
 	if remaining := got.session.Remaining(); remaining < deadline.Sub(after).Round(time.Second) || remaining > deadline.Sub(before).Round(time.Second) {
 		t.Errorf("remaining time = %s, want the time until %v", remaining, deadline)
+	}
+}
+
+func TestStartupRecordsExpiredFocusOnce(t *testing.T) {
+	const duration = 25 * time.Minute
+	db := openTestDatabase(t)
+	store := storage.NewTimerStateStore(db)
+	deadline := time.Now().Add(-time.Minute).UTC()
+	snapshot := storage.FocusSnapshot{Duration: duration, ProjectID: projectAID, Deadline: deadline}
+	if err := store.Save(storage.TimerState{CompletedPomodoros: 3, Focus: snapshot}); err != nil {
+		t.Fatalf("save running focus: %v", err)
+	}
+
+	reopen := func() model {
+		m := New(session.NewStore(db), nil, store, duration, 5*time.Minute, 15*time.Minute, 4, false, nil)
+		updated, _ := m.Update(loadCycleProgress(store)())
+		return updated.(model)
+	}
+	first := reopen()
+	if first.session != nil || first.completedPomodoros != 4 || !first.longBreakDue() {
+		t.Fatal("reopening should count the expired session and leave a long break due")
+	}
+	if second := reopen(); second.completedPomodoros != 4 {
+		t.Errorf("cycle count on second reopen = %d, want 4", second.completedPomodoros)
+	}
+
+	records, err := session.NewStore(db).Load()
+	if err != nil {
+		t.Fatalf("load session history: %v", err)
+	}
+	if len(records) != 1 {
+		t.Fatalf("saved sessions = %d, want 1", len(records))
+	}
+	got := records[0]
+	if got.Duration != duration || got.ProjectID != projectAID || !got.CompletedAt.Equal(deadline) {
+		t.Errorf("saved session = %+v, want original duration, project, and deadline", got)
 	}
 }
 
