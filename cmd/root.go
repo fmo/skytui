@@ -12,11 +12,11 @@ import (
 	"github.com/spf13/cobra"
 )
 
-func NewRootCommand(databasePath string, defaultFocusDuration, shortBreakDuration time.Duration, notificationsEnabled bool, notifier notifier.Notifier) *cobra.Command {
+func NewRootCommand(databasePath string, defaultFocusDuration, shortBreakDuration, longBreakDuration time.Duration, pomodorosPerCycle int, notificationsEnabled bool, notifier notifier.Notifier) *cobra.Command {
 	return &cobra.Command{
 		Use:     "skytui",
 		Short:   "Execute SkyTUI Dashboard",
-		Version: "v2.2.0",
+		Version: "v2.3.0",
 		RunE: func(*cobra.Command, []string) error {
 			db, err := storage.Open(databasePath)
 			if err != nil {
@@ -24,7 +24,17 @@ func NewRootCommand(databasePath string, defaultFocusDuration, shortBreakDuratio
 			}
 			defer db.Close()
 
-			m := app.New(session.NewStore(db), project.NewStore(db), defaultFocusDuration, shortBreakDuration, notificationsEnabled, notifier)
+			m := app.New(
+				session.NewStore(db),
+				project.NewStore(db),
+				storage.NewTimerStateStore(db),
+				defaultFocusDuration,
+				shortBreakDuration,
+				longBreakDuration,
+				pomodorosPerCycle,
+				notificationsEnabled,
+				notifier,
+			)
 			_, err = tea.NewProgram(m).Run()
 			return err
 		},

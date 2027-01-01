@@ -16,8 +16,6 @@ func (m model) View() tea.View {
 		return m.weeklyStatsPage.View(m.width)
 	case monthlyStatsPage:
 		return m.monthlyStatsPage.View(m.width)
-	case durationEditorPage:
-		return m.durationEditorPage.View(m.width)
 	}
 	return tea.NewView("")
 }

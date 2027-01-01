@@ -1,7 +1,6 @@
 package app
 
 import (
-	"log/slog"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
@@ -17,22 +16,25 @@ func (m model) updateDashboard(msg tea.Msg) (model, tea.Cmd) {
 	action := key.String()
 	switch action {
 	case "q":
-		return m, tea.Quit
+		cmd := m.quitAfterSavingTimerState()
+		return m, cmd
 	case "s":
 		return m.openSessions()
 	case "t":
 		return m.openWeeklyStats()
 	case "p":
 		return m.openProjects()
-	case "d":
-		if m.session == nil {
-			return m.openDurationEditor()
-		}
 	}
 	if m.session == nil {
-		if action == "enter" && !m.projectPage.loading {
-			m.startFocusSession(time.Now())
-			return m, tickTime(m.session)
+		if action == "enter" && m.canStartSession() {
+			now := time.Now()
+			if m.longBreakDue() {
+				m.startLongBreak(now)
+			} else {
+				m.startFocusSession(now)
+			}
+			cmd := tea.Batch(tickTime(m.session), m.saveTimerState())
+			return m, cmd
 		}
 		return m, nil
 	}
@@ -49,15 +51,8 @@ func (m model) updateDashboard(msg tea.Msg) (model, tea.Cmd) {
 			return m, cmd
 		}
 	case "space":
-		now := time.Now()
-
-		if m.session.Status() == timer.Paused {
-			slog.Info("starting the session again", "remaining", m.session.Remaining().String())
-			m.session.Resume(now)
-		} else {
-			slog.Info("pausing the session", "remaining", m.session.Remaining().String())
-			m.session.Pause(now)
-		}
+		cmd := m.togglePause(time.Now())
+		return m, cmd
 	}
 	return m, nil
 }

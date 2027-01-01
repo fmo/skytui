@@ -13,15 +13,20 @@ go install github.com/fmo/skytui/v2@latest
 ```
 
 Run `skytui` and press Enter on the dashboard to start a focus session.
+Set `default-duration`, `short-break-duration`, or `long-break-duration` in
+`config.yaml` to change timer lengths.
+Set `pomodoros-per-cycle` to change how many focus sessions lead to a long break.
 
 ## Controls
 
 - `Space` pauses or resumes the timer. Press `x` to cancel focus or `q` to quit
   from the dashboard.
-- A break starts automatically when focus ends. The fourth focus session in each
-  cycle is followed by a 15-minute long break. Press `k` to skip a break.
-  When the timer is idle, press Enter to start a focus session or `d` to
-  change the focus duration.
+- A break starts automatically when focus ends. By default, every four completed
+  focus sessions lead to a 15-minute long break. Press `k` to skip a break.
+- SkyTUI remembers your cycle progress across restarts. If a long break is due,
+  press Enter to start it when you reopen the app.
+- Paused focus sessions reopen with the same remaining time and project.
+  Press Space to resume.
 - `p` opens Projects. Press `a` to add a project and Enter on a project to make
   it active for future sessions.
 - `s` shows today's and yesterday's sessions. Press `a` there to log a session

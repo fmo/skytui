@@ -9,6 +9,7 @@ import (
 	"github.com/fmo/skytui/v2/internal/notifier"
 	"github.com/fmo/skytui/v2/internal/project"
 	"github.com/fmo/skytui/v2/internal/session"
+	"github.com/fmo/skytui/v2/internal/storage"
 	"github.com/fmo/skytui/v2/internal/timer"
 )
 
@@ -21,7 +22,6 @@ const (
 	projectsPage
 	weeklyStatsPage
 	monthlyStatsPage
-	durationEditorPage
 )
 
 type model struct {
@@ -29,28 +29,31 @@ type model struct {
 	sessionProjectID   string
 	focusDuration      time.Duration
 	shortBreakDuration time.Duration
+	longBreakDuration  time.Duration
+	pomodorosPerCycle  int
 	completedPomodoros int
+	cyclePersistence   cyclePersistence
 	progress           progress.Model
 
 	page  page
 	width int
 
-	sessionStore *session.Store
-	projectStore *project.Store
-	notifier     notifier.Notifier
+	sessionStore    *session.Store
+	projectStore    *project.Store
+	timerStateStore *storage.TimerStateStore
+	notifier        notifier.Notifier
 
 	sessions []session.Record
 	projects []project.Project
 
-	sessionsLoading    bool
-	addSessionPage     addSessionPageModel
-	projectPage        projectsPageModel
-	weeklyStatsPage    weeklyStatsPageModel
-	monthlyStatsPage   monthlyStatsPageModel
-	durationEditorPage durationEditorPageModel
+	sessionsLoading  bool
+	addSessionPage   addSessionPageModel
+	projectPage      projectsPageModel
+	weeklyStatsPage  weeklyStatsPageModel
+	monthlyStatsPage monthlyStatsPageModel
 }
 
-func New(sessionStore *session.Store, projectStore *project.Store, focusDuration, shortBreakDuration time.Duration, notificationsEnabled bool, sessionNotifier notifier.Notifier) model {
+func New(sessionStore *session.Store, projectStore *project.Store, timerStateStore *storage.TimerStateStore, focusDuration, shortBreakDuration, longBreakDuration time.Duration, pomodorosPerCycle int, notificationsEnabled bool, sessionNotifier notifier.Notifier) model {
 	if !notificationsEnabled {
 		sessionNotifier = nil
 	}
@@ -58,14 +61,18 @@ func New(sessionStore *session.Store, projectStore *project.Store, focusDuration
 	return model{
 		focusDuration:      focusDuration,
 		shortBreakDuration: shortBreakDuration,
+		longBreakDuration:  longBreakDuration,
+		pomodorosPerCycle:  pomodorosPerCycle,
+		cyclePersistence:   cyclePersistence{ready: timerStateStore == nil},
 		progress:           progress.New(progress.WithColors(layout.SessionColor(timer.Focus))),
 		sessionStore:       sessionStore,
 		projectStore:       projectStore,
+		timerStateStore:    timerStateStore,
 		notifier:           sessionNotifier,
 		projectPage:        projectsPageModel{loading: true},
 	}
 }
 
 func (m model) Init() tea.Cmd {
-	return loadProjects(m.projectStore)
+	return tea.Batch(loadProjects(m.projectStore), loadCycleProgress(m.timerStateStore))
 }

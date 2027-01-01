@@ -6,12 +6,8 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/fmo/skytui/v2/internal/app/layout"
+	"github.com/fmo/skytui/v2/internal/storage"
 	"github.com/fmo/skytui/v2/internal/timer"
-)
-
-const (
-	pomodorosPerCycle = 4
-	longBreakDuration = 15 * time.Minute
 )
 
 type tickMsg struct {
@@ -24,17 +20,61 @@ func tickTime(session *timer.Session) tea.Cmd {
 	})
 }
 
+func (m model) canStartSession() bool {
+	return !m.projectPage.loading && m.cyclePersistence.ready
+}
+
+func (m model) longBreakDue() bool {
+	return m.completedPomodoros >= m.pomodorosPerCycle
+}
+
 func (m *model) startFocusSession(now time.Time) {
 	m.setSession(timer.New(timer.Focus, m.focusDuration, now))
 }
 
+func (m *model) restorePausedFocus(paused storage.PausedFocus, now time.Time) tea.Cmd {
+	if paused.Duration <= 0 {
+		return nil
+	}
+	m.session = timer.RestorePausedFocus(paused.Duration, paused.Remaining, now)
+	m.sessionProjectID = paused.ProjectID
+	m.progress.FullColor = layout.SessionColor(timer.Focus)
+	return tea.Batch(m.progress.SetPercent(m.session.Progress()), tickTime(m.session))
+}
+
+func (m *model) startLongBreak(now time.Time) {
+	m.setSession(timer.New(timer.LongBreak, m.longBreakDuration, now))
+}
+
 func (m *model) setSession(session *timer.Session) {
+	m.cyclePersistence.pausedFocus = storage.PausedFocus{}
 	m.session = session
 	m.sessionProjectID = ""
 	if session.Kind() == timer.Focus {
 		m.sessionProjectID = m.activeProject().ID
 	}
 	m.progress.FullColor = layout.SessionColor(session.Kind())
+}
+
+func (m *model) togglePause(now time.Time) tea.Cmd {
+	if m.session.Status() == timer.Paused {
+		slog.Info("resuming the session", "remaining", m.session.Remaining().String())
+		m.session.Resume(now)
+		m.cyclePersistence.pausedFocus = storage.PausedFocus{}
+		return m.saveTimerState()
+	}
+
+	slog.Info("pausing the session", "remaining", m.session.Remaining().String())
+	m.session.Pause(now)
+	if m.session.Kind() != timer.Focus || m.session.Status() != timer.Paused {
+		return nil
+	}
+	m.cyclePersistence.pausedFocus = storage.PausedFocus{
+		Duration:  m.session.Duration(),
+		Remaining: m.session.Remaining(),
+		ProjectID: m.sessionProjectID,
+	}
+	return m.saveTimerState()
 }
 
 func (m *model) updateTimer(tick tickMsg) tea.Cmd {
@@ -75,21 +115,20 @@ func (m *model) endBreak() tea.Cmd {
 func (m *model) clearSession() tea.Cmd {
 	m.session = nil
 	m.sessionProjectID = ""
-	return m.progress.SetPercent(0)
+	m.cyclePersistence.pausedFocus = storage.PausedFocus{}
+	return tea.Batch(m.progress.SetPercent(0), m.saveTimerState())
 }
 
 func (m *model) completeFocusSession(now time.Time) tea.Cmd {
 	m.completedPomodoros++
 	save := saveSession(m.sessionStore, now, m.session.Duration(), m.sessionProjectID)
 
-	kind := timer.ShortBreak
-	duration := m.shortBreakDuration
-	if m.completedPomodoros == pomodorosPerCycle {
-		kind = timer.LongBreak
-		duration = longBreakDuration
+	if m.longBreakDue() {
+		m.startLongBreak(now)
+	} else {
+		m.setSession(timer.New(timer.ShortBreak, m.shortBreakDuration, now))
 	}
-	m.setSession(timer.New(kind, duration, now))
 
 	notify := notifySessionCompletion(m.notifier, timer.Focus)
-	return tea.Batch(m.progress.SetPercent(0), save, notify, tickTime(m.session))
+	return tea.Batch(m.progress.SetPercent(0), save, m.saveTimerState(), notify, tickTime(m.session))
 }

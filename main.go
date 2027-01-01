@@ -60,9 +60,19 @@ func main() {
 		logger.Error("cant load configuration", "err", err)
 		os.Exit(1)
 	}
+	longBreakDuration, err := cfg.LoadLongBreakDuration()
+	if err != nil {
+		logger.Error("cant load configuration", "err", err)
+		os.Exit(1)
+	}
+	pomodorosPerCycle, err := cfg.LoadPomodorosPerCycle()
+	if err != nil {
+		logger.Error("cant load configuration", "err", err)
+		os.Exit(1)
+	}
 	notificationsEnabled := cfg.LoadNotificationsEnabled()
 
-	rootCmd := cmd.NewRootCommand(paths.DatabaseFile, defaultFocusDuration, shortBreakDuration, notificationsEnabled, notifier.New())
+	rootCmd := cmd.NewRootCommand(paths.DatabaseFile, defaultFocusDuration, shortBreakDuration, longBreakDuration, pomodorosPerCycle, notificationsEnabled, notifier.New())
 	if err := rootCmd.Execute(); err != nil {
 		logFile.Close()
 		log.Fatalf("cant run the command: %v", err)

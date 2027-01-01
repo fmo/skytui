@@ -13,7 +13,7 @@ import (
 func TestSessionsPageShowsCompletedFocusSession(t *testing.T) {
 	const focusDuration = 20 * time.Minute
 	store := session.NewStore(openTestDatabase(t))
-	m := New(store, nil, focusDuration, 5*time.Minute, false, nil)
+	m := New(store, nil, nil, focusDuration, 5*time.Minute, 15*time.Minute, 4, false, nil)
 	m.projects = []project.Project{{ID: projectAID, Name: "Project A", Active: true}}
 	m.startFocusSession(time.Now().Add(-focusDuration))
 
