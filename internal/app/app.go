@@ -21,7 +21,6 @@ const (
 	projectsPage
 	weeklyStatsPage
 	monthlyStatsPage
-	durationEditorPage
 )
 
 type model struct {
@@ -42,12 +41,11 @@ type model struct {
 	sessions []session.Record
 	projects []project.Project
 
-	sessionsLoading    bool
-	addSessionPage     addSessionPageModel
-	projectPage        projectsPageModel
-	weeklyStatsPage    weeklyStatsPageModel
-	monthlyStatsPage   monthlyStatsPageModel
-	durationEditorPage durationEditorPageModel
+	sessionsLoading  bool
+	addSessionPage   addSessionPageModel
+	projectPage      projectsPageModel
+	weeklyStatsPage  weeklyStatsPageModel
+	monthlyStatsPage monthlyStatsPageModel
 }
 
 func New(sessionStore *session.Store, projectStore *project.Store, focusDuration, shortBreakDuration time.Duration, notificationsEnabled bool, sessionNotifier notifier.Notifier) model {

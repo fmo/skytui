@@ -24,10 +24,6 @@ func (m model) updateDashboard(msg tea.Msg) (model, tea.Cmd) {
 		return m.openWeeklyStats()
 	case "p":
 		return m.openProjects()
-	case "d":
-		if m.session == nil {
-			return m.openDurationEditor()
-		}
 	}
 	if m.session == nil {
 		if action == "enter" && !m.projectPage.loading {

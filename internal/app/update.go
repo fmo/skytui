@@ -63,8 +63,6 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m.updateWeeklyStats(msg)
 		case monthlyStatsPage:
 			return m.updateMonthlyStats(msg)
-		case durationEditorPage:
-			return m.updateDurationEditor(msg)
 		}
 	}
 	return m, cmd

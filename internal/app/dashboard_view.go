@@ -48,7 +48,6 @@ func (m model) dashboardControls() []string {
 		if !m.projectPage.loading {
 			controls = append(controls, "[Enter] Start")
 		}
-		controls = append(controls, "[d] Duration")
 	} else {
 		switch m.session.Status() {
 		case timer.Running:

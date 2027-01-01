@@ -39,3 +39,24 @@ func TestCompletedFocusSessionSavesOriginalProject(t *testing.T) {
 		t.Errorf("saved project ID = %q, want %q", got, projectAID)
 	}
 }
+
+func TestClearSession(t *testing.T) {
+	m := New(nil, nil, 22*time.Minute, 2*time.Second, false, nil)
+	projects := []project.Project{
+		{ID: projectBID, Name: "Project B", Active: true},
+	}
+	ready, _ := m.Update(projectsLoadedMsg{projects: projects})
+	running, _ := ready.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
+	if got := running.(model); got.session == nil || got.sessionProjectID != projectBID {
+		t.Fatal("Enter should start a focus session for Project B")
+	}
+
+	updated, _ := running.Update(tea.KeyPressMsg{Code: 'x', Text: "x"})
+	got := updated.(model)
+	if got.session != nil {
+		t.Error("cancelling focus should return the timer to idle")
+	}
+	if got.sessionProjectID != "" {
+		t.Errorf("session project ID after cancelling = %q, want empty", got.sessionProjectID)
+	}
+}
