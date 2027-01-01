@@ -12,8 +12,8 @@ type cyclePersistence struct {
 	ready             bool
 	saving            bool
 	savedState        storage.TimerState
-	focus             storage.FocusSnapshot
-	pendingCompletion storage.FocusSnapshot
+	session           storage.SessionSnapshot
+	pendingCompletion storage.SessionSnapshot
 	quitAfterSave     bool
 	err               error
 }
@@ -49,9 +49,9 @@ func (m *model) applyCycleLoaded(msg cycleLoadedMsg) tea.Cmd {
 	}
 	m.completedPomodoros = msg.state.CompletedPomodoros
 	m.cyclePersistence.savedState = msg.state
-	m.cyclePersistence.focus = msg.state.Focus
+	m.cyclePersistence.session = msg.state.Session
 	m.cyclePersistence.ready = true
-	return m.restoreFocus(msg.state.Focus, msg.now)
+	return m.restoreSession(msg.state.Session, msg.now)
 }
 
 func (m *model) saveTimerState() tea.Cmd {
@@ -59,7 +59,7 @@ func (m *model) saveTimerState() tea.Cmd {
 	store := m.timerStateStore
 	snapshot := storage.TimerState{
 		CompletedPomodoros: m.completedPomodoros,
-		Focus:              state.focus,
+		Session:            state.session,
 	}
 	completed := state.pendingCompletion
 	previous := state.savedState
@@ -88,7 +88,7 @@ func (m *model) applyCycleSaved(msg cycleSavedMsg) tea.Cmd {
 	} else {
 		state.savedState = msg.state
 		if msg.savedCompletion {
-			state.pendingCompletion = storage.FocusSnapshot{}
+			state.pendingCompletion = storage.SessionSnapshot{}
 		}
 		// A new snapshot can be waiting while a write is in progress.
 		if cmd := m.saveTimerState(); cmd != nil {

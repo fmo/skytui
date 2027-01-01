@@ -86,8 +86,8 @@ func TestCompletedFocusSessionSavesOriginalProject(t *testing.T) {
 	if err != nil {
 		t.Fatalf("load timer state: %v", err)
 	}
-	if state.CompletedPomodoros != 1 || state.Focus != (storage.FocusSnapshot{}) {
-		t.Errorf("saved timer state = %+v, want one completed Pomodoro and no active focus", state)
+	if state.CompletedPomodoros != 1 || state.Session.Kind != timer.ShortBreak || state.Session.Deadline.IsZero() {
+		t.Errorf("saved timer state = %+v, want one completed Pomodoro and a running short break", state)
 	}
 }
 
@@ -137,8 +137,8 @@ func TestStartSavesFocusDeadline(t *testing.T) {
 	if err != nil {
 		t.Fatalf("load saved timer: %v", err)
 	}
-	if !state.Focus.Deadline.Equal(running.Deadline()) {
-		t.Errorf("saved deadline = %v, want %v", state.Focus.Deadline, running.Deadline())
+	if !state.Session.Deadline.Equal(running.Deadline()) {
+		t.Errorf("saved deadline = %v, want %v", state.Session.Deadline, running.Deadline())
 	}
 }
 
@@ -146,8 +146,8 @@ func TestRunningFocusRestoresBeforeDeadline(t *testing.T) {
 	const duration = 25 * time.Minute
 	store := storage.NewTimerStateStore(openTestDatabase(t))
 	deadline := time.Now().Add(8 * time.Minute).UTC()
-	snapshot := storage.FocusSnapshot{Duration: duration, ProjectID: projectAID, Deadline: deadline}
-	if err := store.Save(storage.TimerState{Focus: snapshot}); err != nil {
+	snapshot := storage.SessionSnapshot{Duration: duration, ProjectID: projectAID, Deadline: deadline}
+	if err := store.Save(storage.TimerState{Session: snapshot}); err != nil {
 		t.Fatalf("save running focus: %v", err)
 	}
 
@@ -172,8 +172,8 @@ func TestStartupRecordsExpiredFocusOnce(t *testing.T) {
 	db := openTestDatabase(t)
 	store := storage.NewTimerStateStore(db)
 	deadline := time.Now().Add(-time.Minute).UTC()
-	snapshot := storage.FocusSnapshot{Duration: duration, ProjectID: projectAID, Deadline: deadline}
-	if err := store.Save(storage.TimerState{CompletedPomodoros: 3, Focus: snapshot}); err != nil {
+	snapshot := storage.SessionSnapshot{Duration: duration, ProjectID: projectAID, Deadline: deadline}
+	if err := store.Save(storage.TimerState{CompletedPomodoros: 3, Session: snapshot}); err != nil {
 		t.Fatalf("save running focus: %v", err)
 	}
 
@@ -244,7 +244,7 @@ func TestPausedFocusResumesAfterRestart(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read timer state after resuming: %v", err)
 	}
-	if !state.Focus.Deadline.Equal(running.Deadline()) {
-		t.Errorf("saved deadline after resuming = %v, want %v", state.Focus.Deadline, running.Deadline())
+	if !state.Session.Deadline.Equal(running.Deadline()) {
+		t.Errorf("saved deadline after resuming = %v, want %v", state.Session.Deadline, running.Deadline())
 	}
 }

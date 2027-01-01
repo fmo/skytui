@@ -32,19 +32,19 @@ func (m *model) startFocusSession(now time.Time) {
 	m.setSession(timer.New(timer.Focus, m.focusDuration, now))
 }
 
-func (m *model) restoreFocus(snapshot storage.FocusSnapshot, now time.Time) tea.Cmd {
+func (m *model) restoreSession(snapshot storage.SessionSnapshot, now time.Time) tea.Cmd {
 	switch {
 	case snapshot.Duration <= 0:
 		return nil
 	case snapshot.Deadline.IsZero():
-		m.session = timer.RestorePausedFocus(snapshot.Duration, snapshot.Remaining, now)
+		m.session = timer.RestorePaused(snapshot.Kind, snapshot.Duration, snapshot.Remaining, now)
 	case snapshot.Deadline.After(now):
-		m.session = timer.RestoreRunningFocus(snapshot.Duration, snapshot.Deadline, now)
+		m.session = timer.RestoreRunning(snapshot.Kind, snapshot.Duration, snapshot.Deadline, now)
 	default:
 		return nil
 	}
 	m.sessionProjectID = snapshot.ProjectID
-	m.progress.FullColor = layout.SessionColor(timer.Focus)
+	m.progress.FullColor = layout.SessionColor(snapshot.Kind)
 	return tea.Batch(m.progress.SetPercent(m.session.Progress()), tickTime(m.session))
 }
 
@@ -59,7 +59,7 @@ func (m *model) setSession(session *timer.Session) {
 		m.sessionProjectID = m.activeProject().ID
 	}
 	m.progress.FullColor = layout.SessionColor(session.Kind())
-	m.updateFocusSnapshot()
+	m.updateSessionSnapshot()
 }
 
 func (m *model) togglePause(now time.Time) tea.Cmd {
@@ -70,17 +70,18 @@ func (m *model) togglePause(now time.Time) tea.Cmd {
 		slog.Info("pausing the session", "remaining", m.session.Remaining().String())
 		m.session.Pause(now)
 	}
-	m.updateFocusSnapshot()
+	m.updateSessionSnapshot()
 	return m.saveTimerState()
 }
 
-func (m *model) updateFocusSnapshot() {
+func (m *model) updateSessionSnapshot() {
 	current := m.session
-	if current == nil || current.Kind() != timer.Focus || current.Status() == timer.Completed {
-		m.cyclePersistence.focus = storage.FocusSnapshot{}
+	if current == nil || current.Status() == timer.Completed {
+		m.cyclePersistence.session = storage.SessionSnapshot{}
 		return
 	}
-	snapshot := storage.FocusSnapshot{
+	snapshot := storage.SessionSnapshot{
+		Kind:      current.Kind(),
 		Duration:  current.Duration(),
 		ProjectID: m.sessionProjectID,
 	}
@@ -89,7 +90,7 @@ func (m *model) updateFocusSnapshot() {
 	} else {
 		snapshot.Deadline = current.Deadline().UTC()
 	}
-	m.cyclePersistence.focus = snapshot
+	m.cyclePersistence.session = snapshot
 }
 
 func (m *model) updateTimer(tick tickMsg) tea.Cmd {
@@ -130,7 +131,7 @@ func (m *model) endBreak() tea.Cmd {
 func (m *model) clearSession() tea.Cmd {
 	m.session = nil
 	m.sessionProjectID = ""
-	m.updateFocusSnapshot()
+	m.updateSessionSnapshot()
 	return tea.Batch(m.progress.SetPercent(0), m.saveTimerState())
 }
 
@@ -140,7 +141,7 @@ func (m *model) completeFocusSession(now time.Time) tea.Cmd {
 	if m.timerStateStore == nil {
 		save = saveSession(m.sessionStore, now, m.session.Duration(), m.sessionProjectID)
 	} else {
-		m.cyclePersistence.pendingCompletion = m.cyclePersistence.focus
+		m.cyclePersistence.pendingCompletion = m.cyclePersistence.session
 	}
 
 	if m.longBreakDue() {
