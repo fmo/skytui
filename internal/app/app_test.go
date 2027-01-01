@@ -20,7 +20,7 @@ const (
 
 func TestAppStartsWithoutSession(t *testing.T) {
 	projects := project.NewStore(openTestDatabase(t))
-	m := New(nil, projects, 25*time.Minute, 5*time.Minute, false, nil)
+	m := New(nil, projects, 25*time.Minute, 5*time.Minute, 15*time.Minute, false, nil)
 
 	startup := m.Init()
 	updated, _ := m.Update(startup())
@@ -35,7 +35,7 @@ func TestFirstFocusSessionUsesSavedActiveProject(t *testing.T) {
 	if _, err := db.Exec("INSERT INTO projects (id, name, active) VALUES (?, 'Project A', 0), (?, 'Project B', 1)", projectAID, projectBID); err != nil {
 		t.Fatalf("save projects: %v", err)
 	}
-	m := New(nil, project.NewStore(db), 25*time.Minute, 5*time.Minute, false, nil)
+	m := New(nil, project.NewStore(db), 25*time.Minute, 5*time.Minute, 15*time.Minute, false, nil)
 
 	startup := m.Init()
 	if startup == nil {
@@ -55,7 +55,7 @@ func TestCompletedFocusSessionWithoutProjectIsNotSaved(t *testing.T) {
 	projectsStore := project.NewStore(db)
 
 	const focusDuration = 25 * time.Minute
-	m := New(sessionsStore, projectsStore, focusDuration, 5*time.Minute, false, nil)
+	m := New(sessionsStore, projectsStore, focusDuration, 5*time.Minute, 15*time.Minute, false, nil)
 	startup := m.Init()
 	if startup == nil {
 		t.Fatal("the app should return a startup command")

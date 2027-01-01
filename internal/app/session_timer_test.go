@@ -11,7 +11,7 @@ import (
 
 func TestCompletedFocusSessionSavesOriginalProject(t *testing.T) {
 	store := session.NewStore(openTestDatabase(t))
-	m := New(store, nil, 25*time.Minute, 5*time.Minute, false, nil)
+	m := New(store, nil, 25*time.Minute, 5*time.Minute, 15*time.Minute, false, nil)
 	m.projects = []project.Project{
 		{ID: projectAID, Name: "Project A", Active: true},
 		{ID: projectBID, Name: "Project B"},
@@ -41,7 +41,7 @@ func TestCompletedFocusSessionSavesOriginalProject(t *testing.T) {
 }
 
 func TestClearSession(t *testing.T) {
-	m := New(nil, nil, 22*time.Minute, 2*time.Second, false, nil)
+	m := New(nil, nil, 22*time.Minute, 2*time.Second, 15*time.Minute, false, nil)
 	projects := []project.Project{
 		{ID: projectBID, Name: "Project B", Active: true},
 	}

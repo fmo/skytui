@@ -9,10 +9,7 @@ import (
 	"github.com/fmo/skytui/v2/internal/timer"
 )
 
-const (
-	pomodorosPerCycle = 4
-	longBreakDuration = 15 * time.Minute
-)
+const pomodorosPerCycle = 4
 
 type tickMsg struct {
 	session *timer.Session
@@ -86,7 +83,7 @@ func (m *model) completeFocusSession(now time.Time) tea.Cmd {
 	duration := m.shortBreakDuration
 	if m.completedPomodoros == pomodorosPerCycle {
 		kind = timer.LongBreak
-		duration = longBreakDuration
+		duration = m.longBreakDuration
 	}
 	m.setSession(timer.New(kind, duration, now))
 

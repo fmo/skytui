@@ -13,6 +13,7 @@ import (
 const (
 	defaultFocusDuration      = 25 * time.Minute
 	defaultShortBreakDuration = 5 * time.Minute
+	defaultLongBreakDuration  = 15 * time.Minute
 )
 
 type Config struct {
@@ -28,6 +29,7 @@ func New(appDir string) (*Config, error) {
 
 	config.SetDefault("default-duration", defaultFocusDuration.String())
 	config.SetDefault("short-break-duration", defaultShortBreakDuration.String())
+	config.SetDefault("long-break-duration", defaultLongBreakDuration.String())
 	config.SetDefault("active-project-id", "")
 	config.SetDefault("notifications-enabled", true)
 	configPath := filepath.Join(appDir, "config.yaml")
@@ -64,25 +66,25 @@ func (c *Config) SaveActiveProjectID(id string) error {
 }
 
 func (c *Config) LoadDefaultFocusDuration() (time.Duration, error) {
-	duration, err := time.ParseDuration(c.viper.GetString("default-duration"))
-	if err != nil {
-		return 0, fmt.Errorf("parse default-duration: %w", err)
-	}
-	if err := timer.ValidateDuration(duration); err != nil {
-		return 0, fmt.Errorf("default-duration %v: %w", duration, err)
-	}
-
-	return duration, nil
+	return c.loadDuration("default-duration")
 }
 
 func (c *Config) LoadShortBreakDuration() (time.Duration, error) {
-	duration, err := time.ParseDuration(c.viper.GetString("short-break-duration"))
+	return c.loadDuration("short-break-duration")
+}
+
+func (c *Config) LoadLongBreakDuration() (time.Duration, error) {
+	return c.loadDuration("long-break-duration")
+}
+
+func (c *Config) loadDuration(key string) (time.Duration, error) {
+	duration, err := time.ParseDuration(c.viper.GetString(key))
 	if err != nil {
-		return 0, fmt.Errorf("parse short-break-duration: %w", err)
+		return 0, fmt.Errorf("parse %s: %w", key, err)
 	}
 
 	if err := timer.ValidateDuration(duration); err != nil {
-		return 0, fmt.Errorf("short-break-duration %v: %w", duration, err)
+		return 0, fmt.Errorf("%s %v: %w", key, duration, err)
 	}
 
 	return duration, nil
