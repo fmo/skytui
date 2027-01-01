@@ -12,7 +12,7 @@ type cyclePersistence struct {
 	ready         bool
 	saving        bool
 	savedState    storage.TimerState
-	pausedFocus   storage.PausedFocus
+	focus         storage.FocusSnapshot
 	quitAfterSave bool
 	err           error
 }
@@ -45,9 +45,9 @@ func (m *model) applyCycleLoaded(msg cycleLoadedMsg) tea.Cmd {
 	}
 	m.completedPomodoros = msg.state.CompletedPomodoros
 	m.cyclePersistence.savedState = msg.state
-	m.cyclePersistence.pausedFocus = msg.state.PausedFocus
+	m.cyclePersistence.focus = msg.state.Focus
 	m.cyclePersistence.ready = true
-	return m.restorePausedFocus(msg.state.PausedFocus, time.Now())
+	return m.restoreFocus(msg.state.Focus, time.Now())
 }
 
 func (m *model) saveTimerState() tea.Cmd {
@@ -55,7 +55,7 @@ func (m *model) saveTimerState() tea.Cmd {
 	store := m.timerStateStore
 	snapshot := storage.TimerState{
 		CompletedPomodoros: m.completedPomodoros,
-		PausedFocus:        state.pausedFocus,
+		Focus:              state.focus,
 	}
 	if store == nil || !state.ready || state.saving || snapshot == state.savedState {
 		return nil

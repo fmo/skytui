@@ -39,6 +39,11 @@ ALTER TABLE timer_state ADD COLUMN session_project_id TEXT NOT NULL DEFAULT '';
 PRAGMA user_version = 1;
 `
 
+const focusDeadlineMigration = `
+ALTER TABLE timer_state ADD COLUMN session_deadline TEXT NOT NULL DEFAULT '';
+PRAGMA user_version = 2;
+`
+
 func Open(path string) (*sql.DB, error) {
 	file, err := os.OpenFile(path, os.O_CREATE|os.O_RDWR, 0o600)
 	if err != nil {
@@ -79,6 +84,11 @@ func initializeSchema(db *sql.DB) error {
 	}
 	if version == 0 {
 		if _, err := tx.Exec(pausedFocusMigration); err != nil {
+			return err
+		}
+	}
+	if version < 2 {
+		if _, err := tx.Exec(focusDeadlineMigration); err != nil {
 			return err
 		}
 	}

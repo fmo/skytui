@@ -51,8 +51,23 @@ func RestorePausedFocus(duration, remaining time.Duration, now time.Time) *Sessi
 	}
 }
 
+func RestoreRunningFocus(duration time.Duration, deadline, now time.Time) *Session {
+	session := &Session{
+		kind:     Focus,
+		deadline: deadline,
+		status:   Running,
+		duration: duration,
+	}
+	session.Tick(now)
+	return session
+}
+
 func (s *Session) Duration() time.Duration {
 	return s.duration
+}
+
+func (s *Session) Deadline() time.Time {
+	return s.deadline
 }
 
 func (s *Session) Remaining() time.Duration {

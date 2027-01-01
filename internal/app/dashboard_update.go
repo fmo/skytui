@@ -33,7 +33,7 @@ func (m model) updateDashboard(msg tea.Msg) (model, tea.Cmd) {
 			} else {
 				m.startFocusSession(now)
 			}
-			cmd := tea.Batch(tickTime(m.session), m.saveTimerState())
+			cmd := tea.Batch(m.saveTimerState(), tickTime(m.session))
 			return m, cmd
 		}
 		return m, nil

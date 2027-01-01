@@ -101,36 +101,103 @@ func TestClearSession(t *testing.T) {
 	}
 }
 
-func TestPauseSavesFocusSession(t *testing.T) {
+func TestStartSavesFocusDeadline(t *testing.T) {
+	store := storage.NewTimerStateStore(openTestDatabase(t))
+	m := New(nil, nil, store, 25*time.Minute, 5*time.Minute, 15*time.Minute, 4, false, nil)
+	m = m.applyProjectsLoaded(projectsLoadedMsg{})
+	m.applyCycleLoaded(cycleLoadedMsg{})
+
+	updated, start := m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
+	running := updated.(model).session
+	if running == nil || start == nil {
+		t.Fatal("Enter should start a focus timer and return commands")
+	}
+	commands, ok := start().(tea.BatchMsg)
+	if !ok {
+		t.Fatal("starting focus should schedule a save and a tick")
+	}
+	for _, cmd := range commands {
+		if _, saved := cmd().(cycleSavedMsg); saved {
+			break
+		}
+	}
+
+	state, err := store.Load()
+	if err != nil {
+		t.Fatalf("load saved timer: %v", err)
+	}
+	if !state.Focus.Deadline.Equal(running.Deadline()) {
+		t.Errorf("saved deadline = %v, want %v", state.Focus.Deadline, running.Deadline())
+	}
+}
+
+func TestRunningFocusRestoresBeforeDeadline(t *testing.T) {
+	const duration = 25 * time.Minute
+	store := storage.NewTimerStateStore(openTestDatabase(t))
+	deadline := time.Now().Add(8 * time.Minute).UTC()
+	snapshot := storage.FocusSnapshot{Duration: duration, ProjectID: projectAID, Deadline: deadline}
+	if err := store.Save(storage.TimerState{Focus: snapshot}); err != nil {
+		t.Fatalf("save running focus: %v", err)
+	}
+
+	reopened := New(nil, nil, store, 30*time.Minute, 5*time.Minute, 15*time.Minute, 4, false, nil)
+	before := time.Now()
+	restored, tick := reopened.Update(loadCycleProgress(store)())
+	after := time.Now()
+	got := restored.(model)
+	if got.session == nil || got.session.Status() != timer.Running || tick == nil {
+		t.Fatal("reopening before the deadline should resume the running timer")
+	}
+	if got.session.Duration() != duration || got.sessionProjectID != projectAID || !got.session.Deadline().Equal(deadline) {
+		t.Fatal("the restored timer should keep its original duration, project, and deadline")
+	}
+	if remaining := got.session.Remaining(); remaining < deadline.Sub(after).Round(time.Second) || remaining > deadline.Sub(before).Round(time.Second) {
+		t.Errorf("remaining time = %s, want the time until %v", remaining, deadline)
+	}
+}
+
+func TestPausedFocusResumesAfterRestart(t *testing.T) {
 	const focusDuration = 25 * time.Minute
-	db := openTestDatabase(t)
-	m := New(nil, nil, storage.NewTimerStateStore(db), focusDuration, 5*time.Minute, 15*time.Minute, 4, false, nil)
+	const remaining = 20 * time.Minute
+	store := storage.NewTimerStateStore(openTestDatabase(t))
+	m := New(nil, nil, store, focusDuration, 5*time.Minute, 15*time.Minute, 4, false, nil)
 	m.projects = []project.Project{{ID: projectAID, Name: "Project A", Active: true}}
 	m.applyCycleLoaded(cycleLoadedMsg{})
 
 	now := time.Now()
-	m.startFocusSession(now.Add(-5 * time.Minute))
+	m.startFocusSession(now.Add(remaining - focusDuration))
 	m.session.Tick(now)
 
-	updated, save := m.Update(tea.KeyPressMsg{Code: tea.KeySpace})
+	space := tea.KeyPressMsg{Code: tea.KeySpace}
+	_, save := m.Update(space)
 	if save == nil {
 		t.Fatal("pausing focus should return a command to save the timer")
 	}
 	save()
 
-	var duration, remaining time.Duration
-	var projectID string
-	err := db.QueryRow(`
-		SELECT session_duration_ns, session_remaining_ns, session_project_id
-		FROM timer_state WHERE id = 1
-	`).Scan(&duration, &remaining, &projectID)
-	if err != nil {
-		t.Fatalf("read paused focus session: %v", err)
+	reopened := New(nil, nil, store, focusDuration, 5*time.Minute, 15*time.Minute, 4, false, nil)
+	restored, _ := reopened.Update(loadCycleProgress(store)())
+	got := restored.(model)
+	if got.session == nil || got.session.Status() != timer.Paused {
+		t.Fatal("reopening should restore the paused focus timer")
+	}
+	if got.session.Duration() != focusDuration || got.session.Remaining() != remaining || got.sessionProjectID != projectAID {
+		t.Fatalf("restored duration, remaining, project = %s, %s, %q, want %s, %s, %q",
+			got.session.Duration(), got.session.Remaining(), got.sessionProjectID, focusDuration, remaining, projectAID)
 	}
 
-	wantRemaining := updated.(model).session.Remaining()
-	if duration != focusDuration || remaining != wantRemaining || projectID != projectAID {
-		t.Errorf("saved duration, remaining, project = %s, %s, %q, want %s, %s, %q",
-			duration, remaining, projectID, focusDuration, wantRemaining, projectAID)
+	resumed, saveRunning := restored.Update(space)
+	running := resumed.(model).session
+	if running == nil || running.Status() != timer.Running || saveRunning == nil {
+		t.Fatal("Space should resume the timer and schedule saving the new deadline")
+	}
+	saveRunning()
+
+	state, err := store.Load()
+	if err != nil {
+		t.Fatalf("read timer state after resuming: %v", err)
+	}
+	if !state.Focus.Deadline.Equal(running.Deadline()) {
+		t.Errorf("saved deadline after resuming = %v, want %v", state.Focus.Deadline, running.Deadline())
 	}
 }
