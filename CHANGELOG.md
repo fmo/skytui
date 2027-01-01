@@ -2,6 +2,18 @@
 
 All notable changes to SkyTUI are documented in this file.
 
+## [2.3.0] - 2027-01-01
+
+- Configure long breaks and cycle length with `long-break-duration` and
+  `pomodoros-per-cycle` in `config.yaml`. The defaults are 15 minutes and four
+  focus sessions.
+- Keep cycle progress across restarts. If a long break is due, press Enter to
+  start it when you reopen SkyTUI.
+- Restore paused focus sessions with their original duration, remaining time,
+  and project. Press Space to resume.
+- Remove the in-app duration editor. Set focus duration with `default-duration`
+  in `config.yaml` and restart SkyTUI.
+
 ## [2.2.0] - 2026-12-31
 
 - Start with the timer idle. Press Enter to start a focus session or `d` to
@@ -353,6 +365,7 @@ SkyTUI's first public release for macOS.
 - Provide built-in `--help` and `--version` output.
 - Publish archives for Apple Silicon and Intel Macs.
 
+[2.3.0]: https://github.com/fmo/skytui/compare/v2.2.0...v2.3.0
 [2.2.0]: https://github.com/fmo/skytui/compare/v2.1.1...v2.2.0
 [2.1.1]: https://github.com/fmo/skytui/compare/v2.1.0...v2.1.1
 [2.1.0]: https://github.com/fmo/skytui/compare/v2.0.2...v2.1.0

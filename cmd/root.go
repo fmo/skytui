@@ -16,7 +16,7 @@ func NewRootCommand(databasePath string, defaultFocusDuration, shortBreakDuratio
 	return &cobra.Command{
 		Use:     "skytui",
 		Short:   "Execute SkyTUI Dashboard",
-		Version: "v2.2.0",
+		Version: "v2.3.0",
 		RunE: func(*cobra.Command, []string) error {
 			db, err := storage.Open(databasePath)
 			if err != nil {
