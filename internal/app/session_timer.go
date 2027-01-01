@@ -19,8 +19,20 @@ func tickTime(session *timer.Session) tea.Cmd {
 	})
 }
 
+func (m model) canStartSession() bool {
+	return !m.projectPage.loading && m.cyclePersistence.ready
+}
+
+func (m model) longBreakDue() bool {
+	return m.completedPomodoros >= m.pomodorosPerCycle
+}
+
 func (m *model) startFocusSession(now time.Time) {
 	m.setSession(timer.New(timer.Focus, m.focusDuration, now))
+}
+
+func (m *model) startLongBreak(now time.Time) {
+	m.setSession(timer.New(timer.LongBreak, m.longBreakDuration, now))
 }
 
 func (m *model) setSession(session *timer.Session) {
@@ -64,7 +76,7 @@ func (m *model) endBreak() tea.Cmd {
 	if m.session.Kind() == timer.LongBreak {
 		m.completedPomodoros = 0
 	}
-	return m.clearSession()
+	return tea.Batch(m.clearSession(), m.saveCycleProgress())
 }
 
 func (m *model) clearSession() tea.Cmd {
@@ -77,14 +89,12 @@ func (m *model) completeFocusSession(now time.Time) tea.Cmd {
 	m.completedPomodoros++
 	save := saveSession(m.sessionStore, now, m.session.Duration(), m.sessionProjectID)
 
-	kind := timer.ShortBreak
-	duration := m.shortBreakDuration
-	if m.completedPomodoros == m.pomodorosPerCycle {
-		kind = timer.LongBreak
-		duration = m.longBreakDuration
+	if m.longBreakDue() {
+		m.startLongBreak(now)
+	} else {
+		m.setSession(timer.New(timer.ShortBreak, m.shortBreakDuration, now))
 	}
-	m.setSession(timer.New(kind, duration, now))
 
 	notify := notifySessionCompletion(m.notifier, timer.Focus)
-	return tea.Batch(m.progress.SetPercent(0), save, notify, tickTime(m.session))
+	return tea.Batch(m.progress.SetPercent(0), save, m.saveCycleProgress(), notify, tickTime(m.session))
 }

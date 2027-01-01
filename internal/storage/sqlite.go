@@ -25,6 +25,11 @@ CREATE TABLE IF NOT EXISTS sessions (
 	duration_ns INTEGER NOT NULL,
 	project_id TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS timer_state (
+	id INTEGER PRIMARY KEY CHECK (id = 1),
+	completed_pomodoros INTEGER NOT NULL CHECK (completed_pomodoros >= 0)
+);
 `
 
 func Open(path string) (*sql.DB, error) {

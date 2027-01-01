@@ -10,7 +10,7 @@ import (
 
 func TestDashboardShowsProjectForCurrentSession(t *testing.T) {
 	const focusDuration = 25 * time.Minute
-	m := New(nil, nil, focusDuration, 5*time.Minute, 15*time.Minute, 4, false, nil)
+	m := New(nil, nil, nil, focusDuration, 5*time.Minute, 15*time.Minute, 4, false, nil)
 	m.projects = []project.Project{
 		{ID: projectAID, Name: "Project A", Active: true},
 		{ID: projectBID, Name: "Project B"},

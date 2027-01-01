@@ -24,7 +24,17 @@ func NewRootCommand(databasePath string, defaultFocusDuration, shortBreakDuratio
 			}
 			defer db.Close()
 
-			m := app.New(session.NewStore(db), project.NewStore(db), defaultFocusDuration, shortBreakDuration, longBreakDuration, pomodorosPerCycle, notificationsEnabled, notifier)
+			m := app.New(
+				session.NewStore(db),
+				project.NewStore(db),
+				storage.NewTimerStateStore(db),
+				defaultFocusDuration,
+				shortBreakDuration,
+				longBreakDuration,
+				pomodorosPerCycle,
+				notificationsEnabled,
+				notifier,
+			)
 			_, err = tea.NewProgram(m).Run()
 			return err
 		},

@@ -14,7 +14,7 @@ func TestPomodoroCycle(t *testing.T) {
 	const focusDuration = 25 * time.Minute
 	const shortBreak = 5 * time.Minute
 	const longBreak = 15 * time.Minute
-	m := New(nil, nil, focusDuration, shortBreak, longBreak, 4, false, nil)
+	m := New(nil, nil, nil, focusDuration, shortBreak, longBreak, 4, false, nil)
 	now := time.Unix(0, 0)
 
 	breaks := []struct {
@@ -50,7 +50,7 @@ func TestPomodoroCycle(t *testing.T) {
 
 func TestCompletedFocusSessionSavesOriginalProject(t *testing.T) {
 	store := session.NewStore(openTestDatabase(t))
-	m := New(store, nil, 25*time.Minute, 5*time.Minute, 15*time.Minute, 4, false, nil)
+	m := New(store, nil, nil, 25*time.Minute, 5*time.Minute, 15*time.Minute, 4, false, nil)
 	m.projects = []project.Project{
 		{ID: projectAID, Name: "Project A", Active: true},
 		{ID: projectBID, Name: "Project B"},
@@ -80,7 +80,7 @@ func TestCompletedFocusSessionSavesOriginalProject(t *testing.T) {
 }
 
 func TestClearSession(t *testing.T) {
-	m := New(nil, nil, 22*time.Minute, 2*time.Second, 15*time.Minute, 4, false, nil)
+	m := New(nil, nil, nil, 22*time.Minute, 2*time.Second, 15*time.Minute, 4, false, nil)
 	projects := []project.Project{
 		{ID: projectBID, Name: "Project B", Active: true},
 	}

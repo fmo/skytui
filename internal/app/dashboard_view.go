@@ -45,8 +45,12 @@ func timerContent(kind timer.Kind, duration, remaining time.Duration, progress p
 func (m model) dashboardControls() []string {
 	controls := []string{"[q] Quit"}
 	if m.session == nil {
-		if !m.projectPage.loading {
-			controls = append(controls, "[Enter] Start")
+		if m.canStartSession() {
+			start := "[Enter] Start"
+			if m.longBreakDue() {
+				start = "[Enter] Start Long Break"
+			}
+			controls = append(controls, start)
 		}
 	} else {
 		switch m.session.Status() {
@@ -66,7 +70,14 @@ func (m model) dashboardControls() []string {
 
 func (m model) dashboardView() tea.View {
 	controls := m.dashboardControls()
-	pomodoros := summaryRow("Pomodoros", fmt.Sprintf("%d/%d", m.completedPomodoros, m.pomodorosPerCycle))
+	count := min(m.completedPomodoros, m.pomodorosPerCycle)
+	pomodoros := summaryRow("Pomodoros", fmt.Sprintf("%d/%d", count, m.pomodorosPerCycle))
+	if !m.cyclePersistence.ready {
+		pomodoros = "Loading cycle progress..."
+	}
+	if m.cyclePersistence.err != nil {
+		pomodoros = m.cyclePersistence.err.Error()
+	}
 	if m.session == nil {
 		content := summaryRow("Duration", layout.FormatDuration(m.focusDuration))
 		if m.projectPage.loading {

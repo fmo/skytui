@@ -17,7 +17,8 @@ func (m model) updateDashboard(msg tea.Msg) (model, tea.Cmd) {
 	action := key.String()
 	switch action {
 	case "q":
-		return m, tea.Quit
+		cmd := m.quitAfterSavingCycle()
+		return m, cmd
 	case "s":
 		return m.openSessions()
 	case "t":
@@ -26,8 +27,13 @@ func (m model) updateDashboard(msg tea.Msg) (model, tea.Cmd) {
 		return m.openProjects()
 	}
 	if m.session == nil {
-		if action == "enter" && !m.projectPage.loading {
-			m.startFocusSession(time.Now())
+		if action == "enter" && m.canStartSession() {
+			now := time.Now()
+			if m.longBreakDue() {
+				m.startLongBreak(now)
+			} else {
+				m.startFocusSession(now)
+			}
 			return m, tickTime(m.session)
 		}
 		return m, nil

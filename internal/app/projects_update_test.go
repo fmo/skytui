@@ -12,7 +12,7 @@ import (
 func TestProjectsPageSavesProjectOnEnter(t *testing.T) {
 	const name = "Project A"
 	store := project.NewStore(openTestDatabase(t))
-	m := New(nil, store, 25*time.Minute, 5*time.Minute, 15*time.Minute, 4, false, nil)
+	m := New(nil, store, nil, 25*time.Minute, 5*time.Minute, 15*time.Minute, 4, false, nil)
 
 	started, _ := m.Update(m.Init()())
 	updated, load := started.Update(tea.KeyPressMsg{Code: 'p', Text: "p"})
@@ -45,7 +45,7 @@ func TestProjectsPageSavesProjectOnEnter(t *testing.T) {
 
 func TestProjectsPageIgnoresEnterWhileSaving(t *testing.T) {
 	store := project.NewStore(openTestDatabase(t))
-	m := New(nil, store, 25*time.Minute, 5*time.Minute, 15*time.Minute, 4, false, nil)
+	m := New(nil, store, nil, 25*time.Minute, 5*time.Minute, 15*time.Minute, 4, false, nil)
 
 	started, _ := m.Update(m.Init()())
 	updated, load := started.Update(tea.KeyPressMsg{Code: 'p', Text: "p"})
@@ -74,7 +74,7 @@ func TestProjectsPageSwitchesActiveProjectOnEnter(t *testing.T) {
 	if _, err := db.Exec("INSERT INTO projects (id, name, active) VALUES (?, 'Project A', 1), (?, 'Project B', 0)", projectAID, projectBID); err != nil {
 		t.Fatalf("save initial projects: %v", err)
 	}
-	m := New(nil, project.NewStore(db), 25*time.Minute, 5*time.Minute, 15*time.Minute, 4, false, nil)
+	m := New(nil, project.NewStore(db), nil, 25*time.Minute, 5*time.Minute, 15*time.Minute, 4, false, nil)
 
 	started, _ := m.Update(m.Init()())
 	updated, load := started.Update(tea.KeyPressMsg{Code: 'p', Text: "p"})
