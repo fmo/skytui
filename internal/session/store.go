@@ -7,6 +7,7 @@ import (
 	"uuid"
 
 	"github.com/fmo/skytui/v2/internal/project"
+	"github.com/fmo/skytui/v2/internal/storage"
 )
 
 type Store struct {
@@ -23,14 +24,7 @@ func (s *Store) Append(completedAt time.Time, duration time.Duration, projectID 
 		return err
 	}
 
-	_, err = s.db.Exec(`
-		INSERT INTO sessions (id, completed_at, duration_ns, project_id)
-		VALUES (?, ?, ?, ?)
-	`, uuid.New().String(), completedAt.Format(time.RFC3339Nano), duration.Nanoseconds(), id)
-	if err != nil {
-		return fmt.Errorf("insert session: %w", err)
-	}
-	return nil
+	return storage.AppendSession(s.db, completedAt, duration, id)
 }
 
 func (s *Store) Load() ([]Record, error) {

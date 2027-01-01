@@ -2,6 +2,15 @@
 
 All notable changes to SkyTUI are documented in this file.
 
+## [2.4.0] - 2027-01-01
+
+- Resume running focus sessions and breaks using their original deadlines.
+  Paused breaks reopen with the same remaining time.
+- Count focus sessions that finish while SkyTUI is closed. Sessions with a
+  project appear in its history.
+- Return to idle if a break ends while SkyTUI is closed. A short break preserves
+  cycle progress, and a long break resets it. Press Enter to start focus.
+
 ## [2.3.0] - 2027-01-01
 
 - Configure long breaks and cycle length with `long-break-duration` and
@@ -365,6 +374,7 @@ SkyTUI's first public release for macOS.
 - Provide built-in `--help` and `--version` output.
 - Publish archives for Apple Silicon and Intel Macs.
 
+[2.4.0]: https://github.com/fmo/skytui/compare/v2.3.0...v2.4.0
 [2.3.0]: https://github.com/fmo/skytui/compare/v2.2.0...v2.3.0
 [2.2.0]: https://github.com/fmo/skytui/compare/v2.1.1...v2.2.0
 [2.1.1]: https://github.com/fmo/skytui/compare/v2.1.0...v2.1.1

@@ -13,6 +13,7 @@ const (
 	Completed
 )
 
+// Keep these values stable because SQLite stores the session kind.
 const (
 	Focus Kind = iota
 	ShortBreak
@@ -40,9 +41,9 @@ func New(kind Kind, duration time.Duration, now time.Time) *Session {
 	}
 }
 
-func RestorePausedFocus(duration, remaining time.Duration, now time.Time) *Session {
+func RestorePaused(kind Kind, duration, remaining time.Duration, now time.Time) *Session {
 	return &Session{
-		kind:      Focus,
+		kind:      kind,
 		deadline:  now.Add(remaining),
 		status:    Paused,
 		duration:  duration,
@@ -51,8 +52,23 @@ func RestorePausedFocus(duration, remaining time.Duration, now time.Time) *Sessi
 	}
 }
 
+func RestoreRunning(kind Kind, duration time.Duration, deadline, now time.Time) *Session {
+	session := &Session{
+		kind:     kind,
+		deadline: deadline,
+		status:   Running,
+		duration: duration,
+	}
+	session.Tick(now)
+	return session
+}
+
 func (s *Session) Duration() time.Duration {
 	return s.duration
+}
+
+func (s *Session) Deadline() time.Time {
+	return s.deadline
 }
 
 func (s *Session) Remaining() time.Duration {
