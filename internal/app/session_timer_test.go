@@ -7,6 +7,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/fmo/skytui/v2/internal/project"
 	"github.com/fmo/skytui/v2/internal/session"
+	"github.com/fmo/skytui/v2/internal/storage"
 	"github.com/fmo/skytui/v2/internal/timer"
 )
 
@@ -97,5 +98,39 @@ func TestClearSession(t *testing.T) {
 	}
 	if got.sessionProjectID != "" {
 		t.Errorf("session project ID after cancelling = %q, want empty", got.sessionProjectID)
+	}
+}
+
+func TestPauseSavesFocusSession(t *testing.T) {
+	const focusDuration = 25 * time.Minute
+	db := openTestDatabase(t)
+	m := New(nil, nil, storage.NewTimerStateStore(db), focusDuration, 5*time.Minute, 15*time.Minute, 4, false, nil)
+	m.projects = []project.Project{{ID: projectAID, Name: "Project A", Active: true}}
+	m.applyCycleLoaded(cycleLoadedMsg{})
+
+	now := time.Now()
+	m.startFocusSession(now.Add(-5 * time.Minute))
+	m.session.Tick(now)
+
+	updated, save := m.Update(tea.KeyPressMsg{Code: tea.KeySpace})
+	if save == nil {
+		t.Fatal("pausing focus should return a command to save the timer")
+	}
+	save()
+
+	var duration, remaining time.Duration
+	var projectID string
+	err := db.QueryRow(`
+		SELECT session_duration_ns, session_remaining_ns, session_project_id
+		FROM timer_state WHERE id = 1
+	`).Scan(&duration, &remaining, &projectID)
+	if err != nil {
+		t.Fatalf("read paused focus session: %v", err)
+	}
+
+	wantRemaining := updated.(model).session.Remaining()
+	if duration != focusDuration || remaining != wantRemaining || projectID != projectAID {
+		t.Errorf("saved duration, remaining, project = %s, %s, %q, want %s, %s, %q",
+			duration, remaining, projectID, focusDuration, wantRemaining, projectAID)
 	}
 }

@@ -2,6 +2,7 @@ package app
 
 import (
 	"log/slog"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/fmo/skytui/v2/internal/storage"
@@ -10,18 +11,19 @@ import (
 type cyclePersistence struct {
 	ready         bool
 	saving        bool
-	savedCount    int
+	savedState    storage.TimerState
+	pausedFocus   storage.PausedFocus
 	quitAfterSave bool
 	err           error
 }
 
 type cycleLoadedMsg struct {
-	count int
+	state storage.TimerState
 	err   error
 }
 
 type cycleSavedMsg struct {
-	count int
+	state storage.TimerState
 	err   error
 }
 
@@ -30,32 +32,38 @@ func loadCycleProgress(store *storage.TimerStateStore) tea.Cmd {
 		return nil
 	}
 	return func() tea.Msg {
-		count, err := store.LoadCompletedPomodoros()
-		return cycleLoadedMsg{count: count, err: err}
+		state, err := store.Load()
+		return cycleLoadedMsg{state: state, err: err}
 	}
 }
 
-func (m *model) applyCycleLoaded(msg cycleLoadedMsg) {
+func (m *model) applyCycleLoaded(msg cycleLoadedMsg) tea.Cmd {
 	m.cyclePersistence.err = msg.err
 	if msg.err != nil {
-		slog.Error("load cycle progress", "err", msg.err)
-		return
+		slog.Error("load timer state", "err", msg.err)
+		return nil
 	}
-	m.completedPomodoros = msg.count
-	m.cyclePersistence.savedCount = msg.count
+	m.completedPomodoros = msg.state.CompletedPomodoros
+	m.cyclePersistence.savedState = msg.state
+	m.cyclePersistence.pausedFocus = msg.state.PausedFocus
 	m.cyclePersistence.ready = true
+	return m.restorePausedFocus(msg.state.PausedFocus, time.Now())
 }
 
-func (m *model) saveCycleProgress() tea.Cmd {
+func (m *model) saveTimerState() tea.Cmd {
 	state := &m.cyclePersistence
-	store, count := m.timerStateStore, m.completedPomodoros
-	if store == nil || !state.ready || state.saving || count == state.savedCount {
+	store := m.timerStateStore
+	snapshot := storage.TimerState{
+		CompletedPomodoros: m.completedPomodoros,
+		PausedFocus:        state.pausedFocus,
+	}
+	if store == nil || !state.ready || state.saving || snapshot == state.savedState {
 		return nil
 	}
 
 	state.saving = true
 	return func() tea.Msg {
-		return cycleSavedMsg{count: count, err: store.SaveCompletedPomodoros(count)}
+		return cycleSavedMsg{state: snapshot, err: store.Save(snapshot)}
 	}
 }
 
@@ -64,11 +72,11 @@ func (m *model) applyCycleSaved(msg cycleSavedMsg) tea.Cmd {
 	state.saving = false
 	state.err = msg.err
 	if msg.err != nil {
-		slog.Error("save cycle progress", "err", msg.err)
+		slog.Error("save timer state", "err", msg.err)
 	} else {
-		state.savedCount = msg.count
-		// The count can change while a write is in progress.
-		if cmd := m.saveCycleProgress(); cmd != nil {
+		state.savedState = msg.state
+		// A new snapshot can be waiting while a write is in progress.
+		if cmd := m.saveTimerState(); cmd != nil {
 			return cmd
 		}
 	}
@@ -78,8 +86,8 @@ func (m *model) applyCycleSaved(msg cycleSavedMsg) tea.Cmd {
 	return nil
 }
 
-func (m *model) quitAfterSavingCycle() tea.Cmd {
-	cmd := m.saveCycleProgress()
+func (m *model) quitAfterSavingTimerState() tea.Cmd {
+	cmd := m.saveTimerState()
 	if !m.cyclePersistence.saving {
 		return tea.Quit
 	}

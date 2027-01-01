@@ -32,6 +32,13 @@ CREATE TABLE IF NOT EXISTS timer_state (
 );
 `
 
+const pausedFocusMigration = `
+ALTER TABLE timer_state ADD COLUMN session_duration_ns INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE timer_state ADD COLUMN session_remaining_ns INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE timer_state ADD COLUMN session_project_id TEXT NOT NULL DEFAULT '';
+PRAGMA user_version = 1;
+`
+
 func Open(path string) (*sql.DB, error) {
 	file, err := os.OpenFile(path, os.O_CREATE|os.O_RDWR, 0o600)
 	if err != nil {
@@ -48,10 +55,32 @@ func Open(path string) (*sql.DB, error) {
 		return nil, fmt.Errorf("open SQLite database: %w", err)
 	}
 	db.SetMaxOpenConns(1)
-	if _, err := db.Exec(schema); err != nil {
+	if err := initializeSchema(db); err != nil {
 		db.Close()
 		return nil, fmt.Errorf("initialize SQLite database: %w", err)
 	}
 
 	return db, nil
+}
+
+func initializeSchema(db *sql.DB) error {
+	tx, err := db.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+
+	if _, err := tx.Exec(schema); err != nil {
+		return err
+	}
+	var version int
+	if err := tx.QueryRow("PRAGMA user_version").Scan(&version); err != nil {
+		return err
+	}
+	if version == 0 {
+		if _, err := tx.Exec(pausedFocusMigration); err != nil {
+			return err
+		}
+	}
+	return tx.Commit()
 }

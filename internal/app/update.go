@@ -23,7 +23,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case manualSessionSavedMsg:
 		return m.applyManualSessionSaved(msg)
 	case cycleLoadedMsg:
-		m.applyCycleLoaded(msg)
+		cmd = m.applyCycleLoaded(msg)
 	case cycleSavedMsg:
 		cmd = m.applyCycleSaved(msg)
 	case sessionSaveResultMsg:

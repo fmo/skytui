@@ -25,6 +25,8 @@ Set `pomodoros-per-cycle` to change how many focus sessions lead to a long break
   focus sessions lead to a 15-minute long break. Press `k` to skip a break.
 - SkyTUI remembers your cycle progress across restarts. If a long break is due,
   press Enter to start it when you reopen the app.
+- Paused focus sessions reopen with the same remaining time and project.
+  Press Space to resume.
 - `p` opens Projects. Press `a` to add a project and Enter on a project to make
   it active for future sessions.
 - `s` shows today's and yesterday's sessions. Press `a` there to log a session

@@ -40,6 +40,17 @@ func New(kind Kind, duration time.Duration, now time.Time) *Session {
 	}
 }
 
+func RestorePausedFocus(duration, remaining time.Duration, now time.Time) *Session {
+	return &Session{
+		kind:      Focus,
+		deadline:  now.Add(remaining),
+		status:    Paused,
+		duration:  duration,
+		remaining: remaining,
+		pauseTime: now,
+	}
+}
+
 func (s *Session) Duration() time.Duration {
 	return s.duration
 }

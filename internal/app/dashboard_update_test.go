@@ -6,6 +6,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/fmo/skytui/v2/internal/project"
+	"github.com/fmo/skytui/v2/internal/storage"
 	"github.com/fmo/skytui/v2/internal/timer"
 )
 
@@ -29,7 +30,7 @@ func TestEnterStartsFocusAfterCycleProgressLoads(t *testing.T) {
 		cyclePersistence:  cyclePersistence{ready: false},
 	}
 
-	ready, _ := m.Update(cycleLoadedMsg{count: 2})
+	ready, _ := m.Update(cycleLoadedMsg{state: storage.TimerState{CompletedPomodoros: 2}})
 	updated, tick := ready.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
 	got := updated.(model)
 	if got.session == nil || got.session.Kind() != timer.Focus || tick == nil {
