@@ -66,7 +66,7 @@ func (m model) dashboardControls() []string {
 
 func (m model) dashboardView() tea.View {
 	controls := m.dashboardControls()
-	pomodoros := summaryRow("Pomodoros", fmt.Sprintf("%d/%d", m.completedPomodoros, pomodorosPerCycle))
+	pomodoros := summaryRow("Pomodoros", fmt.Sprintf("%d/%d", m.completedPomodoros, m.pomodorosPerCycle))
 	if m.session == nil {
 		content := summaryRow("Duration", layout.FormatDuration(m.focusDuration))
 		if m.projectPage.loading {

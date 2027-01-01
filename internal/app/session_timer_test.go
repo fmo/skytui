@@ -7,11 +7,50 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/fmo/skytui/v2/internal/project"
 	"github.com/fmo/skytui/v2/internal/session"
+	"github.com/fmo/skytui/v2/internal/timer"
 )
+
+func TestPomodoroCycle(t *testing.T) {
+	const focusDuration = 25 * time.Minute
+	const shortBreak = 5 * time.Minute
+	const longBreak = 15 * time.Minute
+	m := New(nil, nil, focusDuration, shortBreak, longBreak, 4, false, nil)
+	now := time.Unix(0, 0)
+
+	breaks := []struct {
+		kind          timer.Kind
+		duration      time.Duration
+		countAfterEnd int
+	}{
+		{timer.ShortBreak, shortBreak, 1},
+		{timer.ShortBreak, shortBreak, 2},
+		{timer.ShortBreak, shortBreak, 3},
+		{timer.LongBreak, longBreak, 0},
+	}
+
+	for i, want := range breaks {
+		m.startFocusSession(now)
+		now = now.Add(focusDuration)
+		m.session.Tick(now)
+		m.completeSession(now)
+
+		if m.session == nil || m.session.Kind() != want.kind || m.session.Duration() != want.duration {
+			t.Fatalf("after focus %d, want a %s break of kind %v", i+1, want.duration, want.kind)
+		}
+
+		now = now.Add(want.duration)
+		m.session.Tick(now)
+		m.completeSession(now)
+
+		if m.session != nil || m.completedPomodoros != want.countAfterEnd {
+			t.Fatalf("after break %d, want an idle timer with %d completed Pomodoros", i+1, want.countAfterEnd)
+		}
+	}
+}
 
 func TestCompletedFocusSessionSavesOriginalProject(t *testing.T) {
 	store := session.NewStore(openTestDatabase(t))
-	m := New(store, nil, 25*time.Minute, 5*time.Minute, 15*time.Minute, false, nil)
+	m := New(store, nil, 25*time.Minute, 5*time.Minute, 15*time.Minute, 4, false, nil)
 	m.projects = []project.Project{
 		{ID: projectAID, Name: "Project A", Active: true},
 		{ID: projectBID, Name: "Project B"},
@@ -41,7 +80,7 @@ func TestCompletedFocusSessionSavesOriginalProject(t *testing.T) {
 }
 
 func TestClearSession(t *testing.T) {
-	m := New(nil, nil, 22*time.Minute, 2*time.Second, 15*time.Minute, false, nil)
+	m := New(nil, nil, 22*time.Minute, 2*time.Second, 15*time.Minute, 4, false, nil)
 	projects := []project.Project{
 		{ID: projectBID, Name: "Project B", Active: true},
 	}

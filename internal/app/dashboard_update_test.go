@@ -11,7 +11,7 @@ import (
 
 func TestNextFocusSessionUsesActiveProject(t *testing.T) {
 	const breakDuration = 5 * time.Minute
-	m := New(nil, nil, 25*time.Minute, breakDuration, 15*time.Minute, false, nil)
+	m := New(nil, nil, 25*time.Minute, breakDuration, 15*time.Minute, 4, false, nil)
 	projects := []project.Project{
 		{ID: projectAID, Name: "Project A", Active: true},
 		{ID: projectBID, Name: "Project B"},

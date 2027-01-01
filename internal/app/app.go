@@ -29,6 +29,7 @@ type model struct {
 	focusDuration      time.Duration
 	shortBreakDuration time.Duration
 	longBreakDuration  time.Duration
+	pomodorosPerCycle  int
 	completedPomodoros int
 	progress           progress.Model
 
@@ -49,7 +50,7 @@ type model struct {
 	monthlyStatsPage monthlyStatsPageModel
 }
 
-func New(sessionStore *session.Store, projectStore *project.Store, focusDuration, shortBreakDuration, longBreakDuration time.Duration, notificationsEnabled bool, sessionNotifier notifier.Notifier) model {
+func New(sessionStore *session.Store, projectStore *project.Store, focusDuration, shortBreakDuration, longBreakDuration time.Duration, pomodorosPerCycle int, notificationsEnabled bool, sessionNotifier notifier.Notifier) model {
 	if !notificationsEnabled {
 		sessionNotifier = nil
 	}
@@ -58,6 +59,7 @@ func New(sessionStore *session.Store, projectStore *project.Store, focusDuration
 		focusDuration:      focusDuration,
 		shortBreakDuration: shortBreakDuration,
 		longBreakDuration:  longBreakDuration,
+		pomodorosPerCycle:  pomodorosPerCycle,
 		progress:           progress.New(progress.WithColors(layout.SessionColor(timer.Focus))),
 		sessionStore:       sessionStore,
 		projectStore:       projectStore,

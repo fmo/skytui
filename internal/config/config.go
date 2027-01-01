@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"path/filepath"
+	"strconv"
 	"time"
 
 	"github.com/fmo/skytui/v2/internal/timer"
@@ -14,6 +15,7 @@ const (
 	defaultFocusDuration      = 25 * time.Minute
 	defaultShortBreakDuration = 5 * time.Minute
 	defaultLongBreakDuration  = 15 * time.Minute
+	defaultPomodorosPerCycle  = 4
 )
 
 type Config struct {
@@ -30,6 +32,7 @@ func New(appDir string) (*Config, error) {
 	config.SetDefault("default-duration", defaultFocusDuration.String())
 	config.SetDefault("short-break-duration", defaultShortBreakDuration.String())
 	config.SetDefault("long-break-duration", defaultLongBreakDuration.String())
+	config.SetDefault("pomodoros-per-cycle", defaultPomodorosPerCycle)
 	config.SetDefault("active-project-id", "")
 	config.SetDefault("notifications-enabled", true)
 	configPath := filepath.Join(appDir, "config.yaml")
@@ -75,6 +78,17 @@ func (c *Config) LoadShortBreakDuration() (time.Duration, error) {
 
 func (c *Config) LoadLongBreakDuration() (time.Duration, error) {
 	return c.loadDuration("long-break-duration")
+}
+
+func (c *Config) LoadPomodorosPerCycle() (int, error) {
+	count, err := strconv.Atoi(c.viper.GetString("pomodoros-per-cycle"))
+	if err != nil {
+		return 0, fmt.Errorf("parse pomodoros-per-cycle: %w", err)
+	}
+	if count < 1 {
+		return 0, errors.New("pomodoros-per-cycle must be at least 1")
+	}
+	return count, nil
 }
 
 func (c *Config) loadDuration(key string) (time.Duration, error) {
