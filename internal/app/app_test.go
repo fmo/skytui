@@ -10,7 +10,6 @@ import (
 	"github.com/fmo/skytui/v2/internal/project"
 	"github.com/fmo/skytui/v2/internal/session"
 	"github.com/fmo/skytui/v2/internal/storage"
-	"github.com/fmo/skytui/v2/internal/timer"
 )
 
 const (
@@ -49,33 +48,31 @@ func TestFirstFocusSessionUsesSavedActiveProject(t *testing.T) {
 	}
 }
 
-func TestCompletedFocusSessionWithoutProjectIsNotSaved(t *testing.T) {
+func TestCompletedFocusSessionWithoutProjectIsSaved(t *testing.T) {
 	db := openTestDatabase(t)
 	sessionsStore := session.NewStore(db)
-	projectsStore := project.NewStore(db)
+	timerStateStore := storage.NewTimerStateStore(db)
 
 	const focusDuration = 25 * time.Minute
-	m := New(sessionsStore, projectsStore, nil, focusDuration, 5*time.Minute, 15*time.Minute, 4, false, nil)
-	startup := m.Init()
-	if startup == nil {
-		t.Fatal("the app should return a startup command")
+	m := New(sessionsStore, nil, timerStateStore, focusDuration, 5*time.Minute, 15*time.Minute, 4, false, nil)
+	m.applyCycleLoaded(cycleLoadedMsg{})
+	m.startFocusSession(time.Unix(0, 0))
+	started, _ := m.Update(m.saveTimerState()())
+
+	_, finish := started.Update(tickMsg{session: m.session})
+	if finish == nil {
+		t.Fatal("completing focus should return a save command")
 	}
-
-	updated, _ := m.Update(startup())
-	got := updated.(model)
-	got.startFocusSession(time.Now().Add(-focusDuration))
-
-	updated, finish := got.Update(tickMsg{session: got.session})
-	shortBreak := updated.(model).session
-	if shortBreak.Kind() != timer.ShortBreak || shortBreak.Status() != timer.Running {
-		t.Fatal("completing focus should start a short break")
+	batch, ok := finish().(tea.BatchMsg)
+	if !ok {
+		t.Fatal("completing focus should schedule saving along with the break timer")
 	}
-
-	if finish != nil {
-		if batch, ok := finish().(tea.BatchMsg); ok {
-			for _, cmd := range batch {
-				cmd()
+	for _, cmd := range batch {
+		if saved, ok := cmd().(cycleSavedMsg); ok {
+			if saved.err != nil {
+				t.Fatalf("save completed focus: %v", saved.err)
 			}
+			break
 		}
 	}
 
@@ -83,8 +80,11 @@ func TestCompletedFocusSessionWithoutProjectIsNotSaved(t *testing.T) {
 	if err != nil {
 		t.Fatalf("load saved sessions: %v", err)
 	}
-	if len(records) != 0 {
-		t.Fatalf("saved %d sessions without an active project, want 0", len(records))
+	if len(records) != 1 {
+		t.Fatalf("got %d saved sessions, want 1", len(records))
+	}
+	if records[0].ProjectID != "" {
+		t.Errorf("saved project ID = %q, want empty", records[0].ProjectID)
 	}
 }
 

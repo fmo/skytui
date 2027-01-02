@@ -141,7 +141,7 @@ func (s *TimerStateStore) SaveCompletedFocus(previous, state TimerState, focus S
 }
 
 func saveCompletedSession(tx *sql.Tx, state TimerState, finished SessionSnapshot) error {
-	if finished.Kind == timer.Focus && finished.ProjectID != "" {
+	if finished.Kind == timer.Focus {
 		if err := AppendSession(tx, finished.Deadline.Local(), finished.Duration, finished.ProjectID); err != nil {
 			return err
 		}
