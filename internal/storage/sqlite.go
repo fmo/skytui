@@ -49,6 +49,11 @@ ALTER TABLE timer_state ADD COLUMN session_kind INTEGER NOT NULL DEFAULT 0 CHECK
 PRAGMA user_version = 3;
 `
 
+const optionalSessionProjectMigration = `
+ALTER TABLE sessions ALTER COLUMN project_id DROP NOT NULL;
+PRAGMA user_version = 4;
+`
+
 func Open(path string) (*sql.DB, error) {
 	file, err := os.OpenFile(path, os.O_CREATE|os.O_RDWR, 0o600)
 	if err != nil {
@@ -99,6 +104,11 @@ func initializeSchema(db *sql.DB) error {
 	}
 	if version < 3 {
 		if _, err := tx.Exec(sessionKindMigration); err != nil {
+			return err
+		}
+	}
+	if version < 4 {
+		if _, err := tx.Exec(optionalSessionProjectMigration); err != nil {
 			return err
 		}
 	}
