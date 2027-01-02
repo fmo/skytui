@@ -19,12 +19,15 @@ func NewStore(db *sql.DB) *Store {
 }
 
 func (s *Store) Append(completedAt time.Time, duration time.Duration, projectID string) error {
-	id, err := project.ParseID(projectID)
-	if err != nil {
-		return err
+	if projectID != "" {
+		id, err := project.ParseID(projectID)
+		if err != nil {
+			return err
+		}
+		projectID = id
 	}
 
-	return storage.AppendSession(s.db, completedAt, duration, id)
+	return storage.AppendSession(s.db, completedAt, duration, projectID)
 }
 
 func (s *Store) Load() ([]Record, error) {
@@ -36,9 +39,10 @@ func (s *Store) Load() ([]Record, error) {
 
 	records := []Record{}
 	for rows.Next() {
-		var id, completedAt, projectID string
+		var id, completedAt string
 		var duration time.Duration
-		if err := rows.Scan(&id, &completedAt, &duration, &projectID); err != nil {
+		var storedProjectID sql.NullString
+		if err := rows.Scan(&id, &completedAt, &duration, &storedProjectID); err != nil {
 			return nil, fmt.Errorf("read session: %w", err)
 		}
 		recordID, err := uuid.Parse(id)
@@ -49,9 +53,12 @@ func (s *Store) Load() ([]Record, error) {
 		if err != nil {
 			return nil, fmt.Errorf("read session completion time: %w", err)
 		}
-		projectID, err = project.ParseID(projectID)
-		if err != nil {
-			return nil, err
+		var projectID string
+		if storedProjectID.Valid {
+			projectID, err = project.ParseID(storedProjectID.String)
+			if err != nil {
+				return nil, err
+			}
 		}
 		records = append(records, Record{
 			RecordID:    recordID,

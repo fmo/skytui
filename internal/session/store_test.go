@@ -41,6 +41,33 @@ func TestSessionStoreSavesRecord(t *testing.T) {
 	}
 }
 
+func TestSessionStoreSavesSessionWithoutProject(t *testing.T) {
+	db := openTestDatabase(t)
+	store := NewStore(db)
+	if err := store.Append(time.Unix(0, 0), 22*time.Minute, ""); err != nil {
+		t.Fatalf("save session without a project: %v", err)
+	}
+
+	records, err := store.Load()
+	if err != nil {
+		t.Fatalf("load sessions: %v", err)
+	}
+	if len(records) != 1 {
+		t.Fatalf("got %d records, want 1", len(records))
+	}
+	if records[0].ProjectID != "" {
+		t.Errorf("project ID = %q, want empty", records[0].ProjectID)
+	}
+
+	var projectIsNull bool
+	if err := db.QueryRow("SELECT project_id IS NULL FROM sessions").Scan(&projectIsNull); err != nil {
+		t.Fatalf("read saved project ID: %v", err)
+	}
+	if !projectIsNull {
+		t.Error("saved project ID should be SQL NULL")
+	}
+}
+
 func TestSessionStoreRejectsUnassignedProjectID(t *testing.T) {
 	db := openTestDatabase(t)
 	store := NewStore(db)

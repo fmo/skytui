@@ -40,3 +40,16 @@ func TestSessionsPageShowsCompletedFocusSession(t *testing.T) {
 		t.Errorf("Sessions page should show the completed 20m session, got:\n%s", content)
 	}
 }
+
+func TestSessionsPageLabelsSessionWithoutProjectAsUnassigned(t *testing.T) {
+	m := model{
+		page: sessionsPage,
+		sessions: []session.Record{
+			{CompletedAt: time.Now(), Duration: 25 * time.Minute},
+		},
+	}
+
+	if content := m.View().Content; !strings.Contains(content, "Unassigned") {
+		t.Errorf("session without a project should show Unassigned, got:\n%s", content)
+	}
+}

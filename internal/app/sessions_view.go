@@ -50,7 +50,9 @@ func (m model) sessionsView() tea.View {
 			completedAt := record.CompletedAt.In(now.Location()).Format("02/01/2006 15:04")
 			duration := layout.FormatDuration(record.Duration)
 			name, found := nameFor(record.ProjectID)
-			if !found {
+			if record.ProjectID == "" {
+				name = "Unassigned"
+			} else if !found {
 				name = "Unknown project"
 			}
 			rows = append(rows, completedAt+"  "+duration+"  "+name)
