@@ -2,6 +2,12 @@
 
 All notable changes to SkyTUI are documented in this file.
 
+## Unreleased
+
+- Save completed focus sessions without a project, including sessions recovered
+  on startup. They appear as **Unassigned** in Sessions and count toward overall
+  focus statistics.
+
 ## [2.4.0] - 2027-01-01
 
 - Resume running focus sessions and breaks using their original deadlines.
